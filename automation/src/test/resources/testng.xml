@@ -1,0 +1,16 @@
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<!-- One <test> per member. Add your classes under your name. -->
+<suite name="Ershak" verbose="1">
+  <test name="Omar Ahmed - Access">
+    <classes><class name="com.ershak.qa.tests.LoginTest"/></classes>
+  </test>
+  <test name="Youel - Registration and expenses">
+    <classes>
+      <class name="com.ershak.qa.tests.RegistrationTest"/>
+      <class name="com.ershak.qa.tests.QuickAddTest"/>
+    </classes>
+  </test>
+  <test name="API and database smoke">
+    <classes><class name="com.ershak.qa.tests.ApiSmokeTest"/></classes>
+  </test>
+</suite>
