@@ -12,6 +12,8 @@ import com.ershak.fraud.RiskAssessment;
 import com.ershak.fraud.RiskDecision;
 import com.ershak.model.Account;
 import com.ershak.model.AccountStatus;
+import com.ershak.model.AccountType;
+import com.ershak.model.Role;
 import com.ershak.model.FraudEvent;
 import com.ershak.model.Transaction;
 import com.ershak.model.TransactionStatus;
@@ -34,6 +36,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Locale;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Deposits, withdrawals and transfers, with the Fraud Guard in front of every outgoing transaction.
@@ -144,6 +148,61 @@ public class TransactionService {
     }
 
     // ------------------------------------------------------------------ transfer
+
+    /** What the sender sees before confirming a transfer by username. */
+    public record Recipient(String name, String maskedNumber, String accountNumber) {}
+
+    private static final int LOOKUPS_PER_HOUR = 30;
+    private final Map<Long, List<Long>> lookups = new ConcurrentHashMap<>();
+
+    /** Slows down anyone trying to walk through usernames. */
+    private void throttleLookups(long userId) {
+        long now = System.currentTimeMillis();
+        List<Long> times = lookups.computeIfAbsent(userId, k -> new ArrayList<>());
+        synchronized (times) {
+            times.removeIf(t -> now - t > 3_600_000L);
+            if (times.size() >= LOOKUPS_PER_HOUR) {
+                throw new LimitExceededException("Too many username lookups. Try again in an hour or use the account number.");
+            }
+            times.add(now);
+        }
+    }
+
+    /**
+     * Finds the account a username receives money in: the customer's active Current account, otherwise their first
+     * active account. Only the short name and the masked number go back to the sender.
+     */
+    public Recipient findRecipient(long userId, String rawUsername) {
+        String username = rawUsername == null ? "" : rawUsername.trim().replaceFirst("^@", "").toLowerCase(Locale.ROOT);
+        if (username.isEmpty()) {
+            throw new ValidationException("Enter the recipient's username.");
+        }
+        throttleLookups(userId);
+        BankSettings s = settings.current();
+        return db.read(c -> {
+            User target = repos.users().findByUsername(c, username)
+                    .filter(u -> u.getRole() == Role.CUSTOMER)
+                    .orElseThrow(() -> new NotFoundException("Recipient"));
+            if (target.getId() == userId) {
+                throw new ValidationException("OWN_USERNAME", "That's your own username. Pick one of your accounts instead.");
+            }
+            List<Account> active = repos.accounts().findByUser(c, target.getId(), s).stream()
+                    .filter(a -> a.getStatus() == AccountStatus.ACTIVE).toList();
+            Account to = active.stream().filter(a -> a.getType() == AccountType.CURRENT).findFirst()
+                    .orElse(active.isEmpty() ? null : active.get(0));
+            if (to == null) {
+                throw new ValidationException("RECIPIENT_UNAVAILABLE", "This customer can't receive money yet.");
+            }
+            return new Recipient(shortName(target.getFullName()), to.getMaskedNumber(), to.getAccountNumber());
+        });
+    }
+
+    /** "Sara Mahmoud Ali" -> "Sara M." */
+    static String shortName(String full) {
+        String[] parts = (full == null ? "" : full.trim()).split("\\s+");
+        if (parts.length == 0 || parts[0].isEmpty()) return "";
+        return parts.length == 1 ? parts[0] : parts[0] + " " + parts[1].charAt(0) + ".";
+    }
 
     public TransactionResult transfer(long userId, long fromAccountId, String toAccountNumber, BigDecimal rawAmount,
                                       String note) {

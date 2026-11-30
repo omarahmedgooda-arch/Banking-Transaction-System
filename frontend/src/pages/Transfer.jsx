@@ -13,7 +13,9 @@ export default function Transfer() {
   const L = useL();
   const accounts = useLoader(() => get('/api/accounts'));
   const [step, setStep] = useState('form');
-  const [form, setForm] = useState({ fromAccountId: null, toAccountNumber: '', amount: '', note: '' });
+  const [form, setForm] = useState({ fromAccountId: null, toAccountNumber: '', toUsername: '', amount: '', note: '' });
+  const [mode, setMode] = useState('number'); // 'number' | 'username'
+  const [recipient, setRecipient] = useState(null); // { name, maskedNumber } after a username lookup
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -26,14 +28,17 @@ export default function Transfer() {
 
   const from = accounts.data?.find((a) => a.id === form.fromAccountId);
   const number = form.toAccountNumber.replace(/\s/g, '');
-  const ownTarget = accounts.data?.find((a) => a.accountNumber === number);
+  const username = form.toUsername.trim().replace(/^@/, '').toLowerCase();
+  const ownTarget = mode === 'number' ? accounts.data?.find((a) => a.accountNumber === number) : null;
   const fee = ownTarget ? 0 : FEE;
   const total = Number(form.amount || 0) + fee;
 
   const validate = () => {
     const e = {};
     if (!from) e.from = L('Choose an account.', 'اختار حساب.');
-    if (!/^\d{12}$/.test(number)) e.to = L('Account numbers are 12 digits.', 'رقم الحساب 12 رقم.');
+    if (mode === 'username') {
+      if (!/^[a-z0-9._]{3,30}$/.test(username)) e.to = L('Enter a username (3-30 letters, numbers, dots or underscores).', 'اكتب اسم مستخدم (من 3 لـ 30 حرف أو رقم أو نقطة أو _).');
+    } else if (!/^\d{12}$/.test(number)) e.to = L('Account numbers are 12 digits.', 'رقم الحساب 12 رقم.');
     else if (from && number === from.accountNumber) e.to = L("You can't send to the same account.", 'مينفعش تحوّل لنفس الحساب.');
     if (!(Number(form.amount) > 0)) e.amount = L('Enter an amount.', 'اكتب المبلغ.');
     else if (from && total > Number(from.availableBalance)) e.amount = L(`Not enough balance. Available: ${egp(from.availableBalance)}`, `الرصيد مش كفاية. المتاح: ${egp(from.availableBalance)}`);
@@ -41,11 +46,30 @@ export default function Transfer() {
     return Object.keys(e).length === 0;
   };
 
+  const continueToReview = async (e) => {
+    e.preventDefault();
+    if (!validate()) return;
+    if (mode !== 'username') { setStep('review'); return; }
+    setBusy(true);
+    setServerError('');
+    try {
+      setRecipient(await post('/api/transactions/recipient', { username }));
+      setStep('review');
+    } catch (err) {
+      setErrors({ to: err.message });
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const send = async () => {
     setBusy(true);
     setServerError('');
     try {
-      const r = await post('/api/transactions/transfer', { ...form, toAccountNumber: number });
+      const body = mode === 'username'
+        ? { fromAccountId: form.fromAccountId, toUsername: username, amount: form.amount, note: form.note }
+        : { fromAccountId: form.fromAccountId, toAccountNumber: number, amount: form.amount, note: form.note };
+      const r = await post('/api/transactions/transfer', body);
       setResult(r);
       setStep('result');
     } catch (err) {
@@ -69,9 +93,24 @@ export default function Transfer() {
       {serverError && <div role="alert" className="alert bad small">{serverError}</div>}
 
       {accounts.data && step === 'form' && (
-        <form className="stack-lg" onSubmit={(e) => { e.preventDefault(); if (validate()) setStep('review'); }} noValidate>
+        <form className="stack-lg" onSubmit={continueToReview} noValidate>
           <AccountPicker accounts={accounts.data} value={form.fromAccountId} onChange={(id) => setForm({ ...form, fromAccountId: id })} />
           {errors.from && <p className="error-text">{errors.from}</p>}
+          <div className="seg" role="tablist" aria-label={L('Send to', 'هتحوّل بـ')}>
+            <button type="button" role="tab" aria-selected={mode === 'number'} className={mode === 'number' ? 'on' : ''}
+              onClick={() => { setMode('number'); setErrors({}); }}>{L('Account number', 'رقم الحساب')}</button>
+            <button type="button" role="tab" aria-selected={mode === 'username'} className={mode === 'username' ? 'on' : ''}
+              onClick={() => { setMode('username'); setErrors({}); }}>{L('Username', 'اسم المستخدم')}</button>
+          </div>
+          {mode === 'username' ? (
+            <div className="field">
+              <label htmlFor="toUser">{L("Recipient's username", 'اسم المستخدم اللي هتحوّله')}</label>
+              <input id="toUser" className={`input${errors.to ? ' invalid' : ''}`} dir="ltr" autoCapitalize="none" autoCorrect="off" spellCheck={false}
+                placeholder="sara.mahmoud" value={form.toUsername} onChange={(e) => setForm({ ...form, toUsername: e.target.value })} />
+              {errors.to ? <p className="error-text">{errors.to}</p>
+                : <p className="hint">{L("You'll see the name before sending. Money goes to their current account · fee EGP 2.00", 'هتشوف الاسم قبل ما تبعت. الفلوس بتروح على حسابه الجاري · الرسوم 2 جنيه')}</p>}
+            </div>
+          ) : (
           <div className="field">
             <label htmlFor="to">{L('To account number', 'رقم الحساب اللي هتحوّله')}</label>
             <input id="to" className={`input num${errors.to ? ' invalid' : ''}`} inputMode="numeric" placeholder="1001 2345 6789"
@@ -88,6 +127,7 @@ export default function Transfer() {
               </div>
             )}
           </div>
+          )}
           <div className="field">
             <label htmlFor="amount">{L('Amount', 'المبلغ')}</label>
             <AmountInput id="amount" value={form.amount} invalid={!!errors.amount} onChange={(v) => setForm({ ...form, amount: v })} />
@@ -98,7 +138,7 @@ export default function Transfer() {
             <input id="note" className="input" maxLength={120} placeholder={L('Rent share', 'نصيبي في الإيجار')} value={form.note}
               onChange={(e) => setForm({ ...form, note: e.target.value })} />
           </div>
-          <button className="btn primary block">{L('Continue', 'كمّل')}</button>
+          <button className="btn primary block" disabled={busy}>{busy ? L('Checking…', 'بيتأكد…') : L('Continue', 'كمّل')}</button>
         </form>
       )}
 
@@ -111,7 +151,7 @@ export default function Transfer() {
             </div>
             <hr className="divider" />
             <div className="between small"><span className="muted">{L('From', 'من')}</span><span>{typeLabel[from.type]} {from.maskedNumber}</span></div>
-            <div className="between small"><span className="muted">{L('To', 'لـ')}</span><span className="num">{ownTarget ? `${L('Your', 'حسابك')} ${ownTarget.maskedNumber}` : `•••• ${number.slice(-4)}`}</span></div>
+            <div className="between small"><span className="muted">{L('To', 'لـ')}</span><span className="num">{mode === 'username' && recipient ? <><b dir="auto">{recipient.name}</b> <span dir="ltr">@{username}</span> · {recipient.maskedNumber}</> : ownTarget ? `${L('Your', 'حسابك')} ${ownTarget.maskedNumber}` : `•••• ${number.slice(-4)}`}</span></div>
             <div className="between small"><span className="muted">{L('Fee', 'الرسوم')}</span><span className="num">{egp(fee)}</span></div>
             {form.note && <div className="between small"><span className="muted">{L('Note', 'ملاحظة')}</span><span>{form.note}</span></div>}
             <hr className="divider" />

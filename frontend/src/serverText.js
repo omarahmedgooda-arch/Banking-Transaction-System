@@ -27,6 +27,10 @@ const EXACT = {
   'Amount must be greater than zero.': 'المبلغ لازم يكون أكبر من صفر.',
   'Amount can have at most 2 decimals.': 'المبلغ ميزيدش عن رقمين بعد العلامة.',
   "You can't transfer to the same account.": 'مينفعش تحوّل لنفس الحساب.',
+  "That's your own username. Pick one of your accounts instead.": 'ده اسم المستخدم بتاعك. اختار حساب من حساباتك بدل كده.',
+  "This customer can't receive money yet.": 'العميل ده لسه مايقدرش يستقبل فلوس.',
+  'Too many username lookups. Try again in an hour or use the account number.': 'دورت على أسامي كتير. جرّب بعد ساعة أو استخدم رقم الحساب.',
+  "Enter the recipient's username.": 'اكتب اسم المستخدم اللي هتحوّله.',
   "The recipient account can't receive money now.": 'الحساب اللي هتحوّله مش بيستقبل فلوس دلوقتي.',
   "Enter the recipient's account number.": 'اكتب رقم حساب اللي هتحوّله.',
   'This account is closed.': 'الحساب ده مقفول.',
@@ -108,7 +112,7 @@ const EXACT = {
 };
 
 const PATTERNS = [
-  [/^(.+) not found\.$/, (m) => `${({ Account: 'الحساب', 'Recipient account': 'حساب المستلم', Transaction: 'العملية', Goal: 'الهدف', Expense: 'المصروف', Category: 'البند', Customer: 'العميل', User: 'المستخدم', Code: 'الكود' })[m[1]] || m[1]} مش موجود.`],
+  [/^(.+) not found\.$/, (m) => `${({ Account: 'الحساب', 'Recipient account': 'حساب المستلم', Recipient: 'المستلم', Transaction: 'العملية', Goal: 'الهدف', Expense: 'المصروف', Category: 'البند', Customer: 'العميل', User: 'المستخدم', Code: 'الكود' })[m[1]] || m[1]} مش موجود.`],
   [/^Not enough balance\. Available: (.+)$/, (m) => `الرصيد مش كفاية. المتاح: ${m[1]}`],
   [/^Account (.+) is (frozen|closed)(.*)$/, (m) => `الحساب ${m[1]} ${m[2] === 'frozen' ? 'متجمّد' : 'مقفول'}.`],
   [/^Daily (withdrawal|transfer) limit is (.+?)\.(.*)$/, (m) => `حد ${m[1] === 'withdrawal' ? 'السحب' : 'التحويل'} اليومي ${m[2]}.`],

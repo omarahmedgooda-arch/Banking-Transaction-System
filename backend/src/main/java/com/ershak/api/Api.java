@@ -118,9 +118,19 @@ public final class Api {
                 bank.transactions.deposit(session(ctx).userId(), ctx.lng("accountId"), ctx.decimal("amount")))));
         app.post("/api/transactions/withdraw", ctx -> ctx.json(result(
                 bank.transactions.withdraw(session(ctx).userId(), ctx.lng("accountId"), ctx.decimal("amount")))));
-        app.post("/api/transactions/transfer", ctx -> ctx.json(result(
-                bank.transactions.transfer(session(ctx).userId(), ctx.lng("fromAccountId"),
-                        ctx.str("toAccountNumber"), ctx.decimal("amount"), ctx.str("note")))));
+        app.post("/api/transactions/recipient", ctx -> {
+            var r = bank.transactions.findRecipient(session(ctx).userId(), ctx.str("username"));
+            ctx.json(Map.of("name", r.name(), "maskedNumber", r.maskedNumber()));
+        });
+        app.post("/api/transactions/transfer", ctx -> {
+            long userId = session(ctx).userId();
+            String to = ctx.str("toAccountNumber");
+            String username = ctx.str("toUsername");
+            if ((to == null || to.isBlank()) && username != null && !username.isBlank()) {
+                to = bank.transactions.findRecipient(userId, username).accountNumber();
+            }
+            ctx.json(result(bank.transactions.transfer(userId, ctx.lng("fromAccountId"), to, ctx.decimal("amount"), ctx.str("note"))));
+        });
         app.post("/api/transactions/{id}/otp", ctx -> {
             var r = bank.transactions.confirmOtp(session(ctx).userId(), ctx.pathId(), ctx.str("code"));
             Map<String, Object> body = new LinkedHashMap<>();
