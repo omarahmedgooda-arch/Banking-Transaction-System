@@ -259,6 +259,10 @@ public final class Api {
             bank.admin.setUserLocked(session(ctx).username(), ctx.pathId(), false);
             ctx.json(Map.of("message", "Login unlocked."));
         });
+        app.post("/api/admin/users/{id}/reset-limits", ctx -> {
+            bank.admin.resetLimits(session(ctx).username(), ctx.pathId());
+            ctx.json(Map.of("message", "Limits reset. The customer can use the full daily limits again."));
+        });
         app.post("/api/admin/accounts/{id}/freeze", ctx -> {
             bank.admin.setAccountFrozen(session(ctx).username(), ctx.pathId(), true);
             ctx.json(Map.of("message", "Account frozen."));

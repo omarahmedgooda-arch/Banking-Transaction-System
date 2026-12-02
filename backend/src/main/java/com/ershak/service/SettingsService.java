@@ -47,6 +47,33 @@ public class SettingsService {
         return current();
     }
 
+    /** Old defaults that the 2026-12 release raised (key -> old value). */
+    private static final Map<String, String> OLD_LIMITS = Map.of(
+            "max_deposit", "50000", "daily_withdraw_limit", "10000",
+            "daily_transfer_limit", "20000", "savings_monthly_outgoing", "4");
+
+    /**
+     * One-time upgrade: a database that still stores the old limit values gets the new defaults.
+     * Values an officer changed to something else are left alone.
+     */
+    public void upgradeLimits() {
+        db.inTransaction(c -> {
+            if (repos.settings().find(c, "state.limits_v2").isPresent()) return null;
+            Map<String, String> stored = repos.settings().findAll(c);
+            for (Map.Entry<String, String> e : OLD_LIMITS.entrySet()) {
+                String v = stored.get(e.getKey());
+                if (v != null && v.equals(e.getValue())) {
+                    String nv = BankSettings.DEFAULTS.get(e.getKey());
+                    repos.settings().put(c, e.getKey(), nv);
+                    audit.append(c, "system", "SETTINGS_CHANGED", e.getKey() + ": " + v + " → " + nv + " (new defaults)");
+                }
+            }
+            repos.settings().put(c, "state.limits_v2", "done");
+            return null;
+        });
+        cached = null;
+    }
+
     /** For system state that is not an admin-editable number. */
     public String getState(String key) {
         return db.read(c -> repos.settings().find(c, "state." + key).orElse(""));

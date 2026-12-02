@@ -159,6 +159,18 @@ public class AdminService {
         }
     }
 
+    /** Starts the customer's daily limits (and the savings monthly count) from zero again, from now on. */
+    public void resetLimits(String adminName, long userId) {
+        db.inTransaction(c -> {
+            User u = repos.users().findById(c, userId).filter(x -> !x.isAdmin())
+                    .orElseThrow(() -> new NotFoundException("Customer"));
+            repos.settings().put(c, "state.limits_reset." + userId, Long.toString(BankClock.nowMillis()));
+            audit.append(c, adminName, "LIMITS_RESET", u.getUsername() + " by officer");
+            notifications.notify(c, userId, "INFO", "Limits reset", "A bank officer reset your daily limits.");
+            return null;
+        });
+    }
+
     public void setAccountFrozen(String adminName, long accountId, boolean frozen) {
         BankSettings s = settings.current();
         db.inTransaction(c -> {

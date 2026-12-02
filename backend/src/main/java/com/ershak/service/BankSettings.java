@@ -20,12 +20,12 @@ public final class BankSettings {
     static {
         Map<String, String> d = new LinkedHashMap<>();
         d.put("min_opening_deposit", "100");
-        d.put("max_deposit", "50000");
-        d.put("daily_withdraw_limit", "10000");
-        d.put("daily_transfer_limit", "20000");
+        d.put("max_deposit", "500000");
+        d.put("daily_withdraw_limit", "100000");
+        d.put("daily_transfer_limit", "200000");
         d.put("transfer_fee", "2");
         d.put("overdraft_limit", "2000");
-        d.put("savings_monthly_outgoing", "4");
+        d.put("savings_monthly_outgoing", "30");
         d.put("max_failed_logins", "3");
         d.put("lock_minutes", "15");
         d.put("session_timeout_minutes", "5");

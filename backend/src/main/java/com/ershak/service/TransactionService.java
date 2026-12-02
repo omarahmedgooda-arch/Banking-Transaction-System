@@ -135,7 +135,7 @@ public class TransactionService {
                         + " today.");
             }
             from.checkOutgoingAllowed(repos.transactions().countOutgoingFromAccount(c, from.getId(),
-                    BankClock.startOfMonth()));
+                    Math.max(BankClock.startOfMonth(), limitsResetAt(c, userId))));
             from.ensureCanCover(amount);
 
             FraudContext ctx = buildContext(c, s, userId, from, amount, false, false,
@@ -237,7 +237,7 @@ public class TransactionService {
                         + " today.");
             }
             from.checkOutgoingAllowed(repos.transactions().countOutgoingFromAccount(c, from.getId(),
-                    BankClock.startOfMonth()));
+                    Math.max(BankClock.startOfMonth(), limitsResetAt(c, userId))));
             from.ensureCanCover(total);
 
             RiskAssessment risk;
@@ -670,8 +670,14 @@ public class TransactionService {
                 newRecipient, transfer, remainingLimit.max(Money.ZERO));
     }
 
+    /** When an officer last reset this customer's limits (0 = never). Usage before that moment doesn't count. */
+    private long limitsResetAt(Connection c, long userId) throws SQLException {
+        return repos.settings().find(c, "state.limits_reset." + userId).map(Long::parseLong).orElse(0L);
+    }
+
     private BigDecimal usedToday(Connection c, long userId, TransactionType type) throws SQLException {
-        return repos.transactions().findOutgoingByUser(c, userId, BankClock.startOfToday(), type, ACTIVE_STATUSES)
+        long since = Math.max(BankClock.startOfToday(), limitsResetAt(c, userId));
+        return repos.transactions().findOutgoingByUser(c, userId, since, type, ACTIVE_STATUSES)
                 .stream().map(Transaction::getAmount).reduce(Money.ZERO, BigDecimal::add);
     }
 

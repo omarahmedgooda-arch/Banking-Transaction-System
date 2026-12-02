@@ -33,6 +33,7 @@ public final class App {
         Bank bank = new Bank(Database.init(dbUrl));
         bank.push.start();
         Seeder.seed(bank, demo);
+        bank.settings.upgradeLimits();
 
         WebServer server = startOnFreePort(bank, port, fixedPort, System.getenv("ERSHAK_ALLOWED_ORIGIN"));
         Runtime.getRuntime().addShutdownHook(new Thread(server::stop));

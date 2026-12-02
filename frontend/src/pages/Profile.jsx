@@ -69,7 +69,7 @@ export default function Profile() {
           </button>
           <div className="between small"><span className="muted">{L('Balance', 'الرصيد')}</span><span className="num">{egp(a.balance)}</span></div>
           <p className="tiny muted">
-            {a.type === 'SAVINGS' ? L('No interest · 4 withdrawals or transfers a month', 'من غير فوايد · 4 سحبات أو تحويلات في الشهر') : L(`Overdraft up to ${egp(a.overdraftLimit)} · no monthly limit`, `سحب على المكشوف لحد ${egp(a.overdraftLimit)} · من غير حد شهري`)}
+            {a.type === 'SAVINGS' ? L('No interest · 30 withdrawals or transfers a month', 'من غير فوايد · 30 سحب أو تحويل في الشهر') : L(`Overdraft up to ${egp(a.overdraftLimit)} · no monthly limit`, `سحب على المكشوف لحد ${egp(a.overdraftLimit)} · من غير حد شهري`)}
           </p>
         </div>
       ))}
@@ -130,7 +130,7 @@ function OpenAccount({ onClose, onDone }) {
   };
 
   const options = [
-    { v: 'SAVINGS', title: L('Savings', 'توفير'), ar: 'القرش الأبيض', text: L('No interest. Up to 4 withdrawals or transfers a month. Great for goals.', 'من غير فوايد. لحد 4 سحبات أو تحويلات في الشهر. مناسب للأهداف.') },
+    { v: 'SAVINGS', title: L('Savings', 'توفير'), ar: 'القرش الأبيض', text: L('No interest. Up to 30 withdrawals or transfers a month. Great for goals.', 'من غير فوايد. لحد 30 سحب أو تحويل في الشهر. مناسب للأهداف.') },
     { v: 'CURRENT', title: L('Current', 'جاري'), ar: 'للمصروف اليومي', text: L('For everyday spending. No monthly limit, overdraft up to EGP 2,000.', 'للمصروف اليومي. من غير حد شهري، وسحب على المكشوف لحد 2,000 جنيه.') },
   ];
 

@@ -66,7 +66,7 @@ export default function Move() {
               ))}
             </div>
             {error ? <p className="error-text">{error}</p>
-              : <p className="hint">{deposit ? L('Up to EGP 50,000 per deposit.', 'لحد 50,000 جنيه في المرة.') : L('Up to EGP 10,000 per day. Savings accounts allow 4 withdrawals a month.', 'لحد 10,000 جنيه في اليوم. حساب التوفير 4 سحبات في الشهر.')}</p>}
+              : <p className="hint">{deposit ? L('Up to EGP 500,000 per deposit.', 'لحد 500,000 جنيه في المرة.') : L('Up to EGP 100,000 per day. Savings accounts allow 30 withdrawals a month.', 'لحد 100,000 جنيه في اليوم. حساب التوفير 30 سحب في الشهر.')}</p>}
           </div>
           <button className="btn primary block" disabled={busy}>
             {busy ? L('Working…', 'لحظة…') : `${deposit ? L('Deposit', 'إيداع') : L('Withdraw', 'سحب')}${Number(value) > 0 ? ` ${egp(value)}` : ''}`}

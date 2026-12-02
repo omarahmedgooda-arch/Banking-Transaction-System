@@ -84,6 +84,7 @@ export default function Customers() {
                   {c.locked
                     ? <button type="button" className="btn sm" onClick={() => act(`/api/admin/users/${c.id}/unlock`, L('Login unlocked.', 'الدخول اتفتح.'))}>{L('Unlock login', 'افتح الدخول')}</button>
                     : <button type="button" className="btn sm danger" onClick={() => act(`/api/admin/users/${c.id}/lock`, L('Login locked.', 'الدخول اتقفل.'))}><Icon name="lock" size={14} />{L('Lock login', 'اقفل الدخول')}</button>}
+                  <button type="button" className="btn sm" onClick={() => act(`/api/admin/users/${c.id}/reset-limits`, L('Limits reset.', 'الحدود اتصفّرت.'))}>{L('Reset limits', 'صفّر الحدود')}</button>
                   <span className="tiny muted">{c.email}</span>
                 </div>
               </div>
