@@ -4,6 +4,7 @@ import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth';
 import Icon from '../components/Icon';
 import { Proverb } from '../components/ui';
+import SecondStep from '../components/SecondStep';
 import { time } from '../format';
 import { useL } from '../prefs';
 
@@ -16,6 +17,7 @@ export default function Login() {
   const [busy, setBusy] = useState(false);
   const [showDemo, setShowDemo] = useState(false);
   const [demoLogin, setDemoLogin] = useState(false);
+  const [step, setStep] = useState(null);
   useEffect(() => { get('/api/config').then((c) => setDemoLogin(!!c.demoLogin)).catch(() => {}); }, []);
 
   if (ready && user) return <Navigate to={user.role === 'ADMIN' ? '/admin' : '/'} replace />;
@@ -30,6 +32,7 @@ export default function Login() {
     setError(null);
     try {
       const u = await login(form.username.trim(), form.password);
+      if (u?.step) { setStep(u.step); return; }
       navigate(u.mustChangePassword ? '/change-password' : u.role === 'ADMIN' ? '/admin' : '/');
     } catch (err) {
       setError(err);
@@ -40,6 +43,11 @@ export default function Login() {
   };
 
   const locked = error?.code === 'USER_LOCKED';
+  const go = (u) => navigate(u.mustChangePassword ? '/change-password' : u.role === 'ADMIN' ? '/admin' : '/');
+
+  if (step) {
+    return <div className="auth"><SecondStep step={step} onDone={go} onCancel={() => { setStep(null); setForm((f) => ({ ...f, password: '' })); }} /></div>;
+  }
 
   return (
     <div className="auth">

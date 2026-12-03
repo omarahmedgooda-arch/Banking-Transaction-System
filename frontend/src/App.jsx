@@ -26,6 +26,11 @@ import Activity from './pages/Activity';
 import TransactionDetail from './pages/TransactionDetail';
 import Goals from './pages/Goals';
 import Notifications from './pages/Notifications';
+import Messages from './pages/Messages';
+import Receipt from './pages/Receipt';
+import Plan from './pages/Plan';
+import Security from './pages/Security';
+import Life from './pages/Life';
 import Profile from './pages/Profile';
 import AdminLayout from './pages/admin/AdminLayout';
 import Overview from './pages/admin/Overview';
@@ -33,6 +38,8 @@ import Reviews from './pages/admin/Reviews';
 import Customers from './pages/admin/Customers';
 import AuditLog from './pages/admin/AuditLog';
 import Rules from './pages/admin/Rules';
+import CashDesk from './pages/admin/CashDesk';
+import Atm from './pages/Atm';
 
 function Splash() {
   return (
@@ -117,6 +124,7 @@ export default function App() {
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
       <Route path="/change-password" element={<ChangePassword />} />
+      <Route path="/atm" element={<Atm />} />
 
       <Route element={<Guard role="CUSTOMER" />}>
         <Route path="setup" element={<Setup />} />
@@ -139,6 +147,11 @@ export default function App() {
           <Route path="move/:mode" element={<Move />} />
           <Route path="tx/:id" element={<TransactionDetail />} />
           <Route path="notifications" element={<Notifications />} />
+          <Route path="messages" element={<Messages />} />
+          <Route path="tx/:id/receipt" element={<Receipt />} />
+          <Route path="plan" element={<Plan />} />
+          <Route path="security" element={<Security />} />
+          <Route path="life" element={<Life />} />
         </Route>
       </Route>
 
@@ -149,6 +162,7 @@ export default function App() {
           <Route path="customers" element={<Customers />} />
           <Route path="audit" element={<AuditLog />} />
           <Route path="rules" element={<Rules />} />
+          <Route path="cash" element={<CashDesk />} />
         </Route>
       </Route>
 

@@ -10,6 +10,7 @@ export default function AdminLayout() {
   const links = [
     { to: '/admin', icon: 'grid', label: L('Overview', 'نظرة عامة'), end: true },
     { to: '/admin/reviews', icon: 'shield', label: L('Review queue', 'قايمة المراجعة') },
+    { to: '/admin/cash', icon: 'cash', label: L('Cash desk', 'الخزينة') },
     { to: '/admin/customers', icon: 'users', label: L('Customers', 'العملاء') },
     { to: '/admin/audit', icon: 'doc', label: L('Audit log', 'سجل المراجعة') },
     { to: '/admin/rules', icon: 'sliders', label: L('Fraud rules', 'قواعد الاحتيال') },

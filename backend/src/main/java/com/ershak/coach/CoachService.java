@@ -442,6 +442,149 @@ public class CoachService {
         });
     }
 
+    // ----- monthly money plan (the "real plan" the customer can download as PDF)
+
+    public record PlanRow(Category category, BigDecimal average, BigDecimal suggested, BigDecimal change) {
+    }
+
+    public record PlanGoal(long id, String name, BigDecimal remaining, BigDecimal perMonth, int months, boolean onTrack) {
+    }
+
+    public record MonthPlan(String month, BigDecimal income, String incomeSource, BigDecimal averageSpend,
+                            BigDecimal needs, BigDecimal wants, BigDecimal savings, BigDecimal planSpend,
+                            BigDecimal planSave, BigDecimal weekly, BigDecimal daily, List<PlanRow> rows,
+                            List<PlanGoal> goals, List<String> steps, int score, String headline, int monthsOfData) {
+    }
+
+    /**
+     * Builds next month's plan from real data: average spending per category (last 3 months, or this month so far),
+     * income (what the customer typed, else deposits in the last 30 days), and their goals.
+     * Rule of thumb: needs ≤ 50% of income, wants ≤ 30%, save ≥ 20%. No loans, no interest.
+     */
+    public MonthPlan monthPlan(long userId, BigDecimal typedIncome) {
+        return db.read(c -> {
+            YearMonth now = YearMonth.from(BankClock.now());
+            Map<Long, Category> cats = categoryMap(c, userId);
+            Map<Long, BigDecimal> sums = new HashMap<>();
+            int months = 0;
+            for (int i = 1; i <= 3; i++) {
+                YearMonth m = now.minusMonths(i);
+                Map<Long, BigDecimal> t = dao.totalsByCategory(c, userId, start(m), start(m.plusMonths(1)));
+                if (!t.isEmpty()) {
+                    months++;
+                    t.forEach((k, v) -> sums.merge(k, v, BigDecimal::add));
+                }
+            }
+            if (months == 0) {
+                // No full month yet: stretch this month so far to a whole month.
+                Map<Long, BigDecimal> t = dao.totalsByCategory(c, userId, start(now), start(now.plusMonths(1)));
+                int day = Math.max(1, BankClock.now().getDayOfMonth());
+                BigDecimal factor = BigDecimal.valueOf(now.lengthOfMonth()).divide(BigDecimal.valueOf(day), 4, RoundingMode.HALF_UP);
+                if (day < 7) {
+                    factor = BigDecimal.ONE; // too early to stretch
+                }
+                final BigDecimal f = factor;
+                t.forEach((k, v) -> sums.put(k, v.multiply(f)));
+                months = 1;
+            }
+            final int n = months;
+            BigDecimal needs = BigDecimal.ZERO;
+            BigDecimal wants = BigDecimal.ZERO;
+            List<PlanRow> rows = new ArrayList<>();
+            List<Map.Entry<Long, BigDecimal>> entries = new ArrayList<>(sums.entrySet());
+            entries.sort(Map.Entry.<Long, BigDecimal>comparingByValue().reversed());
+            BigDecimal planSpend = BigDecimal.ZERO;
+            for (Map.Entry<Long, BigDecimal> e : entries) {
+                Category cat = cats.get(e.getKey());
+                if (cat == null) {
+                    continue;
+                }
+                BigDecimal avg = Money.of(e.getValue().divide(BigDecimal.valueOf(n), 2, RoundingMode.HALF_EVEN));
+                if (avg.signum() <= 0) {
+                    continue;
+                }
+                BigDecimal suggested;
+                if (cat.essential()) {
+                    needs = needs.add(avg);
+                    suggested = roundUp(avg.multiply(new BigDecimal("0.95")), 10); // small trim: shop smarter
+                } else {
+                    wants = wants.add(avg);
+                    suggested = roundDown(avg.multiply(new BigDecimal("0.75")), 10); // cut wants by a quarter
+                }
+                suggested = Money.of(suggested.min(avg));
+                planSpend = planSpend.add(suggested);
+                rows.add(new PlanRow(cat, avg, suggested, Money.of(avg.subtract(suggested))));
+            }
+            BigDecimal average = Money.of(needs.add(wants));
+
+            BigDecimal income = typedIncome != null && typedIncome.signum() > 0 ? typedIncome : null;
+            String source = income != null ? "typed" : null;
+            BigDecimal planSave;
+            List<String> steps = new ArrayList<>();
+            int score;
+            String headline;
+            if (income != null) {
+                BigDecimal needsCap = income.multiply(new BigDecimal("0.50"));
+                BigDecimal wantsCap = income.multiply(new BigDecimal("0.30"));
+                planSave = Money.of(income.subtract(planSpend).max(BigDecimal.ZERO));
+                BigDecimal saveShare = percent(planSave, income);
+                score = Math.max(5, Math.min(100, saveShare.multiply(new BigDecimal("4")).intValue() + 20));
+                headline = saveShare.compareTo(new BigDecimal("20")) >= 0
+                        ? "خطتك بتحوّش " + saveShare.setScale(0, RoundingMode.HALF_UP) + "% من دخلك. ممتاز."
+                        : "خطتك بتحوّش " + saveShare.setScale(0, RoundingMode.HALF_UP) + "% بس. الهدف 20% على الأقل.";
+                if (needs.compareTo(needsCap) > 0) {
+                    steps.add("الأساسيات واخدة أكتر من نص دخلك (" + CoachMessages.egp(Money.of(needs))
+                            + "). قارن أسعار السوبرماركت واشتري بالجملة مرة في الأسبوع.");
+                }
+                if (wants.compareTo(wantsCap) > 0) {
+                    steps.add("الحاجات اللي مش أساسية فوق 30% من دخلك. حط لها حد أسبوعي ومتعدّهوش.");
+                }
+                steps.add("أول ما المرتب ينزل، حوّل " + CoachMessages.egp(roundDown(planSave, 50))
+                        + " لهدفك على طول، قبل ما تصرف أي حاجة.");
+            } else {
+                planSave = Money.of(average.subtract(planSpend).max(BigDecimal.ZERO));
+                score = 40;
+                headline = "اكتب دخلك الشهري علشان أحسبلك نسبة التحويش بالظبط.";
+                steps.add("لو قللت زي الجدول، هتوفّر حوالي " + CoachMessages.egp(planSave) + " في الشهر.");
+            }
+            rows.stream().filter(r -> !r.category().essential() && r.change().signum() > 0).limit(2)
+                    .forEach(r -> steps.add("قلّل " + r.category().nameAr() + " من " + CoachMessages.egp(r.average())
+                            + " لـ " + CoachMessages.egp(r.suggested()) + " في الشهر."));
+            rows.stream().filter(r -> "subscriptions".equals(r.category().code())).findFirst()
+                    .ifPresent(r -> steps.add("راجع اشتراكاتك (" + CoachMessages.egp(r.average())
+                            + "): الغي أي حاجة مافتحتهاش الشهر اللي فات."));
+            BigDecimal weekly = roundDown(planSpend.divide(new BigDecimal("4.3"), 2, RoundingMode.HALF_UP), 10);
+            BigDecimal daily = roundDown(planSpend.divide(BigDecimal.valueOf(30), 2, RoundingMode.HALF_UP), 5);
+            steps.add("مصروفك الأسبوعي " + CoachMessages.egp(weekly)
+                    + ". سجّل كل مصروف في نفس اللحظة من زرار (+).");
+
+            List<PlanGoal> goalLines = new ArrayList<>();
+            BigDecimal pool = planSave;
+            for (SavingsGoal g : repos.goals().findByUser(c, userId)) {
+                if (g.getStatus() != SavingsGoal.Status.ACTIVE) {
+                    continue;
+                }
+                BigDecimal remaining = g.getTargetAmount().subtract(g.getSavedAmount()).max(BigDecimal.ZERO);
+                if (remaining.signum() == 0) {
+                    continue;
+                }
+                int gm = 6;
+                if (g.getTargetDate() != null && !g.getTargetDate().isBlank()) {
+                    gm = (int) Math.max(1, ChronoUnit.MONTHS.between(now, YearMonth.from(LocalDate.parse(g.getTargetDate()))));
+                }
+                BigDecimal per = roundUp(remaining.divide(BigDecimal.valueOf(gm), 2, RoundingMode.UP), 10);
+                boolean ok = pool.compareTo(per) >= 0;
+                pool = pool.subtract(per).max(BigDecimal.ZERO);
+                goalLines.add(new PlanGoal(g.getId(), g.getName(), Money.of(remaining), Money.of(per), gm, ok));
+            }
+            goalLines.stream().filter(g -> !g.onTrack()).findFirst().ifPresent(g -> steps.add(
+                    "هدف «" + g.name() + "» محتاج " + CoachMessages.egp(g.perMonth()) + " في الشهر. لو مش قادر، مدّ المعاد شوية بدل ما تستلف."));
+            return new MonthPlan(now.plusMonths(1).toString(), income == null ? null : Money.of(income), source, average,
+                    Money.of(needs), Money.of(wants), planSave, Money.of(planSpend), planSave, weekly, daily, rows,
+                    goalLines, steps, score, headline, n);
+        });
+    }
+
     // ----- SMS
 
     public SmsSuggestion fromSms(long userId, String text) {

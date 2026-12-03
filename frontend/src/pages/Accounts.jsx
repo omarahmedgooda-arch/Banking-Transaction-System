@@ -56,8 +56,8 @@ export default function Accounts() {
 
       <div className="grid-4">
         <button type="button" className="action primary" onClick={() => navigate('/transfer')}><Icon name="transfer" size={22} />{L('Transfer', 'تحويل')}</button>
-        <button type="button" className="action" onClick={() => navigate('/move/deposit')}><Icon name="plus" size={22} />{L('Deposit', 'إيداع')}</button>
-        <button type="button" className="action" onClick={() => navigate('/move/withdraw')}><Icon name="cash" size={22} />{L('Withdraw', 'سحب')}</button>
+        <button type="button" className="action" onClick={() => navigate('/move/deposit')}><Icon name="plus" size={22} />{L('Add money', 'إيداع')}</button>
+        <button type="button" className="action" onClick={() => navigate('/move/withdraw')}><Icon name="cash" size={22} />{L('ATM code', 'سحب ATM')}</button>
         <button type="button" className="action" onClick={() => navigate('/activity')}><Icon name="list" size={22} />{L('Statement', 'كشف حساب')}</button>
       </div>
 

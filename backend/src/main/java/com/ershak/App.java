@@ -34,6 +34,7 @@ public final class App {
         bank.push.start();
         Seeder.seed(bank, demo);
         bank.settings.upgradeLimits();
+        bank.pins.seedDemoPins();
 
         WebServer server = startOnFreePort(bank, port, fixedPort, System.getenv("ERSHAK_ALLOWED_ORIGIN"));
         Runtime.getRuntime().addShutdownHook(new Thread(server::stop));

@@ -1,4 +1,7 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { useToast } from '../components/Toast';
+import { egp } from '../format';
 import { get, post } from '../api';
 import { useAuth } from '../auth';
 import Icon from '../components/Icon';
@@ -20,6 +23,57 @@ const icons = {
 
 const isArabic = (s) => /[؀-ۿ]/.test(s) && !/[a-zA-Z]/.test(s);
 
+/** Transfers waiting for the customer's answer. Lives here (not on the transfer screen) on purpose. */
+function PendingActions() {
+  const L = useL();
+  const toast = useToast();
+  const pending = useLoader(() => get('/api/transactions/pending'));
+  const [busy, setBusy] = useState(0);
+  const [answered, setAnswered] = useState({});
+  const items = (pending.data || []).filter((t) => !answered[t.id]);
+  if (!items.length) return null;
+
+  const answer = async (t, mine) => {
+    setBusy(t.id);
+    try {
+      if (mine) {
+        await post(`/api/transactions/${t.id}/confirm`);
+        toast(L('Thanks. The officer will see that it was you.', 'تمام. الموظف هيعرف إنه إنت.'));
+      } else {
+        await post(`/api/transactions/${t.id}/cancel`, { freezeAccount: true });
+        toast(L('Cancelled. We froze the account to keep it safe.', 'اتلغى. وجمّدنا الحساب علشان أمانك.'), 'bad');
+      }
+      setAnswered((a) => ({ ...a, [t.id]: true }));
+    } catch (err) {
+      toast(err.message, 'bad');
+    } finally {
+      setBusy(0);
+    }
+  };
+
+  return (
+    <div className="stack" data-testid="pending-actions">
+      {items.map((t) => (
+        <div key={t.id} className="card stack" style={{ borderColor: 'var(--bad)' }}>
+          <div className="row" style={{ gap: 10 }}>
+            <Icon name="shieldAlert" size={20} color="var(--bad)" />
+            <h3 style={{ margin: 0 }}>{L('Was this you?', 'ده إنت؟')}</h3>
+          </div>
+          <p className="small">{t.status === 'PENDING_OTP'
+            ? L(`A transfer of ${egp(t.amount)} is waiting for its code.`, `فيه تحويل ${egp(t.amount)} مستني الكود.`)
+            : L(`A transfer of ${egp(t.amount)} (${t.reference}) is on hold for review.`, `فيه تحويل ${egp(t.amount)} (${t.reference}) متوقف للمراجعة.`)}</p>
+          <div className="row" style={{ gap: 8 }}>
+            {t.status === 'PENDING_REVIEW' && (
+              <button type="button" className="btn primary" style={{ flex: 1 }} disabled={busy === t.id} onClick={() => answer(t, true)}>{L('Yes, it was me', 'أيوه أنا')}</button>
+            )}
+            <button type="button" className="btn danger" style={{ flex: 1 }} disabled={busy === t.id} onClick={() => answer(t, false)}>{L('Not me — cancel & lock', 'مش أنا، الغي واقفل')}</button>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /** "5od balak": everything that happened to your money and account. */
 export default function Notifications() {
   const L = useL();
@@ -33,6 +87,11 @@ export default function Notifications() {
   return (
     <main className="page narrow">
       <TopBar title={L('Notifications', 'الإشعارات')} />
+      <PendingActions />
+      <Link to="/messages" className="card tight between" style={{ textDecoration: 'none', color: 'inherit' }}>
+        <span className="row" style={{ gap: 8 }}><Icon name="key" size={16} color="var(--copper)" /> {L('Phone messages (codes)', 'رسايل الموبايل (الأكواد)')}</span>
+        <span className="muted">›</span>
+      </Link>
       {loading && <Skeleton height={240} />}
       {error && <ErrorCard error={error} onRetry={reload} />}
       {data?.length === 0 && <p className="small muted" style={{ textAlign: 'center', padding: 32 }}>{L("You're all caught up.", 'مفيش جديد.')}</p>}

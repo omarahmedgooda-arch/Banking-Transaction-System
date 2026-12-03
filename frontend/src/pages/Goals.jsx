@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { del, get, post } from '../api';
+import { del, get, post, put as fetchPut } from '../api';
+import { usePrefs as usePrefsSafe } from '../prefs';
 import AccountPicker from '../components/AccountPicker';
 import Icon from '../components/Icon';
 import { useToast } from '../components/Toast';
@@ -82,6 +83,7 @@ export default function Goals() {
         );
       })}
 
+      <AutoSave />
       <Link to="/zakat" className="card tight row" style={{ color: 'var(--text)' }}>
         <span className="tx-icon"><PiggyBank size={20} color="var(--good)" /></span>
         <div className="tx-main"><p className="small" style={{ fontWeight: 700 }}>{t('zakat')}</p><p className="tiny muted">{t('zakatHint')}</p></div>
@@ -242,5 +244,47 @@ function PlanSheet({ goal, onClose, onAdd }) {
         </div>
       )}
     </Sheet>
+  );
+}
+
+/** Payday auto-save: when money of at least X arrives, P% goes to a goal before you can spend it. */
+function AutoSave() {
+  const { ar } = usePrefsSafe();
+  const t = (a, e) => (ar ? a : e);
+  const toast = useToast();
+  const cfg = useLoader(() => get('/api/life/autosave'));
+  const goals = useLoader(() => get('/api/goals'));
+  const [f, setF] = useState(null);
+  const active = (goals.data || []).filter((g) => g.status !== 'ACHIEVED');
+  if (!cfg.data || !goals.data || active.length === 0) return null;
+  const v = f || { enabled: cfg.data.enabled, goalId: cfg.data.goalId || active[0].id, minAmount: String(cfg.data.minAmount || 3000), percent: String(cfg.data.percent || 10) };
+  const save = async (next) => {
+    try {
+      await fetchPut('/api/life/autosave', { ...next, goalId: Number(next.goalId), percent: Number(next.percent) });
+      cfg.reload(); setF(null);
+      toast(next.enabled ? t('تحويش يوم المرتب اشتغل', 'Payday auto-save is on') : t('اتقفل', 'Turned off'));
+    } catch (err) { toast(err.message, 'bad'); }
+  };
+  return (
+    <section className="card stack" data-testid="autosave">
+      <div className="between">
+        <h3 style={{ margin: 0 }}>{t('تحويش يوم المرتب', 'Payday auto-save')}</h3>
+        <span className={`badge ${cfg.data.enabled ? 'ok' : ''}`}>{cfg.data.enabled ? t('شغال', 'On') : t('مقفول', 'Off')}</span>
+      </div>
+      <p className="small muted">{t('أول ما فلوس تنزل حسابك (مرتب مثلًا)، جزء منها يروح للهدف على طول، قبل ما تصرفه.', 'When money lands (like your salary), part of it goes to your goal right away, before you spend it.')}</p>
+      <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+        <select className="input" value={v.goalId} onChange={(e) => setF({ ...v, goalId: e.target.value })} style={{ flex: 2 }} aria-label={t('الهدف', 'Goal')}>
+          {active.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+        </select>
+        <input className="input num" inputMode="numeric" value={v.percent} onChange={(e) => setF({ ...v, percent: e.target.value.replace(/\D/g, '') })} style={{ flex: 1 }} aria-label="%" />
+        <span className="small">%</span>
+      </div>
+      <label className="small row" style={{ gap: 6 }}>{t('لما ينزل مبلغ أكبر من', 'When at least')}
+        <input className="input num" inputMode="numeric" value={v.minAmount} onChange={(e) => setF({ ...v, minAmount: e.target.value.replace(/\D/g, '') })} style={{ width: 110 }} /></label>
+      <div className="row" style={{ gap: 8 }}>
+        <button type="button" className="btn primary" style={{ flex: 1 }} onClick={() => save({ ...v, enabled: true })}>{cfg.data.enabled ? t('احفظ', 'Save') : t('شغّله', 'Turn on')}</button>
+        {cfg.data.enabled && <button type="button" className="btn" onClick={() => save({ ...v, enabled: false })}>{t('اقفله', 'Turn off')}</button>}
+      </div>
+    </section>
   );
 }

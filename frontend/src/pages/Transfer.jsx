@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { get, post } from '../api';
 import AccountPicker from '../components/AccountPicker';
 import Outcome from '../components/Outcome';
+import PinPad from '../components/PinPad';
+import SetPin from '../components/SetPin';
 import { AmountInput, ErrorCard, Skeleton, TopBar, useLoader } from '../components/ui';
 import { egp, typeLabel } from '../format';
 import { useL } from '../prefs';
@@ -20,6 +22,10 @@ export default function Transfer() {
   const [serverError, setServerError] = useState('');
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState(null);
+  const [pinOpen, setPinOpen] = useState(false);
+  const [needPin, setNeedPin] = useState(false);
+  const [scam, setScam] = useState(null); // { message, pin, wait }
+  const [scamAck, setScamAck] = useState(false);
 
   useEffect(() => {
     const first = accounts.data?.find((a) => a.status === 'ACTIVE');
@@ -62,19 +68,26 @@ export default function Transfer() {
     }
   };
 
-  const send = async () => {
+  // Step 1: ask for the PIN. Step 2 (sendWithPin) sends the transfer with it.
+  const send = () => { setServerError(''); setPinOpen(true); };
+
+  const sendWithPin = async (pin, ack = scamAck) => {
     setBusy(true);
-    setServerError('');
     try {
       const body = mode === 'username'
-        ? { fromAccountId: form.fromAccountId, toUsername: username, amount: form.amount, note: form.note }
-        : { fromAccountId: form.fromAccountId, toAccountNumber: number, amount: form.amount, note: form.note };
+        ? { fromAccountId: form.fromAccountId, toUsername: username, amount: form.amount, note: form.note, pin, scamAck: ack }
+        : { fromAccountId: form.fromAccountId, toAccountNumber: number, amount: form.amount, note: form.note, pin, scamAck: ack };
       const r = await post('/api/transactions/transfer', body);
+      setPinOpen(false);
       setResult(r);
       setStep('result');
     } catch (err) {
+      if (err.code === 'PIN_WRONG') throw err; // stays on the pad
+      setPinOpen(false);
+      if (err.code === 'PIN_NOT_SET') { setNeedPin(true); return; }
+      if (err.code === 'SCAM_WARNING') { setScam({ message: err.message, pin, wait: 10 }); return; }
       setServerError(err.message);
-      setStep('form');
+      if (err.code !== 'PIN_LOCKED') setStep('form');
     } finally {
       setBusy(false);
     }
@@ -164,6 +177,39 @@ export default function Transfer() {
           </div>
         </div>
       )}
+      {pinOpen && (
+        <PinPad title={L('Enter your PIN', 'اكتب الرقم السري')} busy={busy}
+          subtitle={L(`To send ${egp(form.amount)}`, `علشان تحوّل ${egp(form.amount)}`)}
+          onComplete={sendWithPin} onClose={() => !busy && setPinOpen(false)} />
+      )}
+      {scam && <ScamWarning scam={scam} onCancel={() => { setScam(null); setStep('form'); }}
+        onContinue={() => { const p = scam.pin; setScam(null); setScamAck(true); sendWithPin(p, true); }} />}
+      {needPin && <SetPin onClose={() => setNeedPin(false)} onDone={() => { setNeedPin(false); setPinOpen(true); }} />}
     </main>
+  );
+}
+
+/** Scam shield: read, wait 10 seconds, and confirm you really know the person. */
+function ScamWarning({ scam, onCancel, onContinue }) {
+  const L = useL();
+  const [left, setLeft] = useState(scam.wait);
+  const [know, setKnow] = useState(false);
+  useEffect(() => { const t = setInterval(() => setLeft((x) => Math.max(0, x - 1)), 1000); return () => clearInterval(t); }, []);
+  return (
+    <div className="overlay">
+      <div className="sheet" role="alertdialog" aria-modal="true" data-testid="scam-warning">
+        <h2 style={{ color: 'var(--bad)', margin: 0 }}>{L('Stop — this may be a scam', 'استنى، ده ممكن يكون نصب')}</h2>
+        <p className="small">{scam.message}</p>
+        <ul className="small" style={{ paddingInlineStart: 18, margin: 0 }}>
+          <li>{L('The bank never calls to ask for a transfer, a code or your PIN.', 'البنك عمره ما بيكلمك يطلب تحويل أو كود أو رقم سري.')}</li>
+          <li>{L('Real prizes never ask you to pay a fee first.', 'مفيش جايزة حقيقية بتطلب منك تدفع رسوم الأول.')}</li>
+          <li>{L('"Guaranteed profit" investments are a trap.', 'الاستثمار «المضمون» فخ.')}</li>
+        </ul>
+        <label className="row small" style={{ gap: 8 }}><input type="checkbox" checked={know} onChange={(e) => setKnow(e.target.checked)} /> {L('I know this person and nobody is pressuring me.', 'أنا عارف الشخص ده ومحدش بيضغط عليّا.')}</label>
+        <button type="button" className="btn danger block" disabled={!know || left > 0} onClick={onContinue}>
+          {left > 0 ? L(`Wait ${left}s`, `استنى ${left} ثانية`) : L('Send anyway', 'ابعت برضه')}</button>
+        <button type="button" className="btn primary block" onClick={onCancel}>{L("Don't send", 'ماتبعتش')}</button>
+      </div>
+    </div>
   );
 }

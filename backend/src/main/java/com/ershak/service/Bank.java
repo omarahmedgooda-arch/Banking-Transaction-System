@@ -24,6 +24,12 @@ public final class Bank {
     public final CoachService coach;
     public final AiService ai;
     public final PushService push;
+    public final PinService pins;
+    public final MailService mail;
+    public final LoginGuard guard;
+    public final CashService cash;
+    public final TelegramService telegram;
+    public final LifeService life;
 
     public Bank(Database db) {
         this.db = db;
@@ -41,6 +47,38 @@ public final class Bank {
         this.ai = new AiService(coach, goals::list, java.time.Clock.system(java.time.ZoneId.of("Africa/Cairo")));
         this.push = new PushService(db, coach);
         notifications.listen(push::onNotification);
+        this.pins = new PinService(db, repos, audit, notifications);
+        this.mail = new MailService();
+        this.telegram = new TelegramService(db);
+        this.guard = new LoginGuard(db, repos, audit, mail, (uid, msg) -> {
+            push.sendSoon(uid, "قرشك · Ershak", msg, "/", "login-code");
+            telegram.send(uid, msg);
+        });
+        notifications.listenSms((uid, msg) -> {
+            push.sendSoon(uid, "رسالة من قرشك · Ershak SMS", msg, "/messages", "otp");
+            mail.send(() -> emailOf(uid), "Ershak code · كود قرشك", msg);
+            telegram.send(uid, msg);
+        });
+        notifications.listen((uid, kind, title, msg) -> {
+            if ("HOLD".equals(kind) || "LOCK".equals(kind)) {
+                telegram.send(uid, "⚠️ " + title + "\n" + msg);
+                mail.send(() -> emailOf(uid), "Ershak security · أمان قرشك: " + title, msg
+                        + "\n\nOpen Ershak → Notifications to confirm it was you, or say it wasn't.");
+            }
+        });
+        this.cash = new CashService(db, repos, settings, audit, notifications, transactions);
+        this.life = new LifeService(db, repos, notifications, goals);
         this.admin = new AdminService(db, repos, settings, audit, notifications, transactions, sessions, fraudEngine);
+    }
+
+    private String emailOf(long userId) {
+        if (!mail.enabled()) {
+            return null;
+        }
+        try {
+            return db.read(c -> repos.users().findById(c, userId).map(com.ershak.model.User::getEmail).orElse(null));
+        } catch (RuntimeException e) {
+            return null;
+        }
     }
 }

@@ -25,9 +25,19 @@ public class NotificationService {
     private final Database db;
     private final Repositories repos;
     private volatile Listener listener = (u, k, t, m) -> { };
+    private volatile java.util.function.BiConsumer<Long, String> smsListener = (u, m) -> { };
 
     public void listen(Listener l) {
-        this.listener = l;
+        Listener prev = this.listener;
+        this.listener = (u, k, t, m) -> {
+            prev.onNotification(u, k, t, m);
+            l.onNotification(u, k, t, m);
+        };
+    }
+
+    /** Delivers a simulated SMS outside the app too (push to the phone, e-mail). */
+    public void listenSms(java.util.function.BiConsumer<Long, String> l) {
+        this.smsListener = l;
     }
 
     public NotificationService(Database db, Repositories repos) {
@@ -48,6 +58,7 @@ public class NotificationService {
 
     public void sms(Connection c, long userId, String message) throws SQLException {
         repos.notifications().insertSms(c, userId, message, BankClock.nowMillis());
+        smsListener.accept(userId, message);
     }
 
     public List<Notification> list(long userId) {

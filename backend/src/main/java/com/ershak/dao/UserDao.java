@@ -44,6 +44,10 @@ public class UserDao {
         return findOne(c, "SELECT " + COLUMNS + " FROM users WHERE id = ?", id);
     }
 
+    public Optional<User> findByPhone(Connection c, String phone) throws SQLException {
+        return findOne(c, "SELECT " + COLUMNS + " FROM users WHERE phone = ?", phone);
+    }
+
     public Optional<User> findByUsername(Connection c, String username) throws SQLException {
         return findOne(c, "SELECT " + COLUMNS + " FROM users WHERE username = ?", username);
     }

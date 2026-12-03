@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import SmsSheet from '../../components/SmsSheet';
 import { isNative, newBankSms, smsPermissionGranted } from '../../native';
-import { Bell, ChevronLeft, ChevronRight, Landmark, MessageSquareText, Plus, ShieldCheck, Target } from 'lucide-react';
+import { ArrowLeftRight, Bell, HandCoins, Check, ChevronLeft, ChevronRight, CircleHelp, FileText, Landmark, MessageSquareText, Plus, ShieldCheck, Target, X } from 'lucide-react';
+import Tour from '../../components/Tour';
 import { get } from '../../api';
 import { useAuth } from '../../auth';
 import { CatIcon, money, useCatName, useQuickAdd } from '../../coach';
@@ -12,7 +13,9 @@ import { firstName } from '../../format';
 
 export default function CoachHome() {
   const { user, unread } = useAuth();
-  const { t, ar } = usePrefs();
+  const { t, ar, prefs, update } = usePrefs();
+  const [tour, setTour] = useState(false);
+  const pin = useLoader(() => get('/api/me/pin'));
   const { show, version } = useQuickAdd();
   const navigate = useNavigate();
   const catName = useCatName();
@@ -37,6 +40,23 @@ export default function CoachHome() {
   const o = ov.data;
   const hasBudget = o && Number(o.budget) > 0;
   const nextGoal = (goals.data || []).filter((g) => g.status !== 'ACHIEVED').sort((a, b) => b.progress - a.progress)[0];
+  // First visit: show the guided tour once.
+  useEffect(() => {
+    if (!prefs.tourDone && o) { const id = setTimeout(() => setTour(true), 500); return () => clearTimeout(id); }
+    return undefined;
+  }, [prefs.tourDone, o]);
+  const endTour = () => { setTour(false); update({ tourDone: true }); };
+  const L2 = (a, e) => (ar ? a : e);
+  const starter = [
+    { done: hasBudget, to: '/budget', label: L2('حط ميزانية الشهر', 'Set this month’s budget') },
+    { done: !!o?.categories?.length, onClick: () => show(), label: L2('سجّل أول مصروف', 'Log your first expense') },
+    { done: (goals.data || []).length > 0, to: '/goals', label: L2('اعمل هدف تحوّش له', 'Create a savings goal') },
+    { done: (accounts.data || []).length > 0, to: '/accounts', label: L2('افتح حساب', 'Open an account') },
+    { done: !!pin.data?.set, to: '/profile?pin=1', label: L2('اعمل الرقم السري للتحويل', 'Create your transfer PIN') },
+    { done: !!prefs.planSeen, to: '/plan', label: L2('شوف خطتك الشهرية', 'See your monthly plan') },
+  ];
+  const starterDone = starter.filter((x) => x.done).length;
+  const showStarter = !prefs.starterHidden && starterDone < starter.length && ov.data && goals.data && accounts.data && pin.data;
   const totalBalance = (accounts.data || []).reduce((s, a) => s + Number(a.availableBalance), 0);
 
   return (
@@ -47,6 +67,9 @@ export default function CoachHome() {
           <p style={{ fontSize: 18, fontWeight: 700 }}>{firstName(user?.fullName)}</p>
         </div>
         <div className="row" style={{ gap: 8 }}>
+          <button type="button" className="icon-btn" aria-label={L2('جولة سريعة', 'Quick tour')} onClick={() => setTour(true)} data-testid="tour-btn">
+            <CircleHelp size={20} />
+          </button>
           <button type="button" className="icon-btn" aria-label={`${t('notifications')}${unread ? ` (${unread})` : ''}`} onClick={() => navigate('/notifications')}>
             <Bell size={20} />{unread > 0 && <span className="dot" />}
           </button>
@@ -62,7 +85,7 @@ export default function CoachHome() {
           {ov.loading && !o && <Skeleton height={170} />}
           {ov.error && <ErrorCard error={ov.error} onRetry={ov.reload} />}
           {o && (hasBudget ? (
-            <section className="card navy stack" style={{ gap: 12 }} aria-label={t('leftThisMonth')}>
+            <section className="card navy stack" style={{ gap: 12 }} aria-label={t('leftThisMonth')} data-tour="budget">
               <p className="small muted">{t('leftThisMonth')}</p>
               <p className="row" style={{ alignItems: 'baseline', gap: 8 }}>
                 <span className="big-amount num">{money(o.left)}</span>
@@ -77,12 +100,42 @@ export default function CoachHome() {
               </div>
             </section>
           ) : (
-            <section className="card stack">
+            <section className="card stack" data-tour="budget">
               <h2>{t('setBudget')}</h2>
               <p className="small muted">{t('setBudgetHint')}</p>
               <button type="button" className="btn primary" onClick={() => navigate('/budget')}>{t('setBudget')}</button>
             </section>
           ))}
+
+          <nav className="quick-actions" data-tour="actions" aria-label={L2('اختصارات', 'Shortcuts')}>
+            {[
+              { to: '/transfer', icon: ArrowLeftRight, label: L2('تحويل', 'Transfer') },
+              { to: '/accounts', icon: Landmark, label: L2('حساباتي', 'Accounts') },
+              { to: '/plan', icon: FileText, label: L2('خطتي', 'My plan') },
+              { to: '/life', icon: HandCoins, label: L2('التزاماتي', 'Commitments') },
+            ].map((a) => (
+              <Link key={a.to} to={a.to} className="qa" onClick={() => a.to === '/plan' && update({ planSeen: true })}>
+                <span className="qa-icon"><a.icon size={20} />{a.badge > 0 && <span className="dot" />}</span>
+                <span className="tiny">{a.label}</span>
+              </Link>
+            ))}
+          </nav>
+
+          {showStarter && (
+            <section className="card stack starter" data-tour="starter" data-testid="starter">
+              <div className="between">
+                <h2 style={{ margin: 0 }}>{L2('ابدأ من هنا', 'Start here')} <span className="tiny muted num">{starterDone}/{starter.length}</span></h2>
+                <button type="button" className="icon-btn" aria-label={L2('إخفاء', 'Hide')} onClick={() => update({ starterHidden: true })}><X size={16} /></button>
+              </div>
+              <div className="progress"><div style={{ width: `${(starterDone / starter.length) * 100}%` }} /></div>
+              {starter.map((x) => {
+                const inner = (<><span className={`tick${x.done ? ' done' : ''}`}>{x.done && <Check size={14} />}</span><p className="small" style={{ flex: 1 }}>{x.label}</p>{!x.done && <Chev size={16} color="var(--muted)" />}</>);
+                return x.to
+                  ? <Link key={x.label} to={x.to} className={`step${x.done ? ' done' : ''}`} onClick={() => x.to === '/plan' && update({ planSeen: true })}>{inner}</Link>
+                  : <button key={x.label} type="button" className={`step${x.done ? ' done' : ''}`} style={{ background: 'none', border: 0, width: '100%', textAlign: 'start', cursor: 'pointer', font: 'inherit' }} onClick={x.onClick}>{inner}</button>;
+              })}
+            </section>
+          )}
 
           {o && (
             <button type="button" className="coach" style={{ background: 'none', border: 0, padding: 0, textAlign: 'start', cursor: 'pointer' }} onClick={() => navigate('/chat')}>
@@ -167,6 +220,7 @@ export default function CoachHome() {
           </Link>
         </div>
       </div>
+      {tour && <Tour onDone={endTour} />}
     </main>
   );
 }

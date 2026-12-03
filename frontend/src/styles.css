@@ -304,3 +304,51 @@ table.data td { padding: 12px 10px; border-top: 1px solid var(--border); vertica
 @media (min-width: 640px) and (max-width: 1023px) { .desk-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; } }
 .spin { animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
+
+/* ---- PIN pad */
+.pinpad { gap: 10px; }
+.pin-dots { display: flex; justify-content: center; gap: 14px; direction: ltr; padding: 8px 0 2px; }
+.pin-dots i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--border); transition: all .12s; }
+.pin-dots i.on { background: var(--primary); border-color: var(--primary); transform: scale(1.08); }
+.pin-dots.shake { animation: shake .35s; }
+@keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+.pin-keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; max-width: 320px; margin: 0 auto; width: 100%; }
+.pin-key { height: 58px; border-radius: 16px; border: 1px solid var(--border); background: var(--card); color: var(--text); font-size: 24px; font-weight: 600; font-family: inherit; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.pin-key:active { transform: scale(.96); background: var(--surface); }
+
+/* ---- guided tour */
+.tour-mask { position: fixed; inset: 0; z-index: 60; pointer-events: auto; }
+.tour-hole { position: fixed; border-radius: 18px; box-shadow: 0 0 0 9999px rgba(10, 20, 40, .62); transition: all .25s ease; pointer-events: none; outline: 2px solid var(--copper); }
+.tour-tip { position: fixed; z-index: 61; width: min(340px, calc(100vw - 32px)); background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 18px; padding: 14px 16px; box-shadow: 0 12px 40px rgba(0,0,0,.25); display: flex; flex-direction: column; gap: 8px; }
+.tour-tip h3 { margin: 0; font-size: 16px; }
+.tour-steps { display: flex; gap: 5px; }
+.tour-steps i { width: 6px; height: 6px; border-radius: 99px; background: var(--border); }
+.tour-steps i.on { background: var(--copper); width: 16px; }
+
+/* ---- getting started */
+.starter .step { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--border); text-decoration: none; color: inherit; }
+.starter .step:first-of-type { border-top: 0; }
+.starter .tick { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--border); display: grid; place-items: center; flex: none; }
+.starter .tick.done { background: var(--ok); border-color: var(--ok); color: #fff; }
+.starter .step.done p { text-decoration: line-through; color: var(--muted); }
+
+/* ---- receipt + plan (also print) */
+.receipt { background: #fff; color: #14213d; border-radius: 20px; padding: 22px 20px; border: 1px solid var(--border); position: relative; }
+.receipt .rrow { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px dashed #d9dde5; font-size: 14px; }
+.receipt .rrow span:first-child { color: #667085; }
+.receipt .stamp { position: absolute; top: 18px; inset-inline-end: 18px; border: 2px solid #1a7f4b; color: #1a7f4b; border-radius: 10px; padding: 2px 10px; font-weight: 700; font-size: 12px; transform: rotate(-8deg); }
+.plan-doc h2 { margin: 18px 0 6px; }
+.plan-doc table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.plan-doc td, .plan-doc th { padding: 8px 6px; border-bottom: 1px solid var(--border); text-align: start; }
+@media print {
+  body * { visibility: hidden !important; }
+  .printable, .printable * { visibility: visible !important; }
+  .printable { position: absolute; left: 0; top: 0; width: 100%; box-shadow: none !important; border: 0 !important; color: #000 !important; background: #fff !important; }
+  .no-print { display: none !important; }
+}
+.quick-actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.quick-actions .qa { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 4px; border-radius: 18px; background: var(--surface); border: 1px solid var(--border); color: var(--text); text-decoration: none; }
+.quick-actions .qa-icon { position: relative; width: 40px; height: 40px; border-radius: 14px; display: grid; place-items: center; background: var(--card); color: var(--primary-text); }
+.quick-actions .qa-icon .dot { position: absolute; top: 4px; inset-inline-end: 4px; }
+.print-only { display: none; }
+@media print { .print-only { display: inline !important; } }

@@ -147,6 +147,53 @@ public class TransactionService {
         });
     }
 
+    /** Records a completed deposit transaction (the caller already credited the account). */
+    public Transaction recordDeposit(Connection c, long userId, long accountId, BigDecimal amount, String note)
+            throws SQLException {
+        Transaction t = newTransaction(c, TransactionType.DEPOSIT, null, accountId, amount, Money.ZERO, userId, note);
+        complete(t);
+        repos.transactions().insert(c, t);
+        return t;
+    }
+
+    // ------------------------------------------------------------------ cardless ATM withdrawal
+
+    /** Checks limits and balance, then holds the money until the ATM code is used or expires. */
+    public void placeAtmHold(Connection c, long userId, long accountId, BigDecimal amount) throws SQLException {
+        BankSettings s = settings.current();
+        Account from = AccountService.requireOwned(c, repos, s, userId, accountId);
+        from.ensureActive();
+        BigDecimal used = usedToday(c, userId, TransactionType.WITHDRAW);
+        if (used.add(amount).compareTo(s.dailyWithdrawLimit()) > 0) {
+            throw new LimitExceededException("Daily withdrawal limit is " + Money.format(s.dailyWithdrawLimit())
+                    + ". You can still withdraw " + Money.format(s.dailyWithdrawLimit().subtract(used).max(Money.ZERO))
+                    + " today.");
+        }
+        from.checkOutgoingAllowed(repos.transactions().countOutgoingFromAccount(c, from.getId(),
+                Math.max(BankClock.startOfMonth(), limitsResetAt(c, userId))));
+        from.placeHold(amount);
+        repos.accounts().update(c, from);
+    }
+
+    public void releaseAtmHold(Connection c, long accountId, BigDecimal amount) throws SQLException {
+        BankSettings s = settings.current();
+        Account a = repos.accounts().findById(c, accountId, s).orElseThrow();
+        a.releaseHold(amount);
+        repos.accounts().update(c, a);
+    }
+
+    /** The ATM accepted the code: the held money leaves the account as a completed withdrawal. */
+    public Transaction completeAtm(Connection c, long userId, long accountId, BigDecimal amount, String note)
+            throws SQLException {
+        BankSettings s = settings.current();
+        Account from = repos.accounts().findById(c, accountId, s).orElseThrow();
+        from.releaseHold(amount);
+        Transaction t = newTransaction(c, TransactionType.WITHDRAW, from.getId(), null, amount, Money.ZERO, userId, note);
+        execute(c, t, from, null);
+        audit.append(c, username(c, userId), "WITHDRAW", t.getReference() + " " + Money.format(amount) + " " + note);
+        return t;
+    }
+
     // ------------------------------------------------------------------ transfer
 
     /** What the sender sees before confirming a transfer by username. */
@@ -298,6 +345,23 @@ public class TransactionService {
             execute(c, t, from, to);
             audit.append(c, who, "OTP_CONFIRMED", t.getReference() + " " + Money.format(t.getAmount()));
             return new OtpResult(true, t, OTP_ATTEMPTS, "Confirmed. Money sent.");
+        });
+    }
+
+    /** "It was me": the customer confirms a held transfer; the officer sees it in the audit log and alerts. */
+    public Transaction confirmMine(long userId, long transactionId) {
+        return db.inTransaction(c -> {
+            Transaction t = repos.transactions().findById(c, transactionId)
+                    .filter(tx -> tx.getInitiatedBy() == userId)
+                    .orElseThrow(() -> new NotFoundException("Transaction"));
+            if (t.getStatus() != TransactionStatus.PENDING_REVIEW) {
+                throw new ValidationException("NOT_PENDING", "This transfer isn't waiting for your answer.");
+            }
+            String who = username(c, userId);
+            audit.append(c, who, "CUSTOMER_CONFIRMED", t.getReference() + " customer said it was them");
+            notifications.notifyAdmins(c, "REVIEW", "Customer confirmed",
+                    who + " confirmed " + t.getReference() + " was them. It still needs your review.");
+            return t;
         });
     }
 

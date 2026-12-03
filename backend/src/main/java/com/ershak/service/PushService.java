@@ -227,6 +227,17 @@ public class PushService {
         }, 1, TimeUnit.SECONDS);
     }
 
+    /** Sends one push in the background (used for the simulated SMS, e.g. a transfer code). */
+    public void sendSoon(long userId, String title, String body, String url, String tag) {
+        worker.schedule(() -> {
+            try {
+                sendToUser(userId, title, body, url, tag);
+            } catch (RuntimeException e) {
+                System.err.println("[push] " + e.getMessage());
+            }
+        }, 1, TimeUnit.SECONDS);
+    }
+
     /** Sends a test notification right away; returns how many devices accepted it. */
     public int sendTest(long userId) {
         return sendToUser(userId, "قرشك", "الإشعارات شغالة 👌 هفكّرك تسجّل مصاريفك كل يوم.", "/", "test");

@@ -31,11 +31,15 @@ import java.util.Set;
 public final class Api {
 
     private static final String SESSION = "session";
-    private static final Set<String> PUBLIC = Set.of("/api/health", "/api/config", "/api/auth/login", "/api/auth/register");
+    private static final Set<String> PUBLIC = Set.of("/api/health", "/api/config", "/api/auth/login", "/api/auth/register",
+            "/api/atm/withdraw", "/api/auth/step/verify", "/api/auth/step/resend", "/api/auth/step/passkey-options", "/api/auth/step/passkey");
 
     private final Bank bank;
-    private final RateLimiter loginLimiter = new RateLimiter(10, 60_000);
-    private final RateLimiter registerLimiter = new RateLimiter(5, 60_000);
+    // ERSHAK_TEST_MODE=true (local automation runs only) raises the limits so a test suite can log in many times.
+    private static final boolean TEST_MODE = "true".equalsIgnoreCase(System.getenv("ERSHAK_TEST_MODE"));
+    private final RateLimiter loginLimiter = new RateLimiter(TEST_MODE ? 1000 : 10, 60_000);
+    private final RateLimiter atmLimiter = new RateLimiter(TEST_MODE ? 1000 : 10, 60_000);
+    private final RateLimiter registerLimiter = new RateLimiter(TEST_MODE ? 1000 : 5, 60_000);
 
     public Api(Bank bank) {
         this.bank = bank;
@@ -51,19 +55,82 @@ public final class Api {
 
         app.get("/api/health", ctx -> ctx.json(Map.of("status", "ok")));
         // Public: tells the login page whether it may show the demo accounts (only with the published passwords).
-        app.get("/api/config", ctx -> ctx.json(Map.of("demoLogin", com.ershak.service.Seeder.publicDemo())));
+        app.get("/api/config", ctx -> ctx.json(Map.of("demoLogin", com.ershak.service.Seeder.publicDemo(),
+                "mail", bank.mail.enabled(), "captchaSiteKey", com.ershak.security.HumanCheck.siteKey())));
 
         // ----- auth
         app.post("/api/auth/register", ctx -> {
             registerLimiter.check(ctx.ip(), BankClock.nowMillis());
+            com.ershak.security.HumanCheck.check(ctx.str("website"), ctx.str("captcha"), ctx.ip());
             var user = bank.auth.register(ctx.str("fullName"), ctx.str("email"), ctx.str("phone"),
                     ctx.str("username"), ctx.str("password"));
-            ctx.status(201).json(UserDto.of(user));
+            Map<String, Object> body = new LinkedHashMap<>();
+            body.put("user", UserDto.of(user));
+            if (bank.guard.active() && !com.ershak.service.LoginGuard.exempt(user)) {
+                bank.guard.requireEmailCheck(user.getId());
+                body.put("step", bank.guard.start(user, "VERIFY_EMAIL"));
+            }
+            ctx.status(201).json(body);
         });
         app.post("/api/auth/login", ctx -> {
             loginLimiter.check(ctx.ip(), BankClock.nowMillis());
-            AuthService.LoginResult r = bank.auth.login(ctx.str("username"), ctx.str("password"));
-            ctx.json(Map.of("token", r.session().token(), "user", UserDto.of(r.user())));
+            var user = bank.auth.authenticate(ctx.str("username"), ctx.str("password"));
+            if (bank.guard.active() && !com.ershak.service.LoginGuard.exempt(user)) {
+                if (!bank.guard.emailVerified(user.getId())) {
+                    ctx.json(Map.of("step", bank.guard.start(user, "VERIFY_EMAIL")));
+                    return;
+                }
+                if (!bank.guard.trusted(user.getId(), ctx.str("deviceToken"))) {
+                    ctx.json(Map.of("step", bank.guard.start(user, "LOGIN")));
+                    return;
+                }
+            }
+            ctx.json(Map.of("token", bank.sessions.create(user).token(), "user", UserDto.of(user)));
+        });
+        // Second step (new device or e-mail confirmation): code, authenticator or passkey.
+        app.post("/api/auth/step/verify", ctx -> {
+            loginLimiter.check(ctx.ip(), BankClock.nowMillis());
+            var user = bank.guard.verifyCode(ctx.str("challengeId"), ctx.str("method"), ctx.str("code"));
+            ctx.json(loggedIn(user, ctx));
+        });
+        app.post("/api/auth/step/resend", ctx -> ctx.json(bank.guard.resend(ctx.str("challengeId"))));
+        app.post("/api/auth/step/passkey-options", ctx -> ctx.json(bank.guard.passkeyOptions(ctx.str("challengeId"), rpId(ctx))));
+        app.post("/api/auth/step/passkey", ctx -> {
+            loginLimiter.check(ctx.ip(), BankClock.nowMillis());
+            var user = bank.guard.verifyPasskey(ctx.str("challengeId"), ctx.str("id"), ctx.str("clientDataJSON"),
+                    ctx.str("authenticatorData"), ctx.str("signature"), origin(ctx), rpId(ctx));
+            ctx.json(loggedIn(user, ctx));
+        });
+        // Security settings: remembered devices, authenticator app, passkeys.
+        app.get("/api/me/security", ctx -> ctx.json(bank.guard.overview(session(ctx).userId())));
+        app.delete("/api/me/devices/{id}", ctx -> {
+            bank.guard.removeDevice(session(ctx).userId(), ctx.pathId());
+            ctx.status(204);
+        });
+        app.get("/api/me/telegram", ctx -> ctx.json(bank.telegram.status(session(ctx).userId())));
+        app.post("/api/me/telegram/link", ctx -> ctx.json(bank.telegram.link(session(ctx).userId())));
+        app.delete("/api/me/telegram", ctx -> {
+            bank.telegram.unlink(session(ctx).userId());
+            ctx.status(204);
+        });
+        app.post("/api/me/totp/setup", ctx -> ctx.json(bank.guard.totpSetup(session(ctx).userId())));
+        app.post("/api/me/totp/enable", ctx -> {
+            bank.guard.totpEnable(session(ctx).userId(), ctx.str("code"));
+            ctx.json(Map.of("message", "Authenticator app linked."));
+        });
+        app.post("/api/me/totp/disable", ctx -> {
+            bank.guard.totpDisable(session(ctx).userId(), ctx.str("password"));
+            ctx.json(Map.of("message", "Authenticator app removed."));
+        });
+        app.post("/api/me/passkeys/options", ctx -> ctx.json(bank.guard.passkeyCreateOptions(session(ctx).userId(), rpId(ctx))));
+        app.post("/api/me/passkeys", ctx -> {
+            bank.guard.passkeyRegister(session(ctx).userId(), ctx.str("clientDataJSON"), ctx.str("attestationObject"),
+                    ctx.str("label"), origin(ctx), rpId(ctx));
+            ctx.status(201).json(Map.of("message", "Passkey added."));
+        });
+        app.delete("/api/me/passkeys/{id}", ctx -> {
+            bank.guard.removePasskey(session(ctx).userId(), ctx.pathId());
+            ctx.status(204);
         });
         app.post("/api/auth/logout", ctx -> {
             bank.auth.logout(bearer(ctx));
@@ -77,6 +144,13 @@ public final class Api {
         app.post("/api/me/password", ctx -> {
             bank.auth.changePassword(session(ctx).userId(), ctx.str("currentPassword"), ctx.str("newPassword"));
             ctx.json(Map.of("message", "Password changed."));
+        });
+
+        // ----- transfer PIN
+        app.get("/api/me/pin", ctx -> ctx.json(bank.pins.status(session(ctx).userId())));
+        app.post("/api/me/pin", ctx -> {
+            bank.pins.set(session(ctx).userId(), ctx.str("password"), ctx.str("pin"));
+            ctx.json(Map.of("message", "PIN saved."));
         });
 
         // ----- accounts
@@ -114,8 +188,12 @@ public final class Api {
         });
 
         // ----- money
-        app.post("/api/transactions/deposit", ctx -> ctx.json(result(
-                bank.transactions.deposit(session(ctx).userId(), ctx.lng("accountId"), ctx.decimal("amount")))));
+        app.post("/api/transactions/deposit", ctx -> {
+            long uid = session(ctx).userId();
+            var r = bank.transactions.deposit(uid, ctx.lng("accountId"), ctx.decimal("amount"));
+            bank.life.onMoneyIn(uid, ctx.lng("accountId"), r.transaction().getAmount());
+            ctx.json(result(r));
+        });
         app.post("/api/transactions/withdraw", ctx -> ctx.json(result(
                 bank.transactions.withdraw(session(ctx).userId(), ctx.lng("accountId"), ctx.decimal("amount")))));
         app.post("/api/transactions/recipient", ctx -> {
@@ -129,8 +207,15 @@ public final class Api {
             if ((to == null || to.isBlank()) && username != null && !username.isBlank()) {
                 to = bank.transactions.findRecipient(userId, username).accountNumber();
             }
+            com.ershak.security.ScamShield.check(ctx.str("note"), ctx.bool("scamAck"));
+            bank.pins.check(userId, ctx.str("pin"));
             ctx.json(result(bank.transactions.transfer(userId, ctx.lng("fromAccountId"), to, ctx.decimal("amount"), ctx.str("note"))));
         });
+        app.get("/api/transactions/pending", ctx -> ctx.json(
+                bank.transactions.recentForUser(session(ctx).userId(), 50).stream()
+                        .filter(v -> "PENDING_REVIEW".equals(v.status()) || "PENDING_OTP".equals(v.status())).toList()));
+        app.post("/api/transactions/{id}/confirm", ctx -> ctx.json(TransactionDto.of(
+                bank.transactions.confirmMine(session(ctx).userId(), ctx.pathId()))));
         app.post("/api/transactions/{id}/otp", ctx -> {
             var r = bank.transactions.confirmOtp(session(ctx).userId(), ctx.pathId(), ctx.str("code"));
             Map<String, Object> body = new LinkedHashMap<>();
@@ -154,6 +239,60 @@ public final class Api {
                     "reasons", f.triggeredRules())).orElse(null));
             ctx.json(body);
         });
+
+        // ----- real-world money in and out: cash at a branch/outlet, card top-up, cardless ATM
+        app.get("/api/cash", ctx -> ctx.json(bank.cash.mine(session(ctx).userId())));
+        app.post("/api/cash/deposit", ctx -> ctx.status(201).json(bank.cash.cashDeposit(session(ctx).userId(),
+                ctx.lng("accountId"), ctx.decimal("amount"))));
+        app.post("/api/cash/card", ctx -> ctx.status(201).json(bank.cash.cardTopUp(session(ctx).userId(),
+                ctx.lng("accountId"), ctx.decimal("amount"), ctx.str("cardNumber"), ctx.str("expiry"), ctx.str("cvv"))));
+        app.post("/api/cash/card/{id}/confirm", ctx -> {
+            var r = bank.cash.confirmCard(session(ctx).userId(), ctx.pathId(), ctx.str("code"));
+            bank.life.onMoneyIn(r.userId(), r.accountId(), r.amount());
+            ctx.json(r);
+        });
+        app.post("/api/cash/atm", ctx -> {
+            bank.pins.check(session(ctx).userId(), ctx.str("pin"));
+            ctx.status(201).json(bank.cash.atmCode(session(ctx).userId(), ctx.lng("accountId"), ctx.decimal("amount")));
+        });
+        app.post("/api/cash/{id}/cancel", ctx -> ctx.json(bank.cash.cancel(session(ctx).userId(), ctx.pathId())));
+        app.post("/api/atm/withdraw", ctx -> {
+            atmLimiter.check(ctx.ip(), BankClock.nowMillis());
+            ctx.json(bank.cash.atmDispense(ctx.str("phone"), ctx.str("code")));
+        });
+
+        // ----- everyday commitments: gam'eya, debts, bill split, payday auto-save (no interest anywhere)
+        app.get("/api/life/gameyas", ctx -> ctx.json(bank.life.gameyas(session(ctx).userId())));
+        app.post("/api/life/gameyas", ctx -> ctx.status(201).json(bank.life.addGameya(session(ctx).userId(), ctx.str("name"),
+                ctx.decimal("monthly"), (int) ctx.lng("members"), (int) ctx.lng("myTurn"), ctx.str("startMonth"),
+                (int) ctx.lng("payDay"), ctx.str("organizer"))));
+        app.delete("/api/life/gameyas/{id}", ctx -> {
+            bank.life.deleteGameya(session(ctx).userId(), ctx.pathId());
+            ctx.status(204);
+        });
+        app.get("/api/life/debts", ctx -> ctx.json(bank.life.debts(session(ctx).userId())));
+        app.post("/api/life/debts", ctx -> ctx.status(201).json(bank.life.addDebt(session(ctx).userId(), ctx.str("direction"),
+                ctx.str("person"), ctx.decimal("amount"), ctx.str("dueDate"), ctx.str("note"))));
+        app.post("/api/life/debts/{id}/pay", ctx -> ctx.json(bank.life.payDebt(session(ctx).userId(), ctx.pathId(), ctx.decimal("amount"))));
+        app.delete("/api/life/debts/{id}", ctx -> {
+            bank.life.deleteDebt(session(ctx).userId(), ctx.pathId());
+            ctx.status(204);
+        });
+        app.get("/api/life/splits", ctx -> ctx.json(bank.life.splits(session(ctx).userId())));
+        app.post("/api/life/splits", ctx -> {
+            Object people = ctx.json().get("people");
+            @SuppressWarnings("unchecked")
+            List<Map<String, Object>> list = people instanceof List<?> l
+                    ? l.stream().filter(Map.class::isInstance).map(m -> (Map<String, Object>) m).toList() : List.of();
+            ctx.status(201).json(bank.life.addSplit(session(ctx).userId(), ctx.str("title"), ctx.decimal("total"), list, ctx.bool("includeMe")));
+        });
+        app.post("/api/life/shares/{id}/paid", ctx -> {
+            bank.life.markSharePaid(session(ctx).userId(), ctx.pathId(), ctx.bool("paid"));
+            ctx.status(204);
+        });
+        app.get("/api/life/autosave", ctx -> ctx.json(bank.life.autoSave(session(ctx).userId())));
+        app.put("/api/life/autosave", ctx -> ctx.json(bank.life.setAutoSave(session(ctx).userId(), ctx.bool("enabled"),
+                ctx.lng("goalId"), ctx.decimal("minAmount"), (int) ctx.lng("percent"))));
 
         // ----- coach: categories, expenses, budget, insights
         app.get("/api/coach/categories", ctx -> ctx.json(bank.coach.categories(session(ctx).userId())));
@@ -183,6 +322,8 @@ public final class Api {
                 ctx.queryParam("month"))));
         app.get("/api/coach/goals/{id}/plan", ctx -> ctx.json(bank.coach.goalPlan(session(ctx).userId(),
                 ctx.pathId())));
+        app.get("/api/coach/plan", ctx -> ctx.json(bank.coach.monthPlan(session(ctx).userId(),
+                ctx.queryDecimal("income"))));
         app.post("/api/coach/sms", ctx -> ctx.json(bank.coach.fromSms(session(ctx).userId(), ctx.str("text"))));
         // ----- push notifications
         app.get("/api/push/key", ctx -> ctx.json(Map.of("publicKey", bank.push.publicKey())));
@@ -263,6 +404,10 @@ public final class Api {
             bank.admin.resetLimits(session(ctx).username(), ctx.pathId());
             ctx.json(Map.of("message", "Limits reset. The customer can use the full daily limits again."));
         });
+        app.post("/api/admin/users/{id}/reset-pin", ctx -> {
+            bank.pins.reset(session(ctx).username(), ctx.pathId());
+            ctx.json(Map.of("message", "PIN reset. The customer will create a new one."));
+        });
         app.post("/api/admin/accounts/{id}/freeze", ctx -> {
             bank.admin.setAccountFrozen(session(ctx).username(), ctx.pathId(), true);
             ctx.json(Map.of("message", "Account frozen."));
@@ -270,6 +415,12 @@ public final class Api {
         app.post("/api/admin/accounts/{id}/unfreeze", ctx -> {
             bank.admin.setAccountFrozen(session(ctx).username(), ctx.pathId(), false);
             ctx.json(Map.of("message", "Account active again."));
+        });
+        app.get("/api/admin/cash", ctx -> ctx.json(bank.cash.pendingCash()));
+        app.post("/api/admin/cash/confirm", ctx -> {
+            var r = bank.cash.confirmCash(session(ctx).username(), ctx.str("reference"), ctx.decimal("amount"));
+            bank.life.onMoneyIn(r.userId(), r.accountId(), r.amount());
+            ctx.json(r);
         });
         app.get("/api/admin/audit", ctx -> ctx.json(bank.admin.auditLog(Math.min(ctx.queryInt("limit", 100), 500))));
         app.post("/api/admin/audit/verify", ctx -> ctx.json(bank.admin.verifyAudit(session(ctx).username())));
@@ -292,6 +443,49 @@ public final class Api {
         if (ctx.path().startsWith("/api/admin/") && !s.isAdmin()) {
             throw new ForbiddenException();
         }
+    }
+
+    /** Token + user, and remembers the device when the customer ticked "remember this device". */
+    private Map<String, Object> loggedIn(com.ershak.model.User user, Ctx ctx) {
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("token", bank.sessions.create(user).token());
+        out.put("user", UserDto.of(user));
+        if (ctx.bool("remember")) {
+            String ua = ctx.header("User-Agent");
+            out.put("deviceToken", bank.guard.trust(user.getId(), deviceLabel(ua)));
+        }
+        return out;
+    }
+
+    private static String deviceLabel(String ua) {
+        if (ua == null) {
+            return "Device";
+        }
+        String os = ua.contains("iPhone") ? "iPhone" : ua.contains("Android") ? "Android" : ua.contains("Windows") ? "Windows"
+                : ua.contains("Mac OS") ? "Mac" : ua.contains("Linux") ? "Linux" : "Device";
+        String br = ua.contains("Edg/") ? "Edge" : ua.contains("Chrome/") ? "Chrome" : ua.contains("Firefox/") ? "Firefox"
+                : ua.contains("Safari/") ? "Safari" : "Browser";
+        return br + " · " + os;
+    }
+
+    /** The site name passkeys are bound to (no port). */
+    private static String rpId(Ctx ctx) {
+        String host = ctx.header("X-Forwarded-Host");
+        if (host == null || host.isBlank()) {
+            host = ctx.header("Host");
+        }
+        host = host == null ? "localhost" : host.split(",")[0].trim();
+        return host.replaceAll(":\\d+$", "");
+    }
+
+    private static String origin(Ctx ctx) {
+        String o = ctx.header("Origin");
+        if (o != null && !o.isBlank()) {
+            return o;
+        }
+        String proto = ctx.header("X-Forwarded-Proto");
+        String host = ctx.header("Host");
+        return (proto == null ? "http" : proto) + "://" + host;
     }
 
     private static Session session(Ctx ctx) {
