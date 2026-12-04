@@ -70,10 +70,18 @@ export default function Register() {
   useEffect(() => { get('/api/config').then((c) => setSiteKey(c.captchaSiteKey || '')).catch(() => {}); }, []);
   useEffect(() => {
     if (!siteKey) return;
-    window.onTurnstile = (t) => setCaptcha(t);
+    // Explicit render, so the box also appears when the page is opened again without a reload.
+    const draw = () => {
+      const box = document.getElementById('captcha-box');
+      if (box && window.turnstile && !box.hasChildNodes()) {
+        window.turnstile.render(box, { sitekey: siteKey, callback: (t) => setCaptcha(t), 'expired-callback': () => setCaptcha('') });
+      }
+    };
+    if (window.turnstile) { draw(); return; }
+    window.onTurnstileLoad = draw;
     if (!document.getElementById('cf-turnstile')) {
       const sc = document.createElement('script');
-      sc.id = 'cf-turnstile'; sc.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js'; sc.async = true;
+      sc.id = 'cf-turnstile'; sc.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onTurnstileLoad'; sc.async = true;
       document.head.appendChild(sc);
     }
   }, [siteKey]);
@@ -113,7 +121,7 @@ export default function Register() {
         </div>
         <input type="text" name="website" tabIndex={-1} autoComplete="off" value={hp} onChange={(e) => setHp(e.target.value)}
           aria-hidden="true" style={{ position: 'absolute', left: '-9999px', width: 1, height: 1, opacity: 0 }} />
-        {siteKey && <div className="cf-turnstile" data-sitekey={siteKey} data-callback="onTurnstile" style={{ alignSelf: 'center' }} />}
+        {siteKey && <div id="captcha-box" style={{ alignSelf: 'center', minHeight: 65 }} />}
         <button className="btn primary block" disabled={busy}>{busy ? L('Creating…', 'بنعمل الحساب…') : L('Create account', 'اعمل الحساب')}</button>
       </form>
     </div>
