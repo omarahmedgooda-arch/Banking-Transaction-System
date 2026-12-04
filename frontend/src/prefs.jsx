@@ -7,7 +7,7 @@ const defaults = {
   theme: 'system',
   onboarded: false,
   setupDone: false,
-  reminder: { daily: true, time: '21:00', weekly: true, weeklyDay: 'fri', budget: true, goals: true, quietFrom: '00:00', quietTo: '08:00' },
+  reminder: { daily: true, time: '21:00', weekly: true, weeklyDay: 'fri', budget: true, goals: true, quietFrom: '23:00', quietTo: '08:00', gameya: true, debt: true },
 };
 
 function load() {

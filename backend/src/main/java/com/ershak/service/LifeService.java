@@ -440,6 +440,10 @@ public class LifeService {
     }
 
     void remind() {
+        int hour = BankClock.now().getHour();
+        if (hour >= 23 || hour < 8) {
+            return; // no reminders between 23:00 and 08:00; they go out at the first run after 08:00
+        }
         LocalDate today = BankClock.now().toLocalDate();
         LocalDate tomorrow = today.plusDays(1);
         db.inTransaction(c -> {
@@ -457,7 +461,7 @@ public class LifeService {
                     long uid = (Long) r[1];
                     if (next != null && (next.equals(tomorrow.toString()) || next.equals(today.toString()))
                             && once(c, "gam:" + r[0] + ":" + next + ":" + (next.equals(today.toString()) ? "d" : "b"))) {
-                        notifications.notify(c, uid, "COACH", "قسط الجمعية",
+                        notifications.remind(c, uid, "gameya", "قسط الجمعية",
                                 "Gam'eya \"" + r[2] + "\": pay " + Money.format((BigDecimal) r[3])
                                         + (next.equals(today.toString()) ? " today." : " tomorrow.")
                                         + (YearMonth.from(LocalDate.parse(next)).toString().equals(g.get("receiveMonth")) ? " It's your turn to receive the pot this month! 🎉" : ""));
@@ -480,12 +484,37 @@ public class LifeService {
                         String msg = "I_OWE".equals(r[2])
                                 ? "You owe " + who + " " + Money.format((BigDecimal) r[4]) + (d ? " today." : " tomorrow.") + " الدين همّ بالليل."
                                 : who + " owes you " + Money.format((BigDecimal) r[4]) + (d ? " today." : " tomorrow.") + " Remind them kindly.";
-                        notifications.notify(c, (Long) r[1], "COACH", "I_OWE".equals(r[2]) ? "سداد دين" : "فلوسك عند حد", msg);
+                        notifications.remind(c, (Long) r[1], "debt", "I_OWE".equals(r[2]) ? "سداد دين" : "فلوسك عند حد", msg);
                     }
                 }
             }
             return null;
         });
+    }
+
+    /** Gam'eya instalments and open debts due within {@code days} (overdue debts included), for the weekly summary. */
+    public List<String> upcoming(long userId, int days) {
+        LocalDate today = BankClock.now().toLocalDate();
+        LocalDate end = today.plusDays(days);
+        List<String> out = new ArrayList<>();
+        for (Map<String, Object> g : gameyas(userId)) {
+            Object next = g.get("nextPayment");
+            if (next != null) {
+                LocalDate d = LocalDate.parse(next.toString());
+                if (!d.isBefore(today) && !d.isAfter(end)) {
+                    out.add("قسط جمعية \"" + g.get("name") + "\" " + Money.format((BigDecimal) g.get("monthly")) + " يوم " + d);
+                }
+            }
+        }
+        for (Map<String, Object> d : debts(userId)) {
+            Object due = d.get("dueDate");
+            if (due != null && "OPEN".equals(d.get("status")) && !LocalDate.parse(due.toString()).isAfter(end)) {
+                String who = String.valueOf(d.get("person"));
+                String amt = Money.format((BigDecimal) d.get("left"));
+                out.add(("I_OWE".equals(d.get("direction")) ? "دين لـ " + who + " " : who + " هيرجعلك ") + amt + " يوم " + due);
+            }
+        }
+        return out;
     }
 
     private static boolean once(Connection c, String key) throws SQLException {

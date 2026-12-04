@@ -178,7 +178,7 @@ CREATE TABLE IF NOT EXISTS reminder_prefs (
     weekly_day   TEXT    NOT NULL DEFAULT 'fri',
     budget       INTEGER NOT NULL DEFAULT 1,
     goals        INTEGER NOT NULL DEFAULT 1,
-    quiet_from   TEXT    NOT NULL DEFAULT '00:00',
+    quiet_from   TEXT    NOT NULL DEFAULT '23:00',
     quiet_to     TEXT    NOT NULL DEFAULT '08:00',
     last_daily   TEXT,
     last_weekly  TEXT

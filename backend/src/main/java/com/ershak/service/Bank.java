@@ -69,6 +69,9 @@ public final class Bank {
         });
         this.cash = new CashService(db, repos, settings, audit, notifications, transactions);
         this.life = new LifeService(db, repos, notifications, goals);
+        push.alsoTelegram(telegram::send);
+        push.upcoming(uid -> life.upcoming(uid, 7));
+        notifications.listenReminders(push::remind);
         this.admin = new AdminService(db, repos, settings, audit, notifications, transactions, sessions, fraudEngine);
     }
 

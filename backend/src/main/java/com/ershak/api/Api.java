@@ -107,6 +107,14 @@ public final class Api {
             bank.guard.removeDevice(session(ctx).userId(), ctx.pathId());
             ctx.status(204);
         });
+        if (TEST_MODE) {
+            // Local automation only: run the scheduled reminders as if it were the given Cairo time.
+            app.post("/api/test/reminders", ctx -> {
+                session(ctx);
+                bank.push.runAt(java.time.LocalDateTime.parse(ctx.str("at")));
+                ctx.json(Map.of("ok", true));
+            });
+        }
         app.get("/api/me/telegram", ctx -> ctx.json(bank.telegram.status(session(ctx).userId())));
         app.post("/api/me/telegram/link", ctx -> ctx.json(bank.telegram.link(session(ctx).userId())));
         app.delete("/api/me/telegram", ctx -> {
@@ -343,7 +351,8 @@ public final class Api {
         app.put("/api/push/prefs", ctx -> ctx.json(bank.push.savePrefs(session(ctx).userId(),
                 new com.ershak.service.PushService.Prefs(ctx.bool("daily"), ctx.str("time"), ctx.bool("weekly"),
                         ctx.str("weeklyDay"), ctx.bool("budget"), ctx.bool("goals"), ctx.str("quietFrom"),
-                        ctx.str("quietTo")))));
+                        ctx.str("quietTo"), !Boolean.FALSE.equals(ctx.json().get("gameya")),
+                        !Boolean.FALSE.equals(ctx.json().get("debt"))))));
         app.post("/api/push/test", ctx -> ctx.json(Map.of("sent", bank.push.sendTest(session(ctx).userId()))));
         app.get("/api/coach/ai", ctx -> ctx.json(Map.of("enabled", bank.ai.enabled())));
         app.post("/api/coach/chat", ctx -> {

@@ -40,6 +40,23 @@ public class NotificationService {
         this.smsListener = l;
     }
 
+    /** Topic reminders (gam'eya, debt, daily log, budget, weekly) also go to Telegram if the customer allows it. */
+    public interface ReminderListener {
+        void onReminder(long userId, String topic, String title, String message);
+    }
+
+    private volatile ReminderListener reminderListener = (u, t, ti, m) -> { };
+
+    public void listenReminders(ReminderListener l) {
+        this.reminderListener = l;
+    }
+
+    /** An in-app notification that is also a reminder on {@code topic}. */
+    public void remind(Connection c, long userId, String topic, String title, String message) throws SQLException {
+        notify(c, userId, "REMIND", title, message);
+        reminderListener.onReminder(userId, topic, title, message);
+    }
+
     public NotificationService(Database db, Repositories repos) {
         this.db = db;
         this.repos = repos;

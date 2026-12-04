@@ -86,4 +86,5 @@ export const sendTestPush = () => post('/api/push/test');
 export const savePushPrefs = (r) => put('/api/push/prefs', {
   daily: r.daily, time: r.time, weekly: r.weekly, weeklyDay: r.weeklyDay || 'fri',
   budget: r.budget, goals: r.goals, quietFrom: r.quietFrom, quietTo: r.quietTo,
+  gameya: r.gameya !== false, debt: r.debt !== false,
 });

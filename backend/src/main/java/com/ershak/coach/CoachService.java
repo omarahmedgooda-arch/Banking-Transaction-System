@@ -644,6 +644,10 @@ public class CoachService {
     }
 
     private String alert(Connection c, long userId, String title, String message) throws SQLException {
+        if (title.contains("ميزانية") || title.contains("10%")) {
+            notifications.remind(c, userId, "budget", "قرشك: " + title, message);
+            return title + ": " + message;
+        }
         notifications.notify(c, userId, "COACH", "قرشك: " + title, message);
         return title + ": " + message;
     }
