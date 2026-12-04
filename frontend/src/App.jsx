@@ -31,6 +31,8 @@ import Receipt from './pages/Receipt';
 import Plan from './pages/Plan';
 import Security from './pages/Security';
 import Life from './pages/Life';
+import Card from './pages/Card';
+import Shop from './pages/Shop';
 import Profile from './pages/Profile';
 import AdminLayout from './pages/admin/AdminLayout';
 import Overview from './pages/admin/Overview';
@@ -152,6 +154,8 @@ export default function App() {
           <Route path="plan" element={<Plan />} />
           <Route path="security" element={<Security />} />
           <Route path="life" element={<Life />} />
+          <Route path="card" element={<Card />} />
+          <Route path="shop" element={<Shop />} />
         </Route>
       </Route>
 

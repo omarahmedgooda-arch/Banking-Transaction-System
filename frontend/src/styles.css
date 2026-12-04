@@ -346,9 +346,55 @@ table.data td { padding: 12px 10px; border-top: 1px solid var(--border); vertica
   .printable { position: absolute; left: 0; top: 0; width: 100%; box-shadow: none !important; border: 0 !important; color: #000 !important; background: #fff !important; }
   .no-print { display: none !important; }
 }
-.quick-actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.quick-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(62px, 1fr)); gap: 8px; }
 .quick-actions .qa { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 4px; border-radius: 18px; background: var(--surface); border: 1px solid var(--border); color: var(--text); text-decoration: none; }
 .quick-actions .qa-icon { position: relative; width: 40px; height: 40px; border-radius: 14px; display: grid; place-items: center; background: var(--card); color: var(--primary-text); }
 .quick-actions .qa-icon .dot { position: absolute; top: 4px; inset-inline-end: 4px; }
 .print-only { display: none; }
 @media print { .print-only { display: inline !important; } }
+
+/* ===== Ershak card (virtual debit card) ===== */
+.vcard-wrap { perspective: 1200px; width: 100%; max-width: 400px; margin: 4px auto 0; aspect-ratio: 1.586; position: relative; }
+.vcard { position: absolute; inset: 0; border-radius: 20px; padding: 20px 22px; color: #F7EDE4; overflow: hidden;
+  backface-visibility: hidden; transition: transform .6s cubic-bezier(.2,.7,.2,1); cursor: pointer;
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgba(217,146,96,.55) 0%, rgba(217,146,96,0) 55%),
+    radial-gradient(80% 70% at 0% 100%, rgba(46,67,115,.9) 0%, rgba(46,67,115,0) 60%),
+    linear-gradient(135deg, #141A2A 0%, #1C2B4A 55%, #2A1E1A 100%);
+  box-shadow: 0 18px 40px rgba(13,18,32,.35), inset 0 1px 0 rgba(255,255,255,.08); }
+.vcard::before { content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: repeating-linear-gradient(115deg, rgba(255,255,255,.035) 0 2px, transparent 2px 14px); }
+.vcard.back { transform: rotateY(180deg); padding: 0; }
+.vcard-wrap.flipped .front { transform: rotateY(-180deg); }
+.vcard-wrap.flipped .back { transform: rotateY(0); }
+.vcard-brand { font-size: 18px; font-weight: 700; letter-spacing: .3px; }
+.vcard-brand b { font-family: system-ui, sans-serif; font-weight: 800; color: #E9A877; margin-inline-start: 4px; }
+.vcard-contactless { transform: rotate(90deg); opacity: .85; }
+.vcard-chip { display: block; width: 46px; height: 34px; border-radius: 7px; margin-top: 18px;
+  background: linear-gradient(135deg, #E9C79A, #B8874F 50%, #E2BB86); box-shadow: inset 0 0 0 1px rgba(60,35,10,.35); position: relative; }
+.vcard-chip::after { content: ''; position: absolute; inset: 7px 10px; border: 1px solid rgba(60,35,10,.35); border-radius: 4px; }
+.vcard-number { margin-top: 18px; font-size: clamp(17px, 5.4vw, 23px); letter-spacing: 2px; font-weight: 600; text-shadow: 0 1px 2px rgba(0,0,0,.3); white-space: nowrap; }
+.vcard-foot { position: absolute; inset-inline: 22px; bottom: 18px; align-items: flex-end; font-size: 13px; font-weight: 600; text-transform: uppercase; }
+.vcard-foot small { display: block; font-size: 9px; opacity: .6; letter-spacing: 1px; font-weight: 500; }
+.vcard-network { text-align: end; font-family: system-ui, sans-serif; font-weight: 900; font-style: italic; font-size: 17px; color: #E9A877; line-height: 1; }
+.vcard-network small { font-style: normal; font-size: 8px; color: #F7EDE4; opacity: .7; }
+.vcard.frozen { filter: saturate(.3) brightness(.9); }
+.vcard-frost { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 6px; font-weight: 700;
+  background: rgba(200,225,255,.22); backdrop-filter: blur(3px); color: #fff; }
+.vcard-stripe { height: 44px; background: #0b0f19; margin-top: 22px; }
+.vcard-sign { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 16px; padding: 8px 12px; border-radius: 6px;
+  background: repeating-linear-gradient(45deg, #f3ebe2 0 6px, #e7ddd1 6px 12px); color: #2A1606; font-size: 12px; }
+.vcard-sign b { background: #fff; padding: 2px 8px; border-radius: 4px; font-size: 15px; letter-spacing: 2px; }
+.card-actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 14px 0; }
+.card-actions .qa { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 4px; border-radius: 18px; background: var(--surface);
+  border: 1px solid var(--border); color: var(--text); text-decoration: none; cursor: pointer; font: inherit; }
+.card-actions .qa:disabled { opacity: .5; cursor: not-allowed; }
+.card-actions .qa-icon, .shop-item .qa-icon { width: 40px; height: 40px; border-radius: 14px; display: grid; place-items: center; background: var(--surface-2); color: var(--copper-text); }
+.bar { height: 8px; border-radius: 99px; background: var(--border); overflow: hidden; }
+.bar > i { display: block; height: 100%; background: var(--copper); border-radius: inherit; }
+.shop-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.shop-item { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; text-align: start; cursor: pointer; font: inherit; color: var(--text); }
+.input-icon { position: relative; }
+.input-icon > svg { position: absolute; inset-inline-start: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); }
+.input-icon > .input { padding-inline-start: 40px; }
+@media (prefers-reduced-motion: reduce) { .vcard { transition: none; } }

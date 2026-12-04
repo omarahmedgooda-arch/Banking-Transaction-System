@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import SmsSheet from '../../components/SmsSheet';
 import { isNative, newBankSms, smsPermissionGranted } from '../../native';
-import { ArrowLeftRight, Bell, HandCoins, Check, ChevronLeft, ChevronRight, CircleHelp, FileText, Landmark, MessageSquareText, Plus, ShieldCheck, Target, X } from 'lucide-react';
+import { ArrowLeftRight, Bell, HandCoins, Check, ChevronLeft, ChevronRight, CircleHelp, FileText, Landmark, MessageSquareText, Plus, ShieldCheck, Target, X, CreditCard } from 'lucide-react';
 import Tour from '../../components/Tour';
 import { get } from '../../api';
 import { useAuth } from '../../auth';
@@ -111,6 +111,7 @@ export default function CoachHome() {
             {[
               { to: '/transfer', icon: ArrowLeftRight, label: L2('تحويل', 'Transfer') },
               { to: '/accounts', icon: Landmark, label: L2('حساباتي', 'Accounts') },
+              { to: '/card', icon: CreditCard, label: L2('كارتي', 'My card') },
               { to: '/plan', icon: FileText, label: L2('خطتي', 'My plan') },
               { to: '/life', icon: HandCoins, label: L2('التزاماتي', 'Commitments') },
             ].map((a) => (

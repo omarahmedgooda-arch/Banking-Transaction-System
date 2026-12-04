@@ -264,6 +264,37 @@ public final class Api {
             confirmIdentity(ctx, session(ctx).userId());
             ctx.status(201).json(bank.cash.atmCode(session(ctx).userId(), ctx.lng("accountId"), ctx.decimal("amount")));
         });
+        // ----- Ershak card (virtual debit card) and the demo online shop that charges it
+        app.get("/api/card", ctx -> ctx.json(bank.cards.mine(session(ctx).userId())));
+        app.post("/api/card/reveal", ctx -> {
+            long uid = session(ctx).userId();
+            confirmIdentity(ctx, uid);
+            ctx.json(bank.cards.reveal(uid));
+        });
+        app.post("/api/card/freeze", ctx -> ctx.json(bank.cards.setFrozen(session(ctx).userId(), ctx.bool("frozen"))));
+        app.put("/api/card/limits", ctx -> {
+            Object lim = ctx.json().get("monthlyLimit");
+            ctx.json(bank.cards.setLimits(session(ctx).userId(),
+                    lim == null || lim.toString().isBlank() ? null : new java.math.BigDecimal(lim.toString()),
+                    !Boolean.FALSE.equals(ctx.json().get("online"))));
+        });
+        app.post("/api/card/replace", ctx -> {
+            long uid = session(ctx).userId();
+            confirmIdentity(ctx, uid);
+            ctx.json(bank.cards.replace(uid));
+        });
+        app.get("/api/card/payments", ctx -> ctx.json(bank.cards.payments(session(ctx).userId())));
+        app.post("/api/shop/pay", ctx -> {
+            session(ctx);
+            atmLimiter.check(ctx.ip(), BankClock.nowMillis());
+            ctx.status(201).json(bank.cards.pay(ctx.str("merchant"), ctx.str("number"), ctx.str("expiry"), ctx.str("cvv"),
+                    ctx.decimal("amount")));
+        });
+        app.post("/api/shop/pay/{id}/confirm", ctx -> {
+            session(ctx);
+            atmLimiter.check(ctx.ip(), BankClock.nowMillis());
+            ctx.json(bank.cards.confirm(ctx.pathId(), ctx.str("code")));
+        });
         app.post("/api/cash/{id}/cancel", ctx -> ctx.json(bank.cash.cancel(session(ctx).userId(), ctx.pathId())));
         app.post("/api/atm/withdraw", ctx -> {
             atmLimiter.check(ctx.ip(), BankClock.nowMillis());

@@ -587,6 +587,13 @@ public class CoachService {
 
     // ----- SMS
 
+    /** The built-in category for a merchant name (e.g. a card payment), or null. */
+    public Long categoryForMerchant(String merchant) {
+        String code = CategoryGuesser.guess(merchant);
+        Category cat = db.read(c -> dao.findBuiltInByCode(c, code).orElse(null));
+        return cat == null ? null : cat.id();
+    }
+
     public SmsSuggestion fromSms(long userId, String text) {
         SmsParser.Parsed p = SmsParser.parse(text)
                 .orElseThrow(() -> new ValidationException("Couldn't find an amount in this message."));

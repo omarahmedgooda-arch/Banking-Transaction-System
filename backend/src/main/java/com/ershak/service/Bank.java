@@ -30,6 +30,7 @@ public final class Bank {
     public final CashService cash;
     public final TelegramService telegram;
     public final LifeService life;
+    public final CardService cards;
 
     public Bank(Database db) {
         this.db = db;
@@ -69,6 +70,7 @@ public final class Bank {
         });
         this.cash = new CashService(db, repos, settings, audit, notifications, transactions);
         this.life = new LifeService(db, repos, notifications, goals);
+        this.cards = new CardService(db, repos, settings, audit, notifications, transactions, coach);
         push.alsoTelegram(telegram::send);
         push.upcoming(uid -> life.upcoming(uid, 7));
         notifications.listenReminders(push::remind);
