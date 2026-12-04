@@ -10,11 +10,14 @@ import { CatIcon, money, useCatName, useQuickAdd } from '../../coach';
 import { ErrorCard, Skeleton, useLoader } from '../../components/ui';
 import { usePrefs } from '../../prefs';
 import { firstName } from '../../format';
+import { Hidden } from '../../components/Balance';
+import RaiseBudget from '../../components/RaiseBudget';
 
 export default function CoachHome() {
   const { user, unread } = useAuth();
   const { t, ar, prefs, update } = usePrefs();
   const [tour, setTour] = useState(false);
+  const [raise, setRaise] = useState(false);
   const pin = useLoader(() => get('/api/me/pin'));
   const { show, version } = useQuickAdd();
   const navigate = useNavigate();
@@ -61,6 +64,7 @@ export default function CoachHome() {
 
   return (
     <main className="page">
+      {raise && <RaiseBudget left={o?.left} onClose={() => setRaise(false)} onDone={() => { setRaise(false); ov.reload(); }} />}
       <div className="between">
         <div>
           <p className="small muted">{h < 12 ? t('greetMorning') : t('greetEvening')}</p>
@@ -98,6 +102,11 @@ export default function CoachHome() {
                 <span><span className="num">{o.daysLeft}</span> {t('daysLeft')}</span>
                 <span className="num">{Math.round(Number(o.leftPercent))}%</span>
               </div>
+              {Number(o.leftPercent) <= 25 && (
+                <button type="button" className="btn sm" style={{ alignSelf: 'flex-start' }} onClick={() => setRaise(true)} data-testid="raise-budget-btn">
+                  {L2('زوّد الميزانية', 'Raise budget')}
+                </button>
+              )}
             </section>
           ) : (
             <section className="card stack" data-tour="budget">
@@ -201,7 +210,7 @@ export default function CoachHome() {
               </div>
             </div>
             <div className="row" style={{ gap: 6 }}>
-              {accounts.data && <span className="num" style={{ fontWeight: 700 }}>{money(totalBalance)}</span>}
+              {accounts.data && <Hidden className="num" style={{ fontWeight: 700 }} value={totalBalance} format={money} />}
               <Chev size={18} color="var(--muted)" />
             </div>
           </Link>

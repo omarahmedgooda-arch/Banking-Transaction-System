@@ -157,6 +157,11 @@ public final class Api {
 
         // ----- transfer PIN
         app.get("/api/me/pin", ctx -> ctx.json(bank.pins.status(session(ctx).userId())));
+        // Showing the balance: the PIN or Face ID / fingerprint, like a wallet app.
+        app.post("/api/me/verify", ctx -> {
+            confirmIdentity(ctx, session(ctx).userId());
+            ctx.json(Map.of("ok", true));
+        });
         app.post("/api/me/pin", ctx -> {
             bank.pins.set(session(ctx).userId(), ctx.str("password"), ctx.str("pin"));
             ctx.json(Map.of("message", "PIN saved."));
@@ -354,6 +359,12 @@ public final class Api {
             bank.coach.deleteExpense(session(ctx).userId(), ctx.pathId());
             ctx.status(204);
         });
+        app.post("/api/coach/budget/raise", ctx -> {
+            Object g = ctx.json().get("goalId");
+            ctx.json(bank.budgetTopUps.raise(session(ctx).userId(), ctx.decimal("amount"), ctx.str("source"),
+                    g == null ? null : Long.valueOf(g.toString().replaceAll("\\.0$", "")), ctx.str("note")));
+        });
+        app.get("/api/coach/budget/raises", ctx -> ctx.json(bank.budgetTopUps.list(session(ctx).userId(), ctx.queryParam("month"))));
         app.put("/api/coach/budget", ctx -> ctx.json(Map.of("month", String.valueOf(ctx.str("month")),
                 "amount", bank.coach.setBudget(session(ctx).userId(), ctx.str("month"), ctx.decimal("amount")))));
         app.get("/api/coach/overview", ctx -> ctx.json(bank.coach.overview(session(ctx).userId(),

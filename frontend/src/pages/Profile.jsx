@@ -9,6 +9,7 @@ import { AmountInput, ErrorCard, Proverb, Sheet, Skeleton, useLoader } from '../
 import { dateTime, egp, typeLabel } from '../format';
 import { play, setSoundOn, soundOn } from '../sound';
 import { useL } from '../prefs';
+import { Hidden } from '../components/Balance';
 
 export default function Profile() {
   const L = useL();
@@ -69,7 +70,7 @@ export default function Profile() {
             <span className="num" style={{ letterSpacing: '0.06em' }}>{a.accountNumber.replace(/(\d{4})(?=\d)/g, '$1 ')}</span>
             <Icon name="copy" size={16} color="var(--muted)" />
           </button>
-          <div className="between small"><span className="muted">{L('Balance', 'الرصيد')}</span><span className="num">{egp(a.balance)}</span></div>
+          <div className="between small"><span className="muted">{L('Balance', 'الرصيد')}</span><Hidden className="num" value={a.balance} format={egp} /></div>
           <p className="tiny muted">
             {a.type === 'SAVINGS' ? L('No interest · 30 withdrawals or transfers a month', 'من غير فوايد · 30 سحب أو تحويل في الشهر') : L(`Overdraft up to ${egp(a.overdraftLimit)} · no monthly limit`, `سحب على المكشوف لحد ${egp(a.overdraftLimit)} · من غير حد شهري`)}
           </p>

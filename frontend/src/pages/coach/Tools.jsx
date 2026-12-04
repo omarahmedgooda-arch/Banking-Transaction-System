@@ -5,7 +5,8 @@ import { get, post, put } from '../../api';
 import { money, monthKey, useQuickAdd } from '../../coach';
 import { TopBar } from '../../components/ui';
 import { useToast } from '../../components/Toast';
-import { usePrefs } from '../../prefs';
+import { useL, usePrefs } from '../../prefs';
+import RaiseBudget from '../../components/RaiseBudget';
 
 const clean = (v) => { const s = v.replace(/,/g, ''); return s === '' || /^\d{0,9}(\.\d{0,2})?$/.test(s) ? s : null; };
 
@@ -17,9 +18,14 @@ export function Budget() {
   const [value, setValue] = useState('');
   const [suggest, setSuggest] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [hasBudget, setHasBudget] = useState(false);
+  const [raise, setRaise] = useState(false);
+  const [raises, setRaises] = useState([]);
+  const L = useL();
 
   useEffect(() => {
-    get('/api/coach/overview').then((o) => Number(o.budget) > 0 && setValue(String(Number(o.budget)))).catch(() => {});
+    get('/api/coach/overview').then((o) => { if (Number(o.budget) > 0) { setValue(String(Number(o.budget))); setHasBudget(true); } }).catch(() => {});
+    get('/api/coach/budget/raises').then(setRaises).catch(() => {});
     get('/api/coach/insights').then((i) => {
       const prev = Number(i.previousMonthSpent || 0);
       if (prev > 0) setSuggest(Math.ceil((prev * 1.05) / 500) * 500);
@@ -55,6 +61,19 @@ export function Budget() {
         <p className="hint">الميزانية بتتنقل للشهور الجاية لوحدها لحد ما تغيّرها.</p>
         <button type="button" className="btn primary block" disabled={busy || !(Number(value) > 0)} onClick={save}>{t('save')}</button>
       </div>
+      {hasBudget && (
+        <section className="card stack" data-testid="budget-raises">
+          <div className="between">
+            <h2 style={{ margin: 0 }}>{L('Ran short?', 'الميزانية قرّبت تخلص؟')}</h2>
+            <button type="button" className="btn sm primary" onClick={() => setRaise(true)} data-testid="raise-budget-open">{L('Raise it', 'زوّدها')}</button>
+          </div>
+          <p className="small muted">{L('Take from a goal, your savings account, or add money from elsewhere.', 'خد من تحويشة هدف، أو من حساب التوفير، أو زوّد من مصدر تاني.')}</p>
+          {raises.map((r, i) => (
+            <div key={i} className="between small"><span>{r.source === 'GOAL' ? L('Goal', 'هدف') : r.source === 'SAVINGS' ? L('Savings', 'توفير') : L('Other', 'تاني')} · {r.label}</span><span className="num">+{money(r.amount)}</span></div>
+          ))}
+        </section>
+      )}
+      {raise && <RaiseBudget onClose={() => setRaise(false)} onDone={(r) => { setRaise(false); setValue(String(Number(r.budget))); setRaises(r.topups); changed(); }} />}
     </main>
   );
 }
