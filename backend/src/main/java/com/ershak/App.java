@@ -4,6 +4,7 @@ import com.ershak.api.Api;
 import com.ershak.db.Database;
 import com.ershak.service.Bank;
 import com.ershak.service.Seeder;
+import com.ershak.service.LocalSecrets;
 import com.ershak.web.WebServer;
 
 /**
@@ -41,12 +42,8 @@ public final class App {
 
         System.out.println();
         System.out.println("  Ershak is running: http://localhost:" + server.port());
-        boolean customOfficerPassword = System.getenv("ERSHAK_ADMIN_PASSWORD") != null
-                && !System.getenv("ERSHAK_ADMIN_PASSWORD").isBlank();
-        System.out.println("  Officer login: " + Seeder.ADMIN_USERNAME + " / "
-                + (customOfficerPassword ? "(the password in ERSHAK_ADMIN_PASSWORD)" : Seeder.ADMIN_PASSWORD)
-                + "   Demo customer: demo / "
-                + (Seeder.publicDemo() ? Seeder.DEMO_PASSWORD : "(the password in ERSHAK_TEAM_PASSWORD)"));
+        System.out.println("  Passwords: " + (LocalSecrets.fromEnv("ERSHAK_TEAM_PASSWORD")
+                ? "from the server's environment variables" : "made for this machine in " + LocalSecrets.file()));
         System.out.println();
 
         if (openBrowser) {

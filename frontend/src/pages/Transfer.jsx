@@ -120,7 +120,7 @@ export default function Transfer() {
             <div className="field">
               <label htmlFor="toUser">{L("Recipient's username", 'اسم المستخدم اللي هتحوّله')}</label>
               <input id="toUser" className={`input${errors.to ? ' invalid' : ''}`} dir="ltr" autoCapitalize="none" autoCorrect="off" spellCheck={false}
-                placeholder="qa.asmaa" value={form.toUsername} onChange={(e) => setForm({ ...form, toUsername: e.target.value })} />
+                placeholder="username" value={form.toUsername} onChange={(e) => setForm({ ...form, toUsername: e.target.value })} />
               {errors.to ? <p className="error-text">{errors.to}</p>
                 : <p className="hint">{L("You'll see the name before sending. Money goes to their current account · fee EGP 2.00", 'هتشوف الاسم قبل ما تبعت. الفلوس بتروح على حسابه الجاري · الرسوم 2 جنيه')}</p>}
             </div>

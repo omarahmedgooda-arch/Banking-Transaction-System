@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Ershak API - Status 404",
-    "description": "API tests for Ershak (قرشك). Run against your laptop (run-for-automation.bat). One folder per team member.",
+    "description": "API tests for Ershak (قرشك). Run against your laptop (run-for-automation.bat). One folder per team member.\n\nAccounts are not in this file. Import your private environment (ershak.postman_environment.json, never committed) with customerUser, customerPassword, customerPhone, pin, officerUser, officerPassword.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -1576,7 +1576,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"sara.mahmoud\"\n}"
+              "raw": "{\n  \"username\": \"{{customerUser}}\"\n}"
             }
           },
           "event": [
@@ -1675,7 +1675,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"fromAccountId\": \"{{accountId}}\",\n  \"toUsername\": \"sara.mahmoud\",\n  \"amount\": \"50\"\n}"
+              "raw": "{\n  \"fromAccountId\": \"{{accountId}}\",\n  \"toUsername\": \"{{recipientUser}}\",\n  \"amount\": \"50\"\n}"
             }
           },
           "event": [
@@ -1724,7 +1724,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"fromAccountId\": \"{{accountId}}\",\n  \"toUsername\": \"sara.mahmoud\",\n  \"amount\": \"50\",\n  \"pin\": \"135791\"\n}"
+              "raw": "{\n  \"fromAccountId\": \"{{accountId}}\",\n  \"toUsername\": \"{{recipientUser}}\",\n  \"amount\": \"50\",\n  \"pin\": \"135791\"\n}"
             }
           },
           "event": [
@@ -1773,7 +1773,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"fromAccountId\": \"{{accountId}}\",\n  \"toUsername\": \"sara.mahmoud\",\n  \"amount\": \"50\",\n  \"note\": \"API test\",\n  \"pin\": \"{{pin}}\"\n}"
+              "raw": "{\n  \"fromAccountId\": \"{{accountId}}\",\n  \"toUsername\": \"{{recipientUser}}\",\n  \"amount\": \"50\",\n  \"note\": \"API test\",\n  \"pin\": \"{{pin}}\"\n}"
             }
           },
           "event": [
@@ -1825,7 +1825,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"fromAccountId\": \"{{accountId}}\",\n  \"toUsername\": \"sara.mahmoud\",\n  \"amount\": \"50\",\n  \"note\": \"prize fee\",\n  \"pin\": \"{{pin}}\"\n}"
+              "raw": "{\n  \"fromAccountId\": \"{{accountId}}\",\n  \"toUsername\": \"{{recipientUser}}\",\n  \"amount\": \"50\",\n  \"note\": \"prize fee\",\n  \"pin\": \"{{pin}}\"\n}"
             }
           },
           "event": [
@@ -1874,7 +1874,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"fromAccountId\": \"{{accountId}}\",\n  \"toUsername\": \"sara.mahmoud\",\n  \"amount\": \"10.123\",\n  \"pin\": \"{{pin}}\"\n}"
+              "raw": "{\n  \"fromAccountId\": \"{{accountId}}\",\n  \"toUsername\": \"{{recipientUser}}\",\n  \"amount\": \"10.123\",\n  \"pin\": \"{{pin}}\"\n}"
             }
           },
           "event": [
@@ -1922,7 +1922,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"fromAccountId\": \"{{accountId}}\",\n  \"toUsername\": \"sara.mahmoud\",\n  \"amount\": \"-10\",\n  \"pin\": \"{{pin}}\"\n}"
+              "raw": "{\n  \"fromAccountId\": \"{{accountId}}\",\n  \"toUsername\": \"{{recipientUser}}\",\n  \"amount\": \"-10\",\n  \"pin\": \"{{pin}}\"\n}"
             }
           },
           "event": [
@@ -2468,7 +2468,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"API dinner\",\n  \"total\": \"900\",\n  \"includeMe\": true,\n  \"people\": [\n    {\n      \"name\": \"Sara\",\n      \"username\": \"sara.mahmoud\"\n    },\n    {\n      \"name\": \"Ali\"\n    }\n  ]\n}"
+              "raw": "{\n  \"title\": \"API dinner\",\n  \"total\": \"900\",\n  \"includeMe\": true,\n  \"people\": [\n    {\n      \"name\": \"Sara\",\n      \"username\": \"{{customerUser}}\"\n    },\n    {\n      \"name\": \"Ali\"\n    }\n  ]\n}"
             }
           },
           "event": [
@@ -3061,27 +3061,27 @@
     },
     {
       "key": "customerUser",
-      "value": "omar.ahmed"
+      "value": ""
     },
     {
       "key": "customerPassword",
-      "value": "Ershak@2026"
+      "value": ""
     },
     {
       "key": "customerPhone",
-      "value": "01012345678"
+      "value": ""
     },
     {
       "key": "pin",
-      "value": "246810"
+      "value": ""
     },
     {
       "key": "officerUser",
-      "value": "auto.officer"
+      "value": ""
     },
     {
       "key": "officerPassword",
-      "value": "Admin@2026"
+      "value": ""
     },
     {
       "key": "fakeToken",
@@ -3146,6 +3146,11 @@
     {
       "key": "newUser",
       "value": ""
+    },
+    {
+      "key": "recipientUser",
+      "value": "",
+      "type": "string"
     }
   ]
 }

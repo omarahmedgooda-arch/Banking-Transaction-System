@@ -31,6 +31,7 @@ public final class Bank {
     public final TelegramService telegram;
     public final LifeService life;
     public final CardService cards;
+    public final ProfileClaimService claims;
     public final AdminAlertService alerts;
     public final BudgetTopUpService budgetTopUps;
 
@@ -75,6 +76,7 @@ public final class Bank {
         this.budgetTopUps = new BudgetTopUpService(db, repos, settings, coach, goals, transactions, notifications);
         ai.extraContext(uid -> aiContext(uid));
         this.cards = new CardService(db, repos, settings, audit, notifications, transactions, coach);
+        this.claims = new ProfileClaimService(db, repos, mail, audit);
         push.alsoTelegram(telegram::send);
         push.upcoming(uid -> life.upcoming(uid, 7));
         notifications.listenReminders(push::remind);

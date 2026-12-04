@@ -140,12 +140,32 @@ public class PinService {
         }
     }
 
-    /** The PIN every seeded demo/team customer starts with (published with the demo passwords). */
-    public static final String DEMO_PIN = "246810";
+    /** The PIN seeded customers start with: ERSHAK_DEMO_PIN on a server, a random local one otherwise. Never in the code. */
+    public static String demoPin() {
+        return LocalSecrets.get("ERSHAK_DEMO_PIN", "demo.pin", true);
+    }
+
+    static boolean acceptable(String pin) {
+        try {
+            validate(pin);
+            return true;
+        } catch (ValidationException e) {
+            return false;
+        }
+    }
 
     /** Gives seeded customers (e-mail at example.com) the demo PIN if they don't have one yet. */
     public void seedDemoPins() {
         db.inTransaction(c -> {
+            // Once: the PIN used to be written in the code, so every seeded customer gets the private one instead.
+            try (var st = c.createStatement()) {
+                st.execute("CREATE TABLE IF NOT EXISTS migrations (name TEXT PRIMARY KEY, ran_at INTEGER NOT NULL)");
+                if (st.executeUpdate("INSERT OR IGNORE INTO migrations (name, ran_at) VALUES ('2026-12-private-demo-pin', "
+                        + BankClock.nowMillis() + ")") == 1) {
+                    st.executeUpdate("DELETE FROM user_pins WHERE user_id IN (SELECT id FROM users WHERE role = 'CUSTOMER' "
+                            + "AND email LIKE '%@example.com')");
+                }
+            }
             try (PreparedStatement ps = c.prepareStatement(
                     "SELECT id FROM users WHERE role = 'CUSTOMER' AND email LIKE '%@example.com' "
                             + "AND id NOT IN (SELECT user_id FROM user_pins)");
@@ -159,7 +179,7 @@ public class PinService {
                     try (PreparedStatement ins = c.prepareStatement(
                             "INSERT INTO user_pins (user_id, pin_hash, salt, failed, locked_until, updated_at) VALUES (?, ?, ?, 0, 0, ?)")) {
                         ins.setLong(1, id);
-                        ins.setString(2, PasswordHasher.hash(DEMO_PIN, salt));
+                        ins.setString(2, PasswordHasher.hash(demoPin(), salt));
                         ins.setString(3, salt);
                         ins.setLong(4, BankClock.nowMillis());
                         ins.executeUpdate();

@@ -16,11 +16,15 @@ public final class Dto {
     private Dto() {
     }
 
+    /** Set once at start-up: true when the account still waits for its person's own e-mail and phone. */
+    static volatile java.util.function.LongPredicate claimCheck = id -> false;
+
     public record UserDto(long id, String fullName, String username, String email, String phone, String role,
-                          boolean mustChangePassword) {
+                          boolean mustChangePassword, boolean completeProfile) {
         static UserDto of(User u) {
-            return new UserDto(u.getId(), u.getFullName(), u.getUsername(), u.getEmail(), u.getPhone(),
-                    u.getRole().name(), u.isMustChangePassword());
+            boolean claim = claimCheck.test(u.getId());
+            return new UserDto(u.getId(), u.getFullName(), u.getUsername(), claim ? "" : u.getEmail(), claim ? "" : u.getPhone(),
+                    u.getRole().name(), u.isMustChangePassword(), claim);
         }
     }
 

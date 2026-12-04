@@ -7,8 +7,9 @@ public final class TestData {
     private TestData() {
     }
 
-    public static final String PASSWORD = "Ershak2026x";
-    public static final String PIN = "246810";
+    /** Users the tests register themselves get a fresh random password and PIN each run. */
+    public static final String PASSWORD = "Qa" + Long.toString(System.nanoTime() % 1_000_000_000L, 36) + "@x9";
+    public static final String PIN = "357913";
 
     public static String stamp() {
         return Long.toString(System.nanoTime() % 2_000_000_000L, 36);

@@ -21,13 +21,37 @@ public final class Config {
         return System.getProperty("debuggerAddress", "");
     }
 
-    /** The seeded officer (no forced password change). Locally the password is the published demo one. */
+    /** The seeded officer. Accounts are private: pass them with -D or put them in automation/qa.properties (never committed). */
     public static String officerUser() {
-        return System.getProperty("officerUser", "auto.officer");
+        return required("officerUser");
     }
 
     public static String officerPassword() {
-        return System.getProperty("officerPassword", "Admin@2026");
+        return required("officerPassword");
+    }
+
+    private static java.util.Properties local;
+
+    private static String required(String key) {
+        String v = System.getProperty(key);
+        if (v == null || v.isBlank()) {
+            if (local == null) {
+                local = new java.util.Properties();
+                java.nio.file.Path f = java.nio.file.Path.of("qa.properties");
+                if (java.nio.file.Files.exists(f)) {
+                    try (var r = java.nio.file.Files.newBufferedReader(f)) {
+                        local.load(r);
+                    } catch (java.io.IOException e) {
+                        throw new IllegalStateException(e);
+                    }
+                }
+            }
+            v = local.getProperty(key);
+        }
+        if (v == null || v.isBlank()) {
+            throw new IllegalStateException("Set " + key + " with -D" + key + "=... or in automation/qa.properties");
+        }
+        return v;
     }
 
     public static String testerName() {

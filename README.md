@@ -1,15 +1,15 @@
 <p align="center">
-  <img src="frontend/public/ershak-logo2.png" alt="Ershak قرشك" width="260">
+  <img src="frontend/public/ershak-logo2.png" alt="Ershak قِرشك" width="260">
 </p>
 
 <h3 align="center">صوت ضميرك في فلوسك</h3>
-<p align="center">A personal-finance coach for Egyptian employees and families, with a bank and a Fraud Guard built in.</p>
+<p align="center">A personal-finance coach for Egyptian employees and families, with a bank, a virtual card and a Fraud Guard built in.</p>
 
 <p align="center">
-  <img alt="Java 21" src="https://img.shields.io/badge/Java-21-1C2B4A?logo=openjdk&logoColor=white">
-  <img alt="React 18" src="https://img.shields.io/badge/React-18-1C2B4A?logo=react&logoColor=white">
-  <img alt="SQLite" src="https://img.shields.io/badge/SQLite-ACID-1C2B4A?logo=sqlite&logoColor=white">
-  <img alt="AI" src="https://img.shields.io/badge/AI-Gemini%20·%20Gemma%20·%20Groq-C77D4A">
+  <img alt="Java 21" src="https://img.shields.io/badge/Java-21-141823?logo=openjdk&logoColor=white">
+  <img alt="React 18" src="https://img.shields.io/badge/React-18-141823?logo=react&logoColor=white">
+  <img alt="SQLite" src="https://img.shields.io/badge/SQLite-ACID-141823?logo=sqlite&logoColor=white">
+  <img alt="AI" src="https://img.shields.io/badge/AI-Gemini%20·%20Gemma%20·%20Groq-B0632D">
   <img alt="No interest" src="https://img.shields.io/badge/riba-0%25-1F7A55">
   <img alt="License MIT" src="https://img.shields.io/badge/license-MIT-5E6577">
 </p>
@@ -17,77 +17,74 @@
 <p align="center"><b>Live:</b> <a href="https://banking-transaction-system-production.up.railway.app">banking-transaction-system-production.up.railway.app</a> · <b>Android:</b> <a href="https://github.com/omarahmedgooda-arch/Banking-Transaction-System/releases/download/android-latest/ershak.apk">ershak.apk</a></p>
 
 <p align="center">
-  <img src="docs/screenshots/home.jpg" width="190" alt="Home">
-  <img src="docs/screenshots/add.jpg" width="190" alt="Quick add">
-  <img src="docs/screenshots/insights.jpg" width="190" alt="Insights">
-  <img src="docs/screenshots/chat.jpg" width="190" alt="Ask Ershak">
+  <img src="docs/screenshots/home.jpg" width="180" alt="Home, balance hidden">
+  <img src="docs/screenshots/card.jpg" width="180" alt="Ershak card">
+  <img src="docs/screenshots/life.jpg" width="180" alt="Gam'eya and debts">
+  <img src="docs/screenshots/dark-home.jpg" width="180" alt="Dark mode">
 </p>
 
 ---
 
 ## Why Ershak
 
-Most people don't know where their salary goes until it's gone. **Ershak (قِرشك)** is the voice in your head that keeps count:
-you log what you spend in seconds, it shows you where the money went and what kind of spender you are, and it tells you,
-in Egyptian Arabic, when to slow down. Its mood follows your budget, not the calendar:
-
-| Budget left | Ershak's mood | Sounds like |
-|---|---|---|
-| more than 60% | **رايق** (playful) | "لسه بدري والدنيا فل. بس الكافيه ده تالت مرة الأسبوع ده يا معلم." |
-| 25% – 60% | **هادي** (calm) | "لو قللت الخروج 300 الأسبوع ده، هتقفل الشهر مرتاح." |
-| under 25% | **حازم** (firm) | "فاضل 640 جنيه. الهدوم والخروج يستنوا، الفواتير الأول." |
+Most people don't know where their salary goes until it's gone. **Ershak (قِرشك)** keeps count with you:
+you log what you spend in seconds, it shows where the money went and what kind of spender you are, and it tells you,
+in Egyptian Arabic, when to slow down. It also fits how Egyptians really handle money: the **gam'eya**, money lent to friends,
+splitting the bill, payday, Ramadan and the school season.
 
 No loans, no interest-bearing accounts, no "buy now, pay later". When you want something, Ershak gives you a saving plan instead.
 
 ## Features
 
 ### Coach
-- **Quick add** in a few seconds: a keypad, your most-used categories first, one-tap repeats ("same as before"), and undo.
-- **Three ways to log:** by hand, from a **bank SMS** (Arabic and English formats), or from a **receipt photo** read by AI. Photos are never stored.
-- **13 categories** with icons, each marked essential or not, plus your own.
-- **Budget alerts** at 75%, 90% and 100%, and when a category is far above your usual.
-- **Insights:** essential vs non-essential, spending by week, your **money personality**, things Ershak noticed, and this month vs last.
-- **Goal plans:** how much you need per month, how much you're saving now, and which non-essential spending to cut to close the gap.
-- **Ask Ershak:** an AI agent that answers from your numbers and proposes actions (log an expense, change the budget, create a goal) that you confirm one by one. It can never move money.
-- **Zakat calculator:** nisab from today's gold price, 2.5%.
-- **Real push notifications** (Web Push, written on the JDK: VAPID + aes128gcm): a daily "how much did you spend today?" that stays quiet if you already logged something, a weekly summary on the day you pick, budget alerts, and Fraud Guard alerts. Quiet hours are respected, except for security alerts.
-- **Installable** on Android, iPhone and desktop (PWA), with an offline app shell and a "log expense" shortcut.
+- **Quick add** in a few taps, from a **bank SMS**, or from a **receipt photo** read by AI.
+- **Budget** with alerts at 75%, 90% and 100%, and a **flexible top-up** when it runs low: from a goal, from savings, or from somewhere else, all recorded.
+- **Insights:** essential vs not, weekly bars, your **money personality**, this month vs last.
+- **My monthly plan:** type your income and get where to cut and by how much, as a PDF.
+- **Ask Ershak:** an AI coach that knows your spending, commitments and goals, answers in Egyptian Arabic, and builds **real plans** (monthly amount, what to cut, a date) that you apply with one tap. It never moves money.
+- **Goals**, **payday auto-save**, **Egyptian seasons**, and a **zakat** calculator.
+- **Reminders through the day** in the app, as push notifications and on **Telegram**: gam'eya instalments, debts, "did you log today?", budget alerts and a Friday summary. Quiet hours 23:00–08:00.
+
+### Life
+- **Gam'eya:** monthly instalment, your turn, what you pay and when you collect.
+- **Debts:** what you owe and what you are owed, with due dates.
+- **Split the bill** between friends.
 
 ### Bank
-- Savings accounts (no interest, 4 outgoing operations a month) and Current accounts (EGP 2,000 overdraft).
-- Deposit, withdraw and transfer, with daily limits and an EGP 2 fee to other people. Every transfer is atomic.
-- **Fraud Guard** on every outgoing operation, with the reasons shown to the customer.
-- OTP confirmation with a simulated SMS inbox, and a **"Not me"** button that cancels a held transfer and freezes the account.
-- History with filters and statements as **PDF** (written by hand in Java, no library) or CSV.
+- Savings accounts (no interest) and current accounts; transfers by account number or username, with a recipient name check.
+- **Transfer PIN**, or **Face ID / fingerprint**; balances stay **hidden** until you confirm, then show for 30 seconds.
+- **Scam shield:** warns before a transfer that looks like a known scam.
+- **Money in and out like a real bank:** cash at the branch confirmed by a teller, card top-up with 3-D Secure, and a **cardless ATM code**.
+- **Ershak card:** a virtual debit card with hidden numbers, freeze, monthly limit, online switch and replace, and a demo shop that charges it with a 3-D Secure code. Card payments land in your expenses.
+- **Fraud Guard** on every outgoing operation; held transfers wait for an officer.
+- Receipts shared as images, statements as PDF or CSV.
+
+### Security
+- E-mail verification at sign-up, a robot check (Cloudflare Turnstile) and no duplicate e-mail or phone.
+- Remembered devices; a new device needs a second step: e-mail code, Telegram code, an authenticator app (TOTP) or a passkey (Face ID, fingerprint, Windows Hello).
+- Codes always go **outside the app** (e-mail, Telegram, SMS inbox). Telegram also verifies the phone number with its *Share my number* button.
+- PBKDF2 passwords, short sessions, rate limits that trust only the proxy's address, a tamper-evident audit log.
 
 ### Bank officer console
-- Dashboard, review queue for held transfers, customer search, lock/unlock logins, freeze/unfreeze accounts.
-- **Tamper-evident audit log:** every entry stores the SHA-256 of the one before it. *Verify integrity* finds any row edited in the database.
-- Every fraud threshold and point value can be tuned, and changes are logged.
+- **Live alerts** (bell, sound, Telegram): large transfers, held transfers, locked users, many wrong passwords, card declines, waiting reviews and cash deposits.
+- Charts for the last 14 days, review queue, customer search, and controls: lock, freeze, reset PIN, sign out everywhere, forget devices, freeze or close the card, message one customer or everyone.
+- Tunable fraud rules, tamper-evident audit log with *Verify integrity*.
 
 ### Everywhere
-Arabic (right-to-left) and English · light, dark or follow the phone · phone, tablet and desktop layouts · accessible contrast and touch targets.
+Arabic (right-to-left) and English · ivory light and ink dark themes · phone, tablet and desktop · installable (PWA) and an Android app.
 
 <p align="center">
-  <img src="docs/screenshots/dark-home.jpg" width="190" alt="Dark mode">
-  <img src="docs/screenshots/receipt.jpg" width="190" alt="Receipt reading">
-  <img src="docs/screenshots/goals.jpg" width="190" alt="Goals">
-  <img src="docs/screenshots/dark-insights.jpg" width="190" alt="Insights, dark">
+  <img src="docs/screenshots/insights.jpg" width="180" alt="Expenses">
+  <img src="docs/screenshots/plan.jpg" width="180" alt="Monthly plan">
+  <img src="docs/screenshots/dark-card.jpg" width="180" alt="Card, dark">
 </p>
-<p align="center"><img src="docs/screenshots/desktop.jpg" width="780" alt="Desktop"></p>
+<p align="center"><img src="docs/screenshots/admin.jpg" width="780" alt="Officer console"></p>
 
 ## Android app
 
 [Download ershak.apk](https://github.com/omarahmedgooda-arch/Banking-Transaction-System/releases/download/android-latest/ershak.apk), open it on the phone and allow installing from this source.
-The app opens the live site inside a native shell (Capacitor), so it updates with every deploy, plus two things only a phone app can do:
-
-- **Bank SMS:** with your permission it reads the SMS inbox (read-only), keeps messages that look like bank transactions,
-  and shows them as suggested expenses. Nothing is logged until you tick it, and only those messages leave the phone.
-- **Reminders on the phone:** the daily and weekly reminders are scheduled by Android itself.
-
-Every push to `main` that touches `frontend/` rebuilds the APK on GitHub Actions (`.github/workflows/android.yml`) and replaces the `android-latest` release.
-To build it yourself: `cd frontend && npm run android`, then open `frontend/android` in Android Studio.
-The APK is debug-signed for testing. Google Play only allows SMS reading for default SMS apps, so a store version would rely on pasting or sharing messages instead.
+The app opens the live site in a native shell (Capacitor), so it updates with every deploy, and adds bank-SMS reading (read-only, with permission) and phone reminders.
+Every push to `main` that touches `frontend/` rebuilds the APK on GitHub Actions and replaces the `android-latest` release.
 
 ## Run it
 
@@ -97,43 +94,33 @@ You only need **Java 21** ([adoptium.net](https://adoptium.net)).
 - **macOS / Linux:** `./run.sh`
 - **Or:** `java -jar release/ershak.jar`
 
-Then open **http://localhost:7070**. The first start creates `ershak.db` with demo data: three months of expenses, a budget and goals.
-To start over, stop the app and delete `ershak.db`.
+Then open **http://localhost:7070** and register your own account.
 
-**Local runs** use the published demo passwords: customers `Ershak@2026`, officers `Admin@2026` (changed on first login).
-The login page offers the demo accounts only in this mode.
+**No passwords or team accounts are in this repository.** On the first start the app writes random starting passwords and a PIN
+to `ershak-local.properties` next to the database (ignored by git). Seeded users are created only from a private list:
+`ERSHAK_QA_USERS` on a server, or `ershak-qa-users.json` next to the database on a laptop. The team keeps both privately.
 
-**The live server** uses private passwords set in `ERSHAK_TEAM_PASSWORD` (customers) and `ERSHAK_ADMIN_PASSWORD` (officers),
-shared inside the team only; the demo buttons are hidden there. Anyone can still register their own account, which starts empty.
+## Configuration
 
-| Who | Customer | Officer |
-|---|---|---|
-| Omar Ahmed | `omar.ahmed` | `admin` |
-| Omar Mostafa | `omar.mostafa` | `omar.mostafa.admin` |
-| Youel | `youel` | `youel.admin` |
-| Mohamed Shaaban | `mohamed.shaaban` | `shaaban.admin` |
-| Mohamed Hany | `mohamed.hany` | `hany.admin` |
-| Asmaa | `asmaa` | `asmaa.admin` |
-| Eng. Ahmed (instructor) | `eng.ahmed` | `ahmed.admin` |
-| Shared manual testing | `test` | — |
-| First run and empty states (no accounts, no expenses) | `test.new` | — |
-| Automated tests only | `auto.customer` | `auto.officer` (no forced password change) |
-| Transfer recipients | `sara.mahmoud`, `mona.khaled`, `youssef.gomaa` | — |
-
-Officers must set their own password at first login. Seeded customers get three months of sample spending; people who register start empty.
+| Variable | |
+|---|---|
+| `PORT` | Port (default `7070`) |
+| `ERSHAK_DB` | Database file (default `jdbc:sqlite:ershak.db`) |
+| `ERSHAK_DEMO_DATA` | Create the seeded users from the private list (`true`) |
+| `ERSHAK_QA_USERS` | The private list of seeded users (JSON) |
+| `ERSHAK_ADMIN_PASSWORD` · `ERSHAK_TEAM_PASSWORD` · `ERSHAK_DEMO_PIN` | Starting password for officers, for seeded customers, and their PIN |
+| `MAIL_SCRIPT_URL` · `MAIL_SCRIPT_SECRET` | E-mail through a Google Apps Script web app (`docs/ershak-mail.gs`) |
+| `BREVO_API_KEY` · `MAIL_FROM` | E-mail through Brevo instead |
+| `TELEGRAM_BOT_TOKEN` | The Telegram bot for codes, alerts and reminders |
+| `TURNSTILE_SITE_KEY` · `TURNSTILE_SECRET` | Cloudflare Turnstile robot check |
+| `GEMINI_API_KEY` · `GROQ_API_KEY` · `AI_EXTRA_PROVIDERS` | AI, see below |
+| `ERSHAK_ALLOWED_ORIGIN` | Frontend URL when hosted separately |
 
 ## Hosting
 
 The web app is inside the jar, so one container serves everything (`Dockerfile`).
-
-**Railway (what the live site uses):** New Project → GitHub Repository → paste the repo URL → Deploy. Then:
-1. Right-click the service → **Attach volume** → mount path `/data` (keeps the database between restarts).
-2. **Variables:** `ERSHAK_ADMIN_PASSWORD` and `ERSHAK_TEAM_PASSWORD` (passwords only the team knows; without them anyone who reads this README can log in), plus the AI keys below.
-   Seeded accounts get these passwords only when the database is first created; to apply new ones, point `ERSHAK_DB` at a new file, such as `jdbc:sqlite:/data/ershak-v3.db`.
-3. **Settings → Networking → Generate Domain** (port `8080`). `/api/health` answers `{"status":"ok"}`.
-4. New commits deploy automatically only if the Railway GitHub app is installed; otherwise use **Settings → Check for updates**.
-
-`render.yaml` is kept for Render; on its free plan the disk is wiped whenever the service sleeps.
+On **Railway**: deploy from this repository, attach a volume at `/data`, set the variables above in **Variables**, and generate a domain on port `8080`.
+`/api/health` answers `{"status":"ok"}`. Without the GitHub app installed, new commits deploy from **Settings → Check for updates**.
 
 ## AI (optional)
 
@@ -161,7 +148,7 @@ AI_EXTRA_PROVIDERS="zai|https://api.z.ai/api/paas/v4|glm-4.7-flash|ZAI_API_KEY|f
 # name | base URL | model | env var holding the key | reads images; separate several with ;
 ```
 
-**Privacy and safety.** Prompts carry only totals per category, the budget and goal progress, never notes, merchants, names or account numbers.
+**Privacy and safety.** Prompts carry totals per category, the budget, goals, gam'eyas and debts (with the names the customer typed for them), never account numbers, card numbers, notes or merchants.
 The model can only propose actions from a fixed list; the server drops anything else (such as a transfer), checks every amount,
 and nothing runs until the customer taps *confirm*. Limits: 40 messages and 15 receipts per customer per day.
 
@@ -212,70 +199,17 @@ frontend/  React 18 + Vite  ──HTTP/JSON──►  backend/  Java 21
 Requirements: Java 21, Maven, Node 18+.
 
 ```bash
-# Backend: tests and runnable JAR
-cd backend
-mvn test
-mvn package            # → backend/target/ershak.jar
-mvn exec:java          # http://localhost:7070
-
-# Frontend with live reload (proxies /api to :7070)
-cd frontend
-npm install
-npm run dev            # http://localhost:5173
-npm run build          # builds the web app into the Java project
+cd backend && mvn test && mvn package     # tests and backend/target/ershak.jar
+cd frontend && npm install && npm run dev # http://localhost:5173, proxies /api to :7070
+npm run build                             # builds the web app into the Java project
 ```
-
-| Variable | Default | |
-|---|---|---|
-| `PORT` | `7070` | If busy and not set, the next free port is used |
-| `ERSHAK_DB` | `jdbc:sqlite:ershak.db` | Database file |
-| `ERSHAK_DEMO_DATA` | `true` | Create demo customers on first start |
-| `ERSHAK_ADMIN_PASSWORD` | `Admin@2026` | Starting password for every officer |
-| `ERSHAK_TEAM_PASSWORD` | `Ershak@2026` | Starting password for seeded customers; setting it also hides the demo buttons |
-| `ERSHAK_ALLOWED_ORIGIN` | — | Frontend URL when hosted separately |
-| `GEMINI_API_KEY`, `GROQ_API_KEY`, `AI_EXTRA_PROVIDERS` | — | AI, see above |
 
 ## Testing
 
-- `backend/src/test`: 47 JUnit tests: accounts, every fraud rule, OTP, holds, lockout, ownership, audit tampering, goals, JSON, the PDF statement, idle sessions, the SMS parser, category guessing, moods and the coach.
-- `docs/Ershak.postman_collection.json`: API requests with assertions. Import into Postman, run the app, run the collection.
-
-## Demo script (5 minutes)
-
-1. Log in as `omar.ahmed`. Ershak is **firm**: most of the budget is gone. Open **Insights**: personality, weekly bars, what Ershak noticed.
-2. Tap **+**, log a coffee in three taps, then undo it. Paste a bank SMS in the *Bank SMS* tab.
-3. Open **Ask Ershak**: "صرفت 85 قهوة و40 أوبر" → two confirm cards. Then "حوّل 500 لأحمد" → it refuses.
-4. **Goals → Ershak's plan** on *New laptop*: what to cut and by how much.
-5. **My accounts:** transfer EGP 3,000 from the current account → OTP with the reasons. Transfer EGP 9,500 from savings to a new person → **held**.
-6. Log in as `admin` in another browser and reject it. Omar gets the money back.
-7. Edit any row of `audit_log` in DB Browser for SQLite, then press **Verify integrity** → tampering detected.
-
-## API
-
-All endpoints are under `/api`. Send `Authorization: Bearer <token>` after logging in.
-
-| Method | Path | |
-|---|---|---|
-| POST | `/auth/register`, `/auth/login`, `/auth/logout` | Sessions |
-| GET · POST | `/me` · `/me/password` | Current user |
-| GET, POST | `/accounts` · POST `/accounts/{id}/close` | Accounts |
-| GET | `/accounts/{id}/transactions?type&status&from&to&min&max&page&size` | History |
-| GET | `/accounts/{id}/statement.csv` · `/statement.pdf` | Statements |
-| POST | `/transactions/deposit`, `/withdraw`, `/transfer` | Money (returns the risk) |
-| POST | `/transactions/{id}/otp`, `/transactions/{id}/cancel` | OTP and "Not me" |
-| GET | `/transactions/recent`, `/transactions/{id}` | Activity |
-| GET, POST, DELETE | `/goals`, `/goals/{id}/contribute`, `/goals/{id}/withdraw` | Savings goals |
-| GET · POST | `/notifications`, `/sms` · `/notifications/read-all` | Inbox |
-| GET, POST, DELETE | `/coach/categories`, `/coach/categories/{id}` | Categories |
-| GET, POST, PUT, DELETE | `/coach/expenses?month`, `/coach/expenses/{id}` | Expenses |
-| PUT · GET | `/coach/budget` · `/coach/overview?month`, `/coach/insights?month` | Budget, mood, insights |
-| GET | `/coach/goals/{id}/plan` | Goal plan |
-| POST | `/coach/sms` | Read a bank SMS |
-| GET · POST | `/coach/ai` · `/coach/chat`, `/coach/receipt` | AI status, agent, receipts |
-| GET, PUT · POST | `/push/key`, `/push/prefs` · `/push/subscribe`, `/push/unsubscribe`, `/push/test` | Push notifications and reminders |
-| GET | `/admin/overview`, `/admin/reviews`, `/admin/customers`, `/admin/audit`, `/admin/rules` | Officer |
-| POST | `/admin/reviews/{id}/approve` · `/reject`, `/admin/users/{id}/lock` · `/unlock`, `/admin/accounts/{id}/freeze` · `/unfreeze`, `/admin/audit/verify` | Officer actions |
-| PUT | `/admin/settings` | Tune rules and limits |
+- `backend/src/test`: JUnit tests for accounts, every fraud rule, OTP, holds, lockout, ownership, audit tampering, goals, JSON, the PDF statement, sessions, the SMS parser and the coach.
+- `automation/`: Selenium + TestNG + Extent Reports, page objects, one package per team member. Accounts come from `-D` flags or a private `automation/qa.properties`.
+- `docs/Ershak.postman_collection.json`: API requests with assertions; accounts come from a private Postman environment.
+- `docs/db-checks.sql`: database checks.
 
 ## Team
 
@@ -285,4 +219,4 @@ All endpoints are under `/api`. Send `Authorization: Bearer <token>` after loggi
 
 [MIT](LICENSE) © 2026 Omar Ahmed and the Ershak team.
 
-<sub>Ershak is an educational project. No real money, cards, SMS or bank connections.</sub>
+<sub>Ershak is an educational project. No real money, cards, SMS or bank connections. The Ershak card is not a Visa or Mastercard.</sub>

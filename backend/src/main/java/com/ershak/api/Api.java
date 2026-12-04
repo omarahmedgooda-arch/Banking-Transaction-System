@@ -156,6 +156,20 @@ public final class Api {
         });
 
         // ----- transfer PIN
+        Dto.claimCheck = bank.claims::needed;
+        // A ready-made account: its person types their own e-mail and phone at first login.
+        app.post("/api/me/claim", ctx -> ctx.json(bank.claims.start(session(ctx).userId(), ctx.str("email"), ctx.str("phone"))));
+        app.post("/api/me/claim/verify", ctx -> {
+            long uid = session(ctx).userId();
+            Map<String, Object> out = new java.util.LinkedHashMap<>(bank.claims.verify(uid, ctx.str("code")));
+            out.put("deviceToken", bank.guard.trust(uid, deviceLabel(ctx.header("User-Agent"))));
+            ctx.json(out);
+        });
+        app.post("/api/me/claim/direct", ctx -> {
+            // Used when e-mail is off: start() already saved the details; remember this device too.
+            long uid = session(ctx).userId();
+            ctx.json(Map.of("deviceToken", bank.guard.trust(uid, deviceLabel(ctx.header("User-Agent")))));
+        });
         app.get("/api/me/pin", ctx -> ctx.json(bank.pins.status(session(ctx).userId())));
         // Showing the balance: the PIN or Face ID / fingerprint, like a wallet app.
         app.post("/api/me/verify", ctx -> {

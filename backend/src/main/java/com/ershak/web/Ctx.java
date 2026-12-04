@@ -91,13 +91,24 @@ public final class Ctx {
         return exchange.getRequestHeaders().getFirst(name);
     }
 
-    /** Client IP (respects X-Forwarded-For when deployed behind a proxy). */
+    /**
+     * Client IP for rate limits and the audit log. Behind a proxy (the connection comes from a private address, as on
+     * Railway) the proxy appends the real client address to the END of X-Forwarded-For; anything before it was written by
+     * the client and can be forged, so only the last entry is trusted. A direct connection uses the socket address.
+     */
     public String ip() {
+        java.net.InetAddress remote = exchange.getRemoteAddress().getAddress();
         String forwarded = header("X-Forwarded-For");
-        if (forwarded != null && !forwarded.isBlank()) {
-            return forwarded.split(",")[0].trim();
+        boolean fromProxy = remote.isSiteLocalAddress() || remote.isLoopbackAddress() || remote.isLinkLocalAddress()
+                || (remote instanceof java.net.Inet6Address && (remote.getAddress()[0] & 0xfe) == 0xfc);
+        if (fromProxy && forwarded != null && !forwarded.isBlank()) {
+            String[] hops = forwarded.split(",");
+            String last = hops[hops.length - 1].trim();
+            if (!last.isEmpty() && last.length() <= 45) {
+                return last;
+            }
         }
-        return exchange.getRemoteAddress().getAddress().getHostAddress();
+        return remote.getHostAddress();
     }
 
     public String body() {
