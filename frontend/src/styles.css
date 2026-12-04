@@ -1,22 +1,26 @@
-/* Ershak design system — direction B: navy + copper, IBM Plex Sans Arabic. Light and dark. */
+/* Ershak design system — ivory + copper (light), ink + copper (dark). IBM Plex Sans Arabic body, Noto Kufi Arabic for headings and money. */
 @import '@fontsource/ibm-plex-sans-arabic/400.css';
 @import '@fontsource/ibm-plex-sans-arabic/600.css';
 @import '@fontsource/ibm-plex-sans-arabic/700.css';
+@import '@fontsource/noto-kufi-arabic/700.css';
+@import '@fontsource/noto-kufi-arabic/800.css';
 
 :root, [data-theme='light'] {
-  --bg: #F5F4F0; --surface: #FFFFFF; --surface-2: #FAF9F6; --text: #141A2A; --muted: #5E6577; --border: #E3E1DA;
-  --primary: #1C2B4A; --primary-text: #1C2B4A; --on-primary: #FFFFFF;
-  --copper: #C77D4A; --copper-text: #8A4B1E; --coin-text: #2A1606;
-  --good: #1F7A55; --good-bg: #E6F3EC; --danger: #B42318; --danger-bg: #FCEFED; --warn: #A15C07; --warn-bg: #FDF3E1;
-  --shadow: 0 1px 2px rgba(20, 26, 42, .05), 0 8px 24px rgba(20, 26, 42, .06);
+  --bg: #F5F1EB; --surface: #FFFFFF; --surface-2: #FAF7F2; --text: #161B28; --muted: #6B6259; --border: #E6DED3;
+  --primary: #B0632D; --primary-text: #9A5424; --on-primary: #FFFFFF;
+  --copper: #B0632D; --copper-text: #9A5424; --coin-text: #2A1606;
+  --good: #1F7A55; --good-bg: #E7F4EC; --danger: #B42318; --danger-bg: #FCEFED; --warn: #A15C07; --warn-bg: #FDF3E1;
+  --hero: linear-gradient(140deg, #1B2133 0%, #141823 60%, #2A1F18 100%); --hero-text: #F2EDE7; --hero-muted: #B5ADA3;
+  --shadow: 0 1px 2px rgba(22, 27, 40, .04), 0 8px 24px rgba(22, 27, 40, .06);
   --overlay: rgba(13, 18, 32, .45);
   color-scheme: light;
 }
 [data-theme='dark'] {
-  --bg: #0D1220; --surface: #161D30; --surface-2: #121829; --text: #ECEEF4; --muted: #9BA3B7; --border: #262F47;
-  --primary: #2E4373; --primary-text: #9DB4F0; --on-primary: #FFFFFF;
-  --copper: #D99260; --copper-text: #F0B48A; --coin-text: #2A1606;
-  --good: #6FD3A0; --good-bg: #13302A; --danger: #FF8A80; --danger-bg: #2A1518; --warn: #E8B86A; --warn-bg: #2E2414;
+  --bg: #0B0E15; --surface: #141823; --surface-2: #11151F; --text: #F2EDE7; --muted: #A39C93; --border: #232838;
+  --primary: #E9A877; --primary-text: #E9A877; --on-primary: #1A0F07;
+  --copper: #E9A877; --copper-text: #F0B48A; --coin-text: #2A1606;
+  --good: #8FD9AE; --good-bg: #16251D; --danger: #FF8A80; --danger-bg: #2A1518; --warn: #E8B86A; --warn-bg: #2E2414;
+  --hero: linear-gradient(140deg, #1B2133 0%, #141823 60%, #2A1F18 100%); --hero-text: #F2EDE7; --hero-muted: #A39C93;
   --shadow: none; --overlay: rgba(0, 0, 0, .6);
   color-scheme: dark;
 }
@@ -28,6 +32,7 @@
   --radius: 14px; --radius-lg: 20px;
   --font: 'IBM Plex Sans Arabic', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-ar: var(--font);
+  --font-display: 'Noto Kufi Arabic', 'IBM Plex Sans Arabic', system-ui, sans-serif;
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -35,7 +40,7 @@ html, body, #root { height: 100%; }
 body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font); font-size: 14px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
 a { color: var(--primary-text); text-decoration: none; }
 h1, h2, h3, p { margin: 0; }
-h1 { font-size: 20px; font-weight: 700; }
+h1 { font-family: var(--font-display); font-size: 20px; font-weight: 700; line-height: 1.5; }
 h2 { font-size: 16px; font-weight: 700; }
 h3 { font-size: 14px; font-weight: 700; }
 button { font-family: inherit; color: inherit; }
@@ -68,8 +73,9 @@ button { font-family: inherit; color: inherit; }
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 16px; box-shadow: var(--shadow); }
 .card.tight { padding: 12px 14px; }
 .card.list { padding: 2px 14px; }
-.card.navy { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
-.card.navy .muted { color: rgba(255, 255, 255, .72); }
+.card.navy { background: var(--hero); border-color: transparent; color: var(--hero-text); box-shadow: 0 14px 30px rgba(20, 24, 35, .22); }
+.card.navy .muted { color: var(--hero-muted); }
+.card.navy a { color: #E9A877; }
 .inset { background: var(--bg); border-radius: 12px; padding: 12px 14px; }
 .divider { height: 1px; background: var(--border); border: 0; margin: 0; }
 .section-title { display: flex; align-items: center; justify-content: space-between; }
@@ -163,7 +169,7 @@ textarea.input { height: auto; min-height: 96px; padding: 12px 14px; resize: ver
 .balance-cards::-webkit-scrollbar { display: none; }
 .balance { min-width: 100%; scroll-snap-align: center; }
 .balance .amount { font-size: 32px; font-weight: 700; }
-.big-amount { font-size: 34px; font-weight: 700; line-height: 1.2; }
+.big-amount { font-family: var(--font-display); font-size: 34px; font-weight: 700; line-height: 1.25; letter-spacing: -.5px; }
 .mood { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 700; padding: 2px 10px; border-radius: 99px; }
 .mood.PLAYFUL { background: var(--good-bg); color: var(--good); }
 .mood.CALM { background: color-mix(in srgb, var(--copper) 18%, transparent); color: var(--copper-text); }
@@ -174,7 +180,8 @@ textarea.input { height: auto; min-height: 96px; padding: 12px 14px; resize: ver
 
 /* ---------- progress */
 .progress { height: 8px; border-radius: 99px; background: var(--border); overflow: hidden; }
-.card.navy .progress { background: rgba(255, 255, 255, .18); }
+.card.navy .progress { background: rgba(255, 255, 255, .14); }
+.card.navy .progress > div { background: #E9A877; }
 .progress > div { height: 100%; border-radius: 99px; background: var(--copper); transition: width .4s; }
 .progress.PLAYFUL > div, .progress.ok > div { background: var(--good); }
 .progress.CALM > div { background: var(--copper); }
@@ -400,3 +407,18 @@ table.data td { padding: 12px 10px; border-top: 1px solid var(--border); vertica
 @media (prefers-reduced-motion: reduce) { .vcard { transition: none; } }
 .masked { border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; letter-spacing: 3px; }
 .masked:hover { opacity: .75; }
+
+/* ---------- 2026 redesign: hero, quick actions, ring */
+.card { border-radius: 20px; }
+.btn { border-radius: 14px; }
+.amount { font-family: var(--font-display); }
+.hero-actions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.hero-actions a, .hero-actions button { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 0 12px; border-radius: 18px; background: var(--surface); border: 1px solid var(--border); color: var(--text); font-size: 12.5px; font-weight: 500; text-decoration: none; cursor: pointer; font-family: inherit; }
+.hero-actions .main { background: var(--primary); border-color: var(--primary); color: var(--on-primary); font-weight: 700; }
+.ring { --p: 0; width: 54px; height: 54px; border-radius: 50%; background: conic-gradient(var(--copper) calc(var(--p) * 1%), var(--border) 0); display: grid; place-items: center; flex: none; }
+.ring > span { width: 42px; height: 42px; border-radius: 50%; background: var(--surface); display: grid; place-items: center; font-size: 12.5px; font-weight: 700; }
+.ring.FIRM { background: conic-gradient(var(--danger) calc(var(--p) * 1%), var(--border) 0); }
+.chip-dark { font-size: 12px; border-radius: 99px; padding: 4px 10px; background: rgba(233, 168, 119, .14); color: #E9A877; }
+.chip-good { font-size: 12px; border-radius: 99px; padding: 4px 10px; background: rgba(143, 217, 174, .14); color: #8FD9AE; }
+.brand-word { font-family: var(--font-display); font-weight: 800; font-size: 20px; }
+.brand-word small { font-family: system-ui, sans-serif; font-size: 13px; letter-spacing: 1px; color: var(--copper-text); margin-inline-start: 6px; font-weight: 700; }

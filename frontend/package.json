@@ -16,6 +16,7 @@
     "@capacitor/core": "^8.6.3",
     "@capacitor/local-notifications": "^8.3.1",
     "@fontsource/ibm-plex-sans-arabic": "^5.1.0",
+    "@fontsource/noto-kufi-arabic": "^5.3.0",
     "html-to-image": "^1.11.11",
     "lucide-react": "^0.460.0",
     "qrcode": "^1.5.4",

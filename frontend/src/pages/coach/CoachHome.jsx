@@ -10,7 +10,7 @@ import { CatIcon, money, useCatName, useQuickAdd } from '../../coach';
 import { ErrorCard, Skeleton, useLoader } from '../../components/ui';
 import { usePrefs } from '../../prefs';
 import { firstName } from '../../format';
-import { Hidden } from '../../components/Balance';
+import { EyeToggle, Hidden } from '../../components/Balance';
 import RaiseBudget from '../../components/RaiseBudget';
 
 export default function CoachHome() {
@@ -66,10 +66,7 @@ export default function CoachHome() {
     <main className="page">
       {raise && <RaiseBudget left={o?.left} onClose={() => setRaise(false)} onDone={() => { setRaise(false); ov.reload(); }} />}
       <div className="between">
-        <div>
-          <p className="small muted">{h < 12 ? t('greetMorning') : t('greetEvening')}</p>
-          <p style={{ fontSize: 18, fontWeight: 700 }}>{firstName(user?.fullName)}</p>
-        </div>
+        <span className="brand-word">قرشك<small>ERSHAK</small></span>
         <div className="row" style={{ gap: 8 }}>
           <button type="button" className="icon-btn" aria-label={L2('جولة سريعة', 'Quick tour')} onClick={() => setTour(true)} data-testid="tour-btn">
             <CircleHelp size={20} />
@@ -86,25 +83,46 @@ export default function CoachHome() {
 
       <div className="desk-2">
         <div className="stack-lg">
-          {ov.loading && !o && <Skeleton height={170} />}
+          <section className="card navy stack" style={{ gap: 12 }} data-testid="hero-balance" aria-label={L2('الرصيد المتاح', 'Available balance')}>
+            <div className="between">
+              <span className="small muted">{L2(`${h < 12 ? 'صباح الخير' : 'مساء الخير'} يا ${firstName(user?.fullName)} · الرصيد المتاح`, `${h < 12 ? 'Good morning' : 'Good evening'}, ${firstName(user?.fullName)} · Available`)}</span>
+              <EyeToggle size={18} className="icon-btn sm" style={{ background: 'rgba(255,255,255,.08)', borderColor: 'transparent', color: 'var(--hero-text)' }} />
+            </div>
+            <div className="row" style={{ alignItems: 'baseline', gap: 8, direction: 'ltr', justifyContent: 'flex-end' }}>
+              <span className="muted" style={{ fontWeight: 600 }}>EGP</span>
+              {accounts.data ? <Hidden className="big-amount num" value={totalBalance} format={money} /> : <span className="big-amount">…</span>}
+            </div>
+            <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+              {(accounts.data || []).map((a) => <Link key={a.id} to="/accounts" className="chip-dark num">{a.type === 'CURRENT' ? L2('جاري', 'Current') : L2('توفير', 'Savings')} {a.maskedNumber}</Link>)}
+              {accounts.data && accounts.data.length === 0 && <Link to="/profile?open=1" className="chip-dark">{L2('افتح أول حساب', 'Open your first account')}</Link>}
+            </div>
+          </section>
+
+          <nav className="hero-actions" data-tour="actions" aria-label={L2('اختصارات', 'Shortcuts')}>
+            <Link to="/transfer" className="main"><ArrowLeftRight size={22} />{L2('تحويل', 'Transfer')}</Link>
+            <Link to="/card"><CreditCard size={22} />{L2('كارتي', 'My card')}</Link>
+            <Link to="/move/deposit"><Plus size={22} />{L2('إيداع', 'Add money')}</Link>
+            <Link to="/life"><HandCoins size={22} />{L2('جمعيتي', 'Gam\'eya')}</Link>
+          </nav>
+
+          {ov.loading && !o && <Skeleton height={90} />}
           {ov.error && <ErrorCard error={ov.error} onRetry={ov.reload} />}
           {o && (hasBudget ? (
-            <section className="card navy stack" style={{ gap: 12 }} aria-label={t('leftThisMonth')} data-tour="budget">
-              <p className="small muted">{t('leftThisMonth')}</p>
-              <p className="row" style={{ alignItems: 'baseline', gap: 8 }}>
-                <span className="big-amount num">{money(o.left)}</span>
-                <span className="small muted">{t('of')} <span className="num">{money(o.budget)}</span></span>
-              </p>
-              <div className={`progress ${o.mood}`} role="progressbar" aria-valuenow={Number(o.leftPercent)} aria-valuemin={0} aria-valuemax={100}>
-                <div style={{ width: `${Math.max(0, Math.min(100, Number(o.leftPercent)))}%` }} />
-              </div>
-              <div className="between tiny muted">
-                <span><span className="num">{o.daysLeft}</span> {t('daysLeft')}</span>
-                <span className="num">{Math.round(Number(o.leftPercent))}%</span>
+            <section className="card tight stack" style={{ gap: 10 }} aria-label={t('leftThisMonth')} data-tour="budget" data-testid="budget-card">
+              <div className="row" style={{ gap: 14 }}>
+                <div className={`ring ${o.mood}`} style={{ '--p': Math.max(0, Math.min(100, 100 - Number(o.leftPercent))) }} role="progressbar"
+                  aria-valuenow={Math.round(100 - Number(o.leftPercent))} aria-valuemin={0} aria-valuemax={100} aria-label={L2('اتصرف من الميزانية', 'Budget used')}>
+                  <span className="num">{Math.round(100 - Number(o.leftPercent))}%</span>
+                </div>
+                <div className="stack" style={{ gap: 2, flex: 1 }}>
+                  <span style={{ fontWeight: 700 }}>{L2('ميزانية الشهر', 'This month\'s budget')}</span>
+                  <span className="small muted">{L2('فاضل', 'Left')} <span className="num">{money(o.left)}</span> {L2('من', 'of')} <span className="num">{money(o.budget)}</span> · <span className="num">{o.daysLeft}</span> {t('daysLeft')}</span>
+                </div>
+                <Link to="/budget" className="small" style={{ fontWeight: 600 }}>{L2('التفاصيل', 'Details')}</Link>
               </div>
               {Number(o.leftPercent) <= 25 && (
-                <button type="button" className="btn sm" style={{ alignSelf: 'flex-start' }} onClick={() => setRaise(true)} data-testid="raise-budget-btn">
-                  {L2('زوّد الميزانية', 'Raise budget')}
+                <button type="button" className="btn sm primary" style={{ alignSelf: 'flex-start' }} onClick={() => setRaise(true)} data-testid="raise-budget-btn">
+                  {L2('الميزانية قرّبت تخلص؟ زوّدها', 'Running low? Raise it')}
                 </button>
               )}
             </section>
@@ -116,20 +134,6 @@ export default function CoachHome() {
             </section>
           ))}
 
-          <nav className="quick-actions" data-tour="actions" aria-label={L2('اختصارات', 'Shortcuts')}>
-            {[
-              { to: '/transfer', icon: ArrowLeftRight, label: L2('تحويل', 'Transfer') },
-              { to: '/accounts', icon: Landmark, label: L2('حساباتي', 'Accounts') },
-              { to: '/card', icon: CreditCard, label: L2('كارتي', 'My card') },
-              { to: '/plan', icon: FileText, label: L2('خطتي', 'My plan') },
-              { to: '/life', icon: HandCoins, label: L2('التزاماتي', 'Commitments') },
-            ].map((a) => (
-              <Link key={a.to} to={a.to} className="qa" onClick={() => a.to === '/plan' && update({ planSeen: true })}>
-                <span className="qa-icon"><a.icon size={20} />{a.badge > 0 && <span className="dot" />}</span>
-                <span className="tiny">{a.label}</span>
-              </Link>
-            ))}
-          </nav>
 
           {showStarter && (
             <section className="card stack starter" data-tour="starter" data-testid="starter">
