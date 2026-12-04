@@ -75,12 +75,12 @@ public final class Api {
         app.post("/api/auth/login", ctx -> {
             loginLimiter.check(ctx.ip(), BankClock.nowMillis());
             var user = bank.auth.authenticate(ctx.str("username"), ctx.str("password"));
-            if (bank.guard.active() && !com.ershak.service.LoginGuard.exempt(user)) {
-                if (!bank.guard.emailVerified(user.getId())) {
+            if (!com.ershak.service.LoginGuard.exempt(user)) {
+                if (bank.guard.active() && !bank.guard.emailVerified(user.getId())) {
                     ctx.json(Map.of("step", bank.guard.start(user, "VERIFY_EMAIL")));
                     return;
                 }
-                if (!bank.guard.trusted(user.getId(), ctx.str("deviceToken"))) {
+                if (bank.guard.needsDeviceCheck(user) && !bank.guard.trusted(user.getId(), ctx.str("deviceToken"))) {
                     ctx.json(Map.of("step", bank.guard.start(user, "LOGIN")));
                     return;
                 }

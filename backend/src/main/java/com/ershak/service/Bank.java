@@ -54,6 +54,7 @@ public final class Bank {
             push.sendSoon(uid, "قرشك · Ershak", msg, "/", "login-code");
             telegram.send(uid, msg);
         });
+        guard.telegramLinked(uid -> Boolean.TRUE.equals(telegram.status(uid).get("linked")));
         notifications.listenSms((uid, msg) -> {
             push.sendSoon(uid, "رسالة من قرشك · Ershak SMS", msg, "/messages", "otp");
             mail.send(() -> emailOf(uid), "Ershak code · كود قرشك", msg);

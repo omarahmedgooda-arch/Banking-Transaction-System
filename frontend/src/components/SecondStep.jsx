@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Fingerprint, KeyRound, Mail, Smartphone } from 'lucide-react';
+import { Fingerprint, KeyRound, Mail, Send, Smartphone } from 'lucide-react';
 import { post } from '../api';
 import { useAuth } from '../auth';
 import { passkeysSupported, usePasskey } from '../passkey';
@@ -13,7 +13,7 @@ export default function SecondStep({ step, onDone, onCancel }) {
   const L = useL();
   const { complete } = useAuth();
   const verifyEmail = step.purpose === 'VERIFY_EMAIL';
-  const [method, setMethod] = useState(step.methods.includes('passkey') ? 'passkey' : 'email');
+  const [method, setMethod] = useState(step.methods.includes('passkey') ? 'passkey' : step.methods.includes('telegram') ? 'telegram' : step.methods[0] || 'email');
   const [code, setCode] = useState('');
   const [remember, setRemember] = useState(true);
   const [error, setError] = useState('');
@@ -51,7 +51,8 @@ export default function SecondStep({ step, onDone, onCancel }) {
 
   const tabs = [
     step.methods.includes('passkey') && ['passkey', Fingerprint, L('Face / fingerprint', 'الوش / البصمة')],
-    ['email', Mail, L('E-mail code', 'كود الإيميل')],
+    step.methods.includes('telegram') && ['telegram', Send, L('Telegram code', 'كود تليجرام')],
+    step.methods.includes('email') && ['email', Mail, L('E-mail code', 'كود الإيميل')],
     step.methods.includes('totp') && ['totp', Smartphone, L('Authenticator', 'Authenticator')],
   ].filter(Boolean);
 
@@ -85,11 +86,11 @@ export default function SecondStep({ step, onDone, onCancel }) {
         </button>
       ) : (
         <form className="stack" onSubmit={submit}>
-          <label htmlFor="step-code" className="label">{method === 'totp' ? L('Code from your authenticator app', 'الكود اللي في تطبيق Authenticator') : L('Code from your e-mail', 'الكود اللي في الإيميل')}</label>
+          <label htmlFor="step-code" className="label">{method === 'totp' ? L('Code from your authenticator app', 'الكود اللي في تطبيق Authenticator') : method === 'telegram' ? L('Code we sent you on Telegram', 'الكود اللي بعتناهولك على تليجرام') : L('Code from your e-mail', 'الكود اللي في الإيميل')}</label>
           <input id="step-code" className="input num" inputMode="numeric" autoComplete="one-time-code" maxLength={6} dir="ltr"
             style={{ fontSize: 24, letterSpacing: 8, textAlign: 'center' }} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} />
           <button className="btn primary block" disabled={busy}>{busy ? L('Checking…', 'بيتأكد…') : L('Confirm', 'تأكيد')}</button>
-          {method === 'email' && <button type="button" className="link-btn small" onClick={resend}>{L("Didn't get it? Send again", 'موصلش؟ ابعت تاني')}</button>}
+          {(method === 'email' || method === 'telegram') && <button type="button" className="link-btn small" onClick={resend}>{L("Didn't get it? Send again", 'موصلش؟ ابعت تاني')}</button>}
         </form>
       )}
 

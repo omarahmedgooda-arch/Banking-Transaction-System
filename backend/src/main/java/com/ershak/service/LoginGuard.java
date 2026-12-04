@@ -45,6 +45,7 @@ public class LoginGuard {
     private final AuditService audit;
     private final MailService mail;
     private final java.util.function.BiConsumer<Long, String> otherChannels;
+    private volatile java.util.function.LongPredicate telegramLinked = id -> false;
 
     private static final class Challenge {
         final String id;
@@ -90,8 +91,21 @@ public class LoginGuard {
         });
     }
 
+    /** E-mail codes can really be delivered (or local test mode shows them). */
     public boolean active() {
         return mail.enabled() || TEST_MODE;
+    }
+
+    public void telegramLinked(java.util.function.LongPredicate p) {
+        this.telegramLinked = p;
+    }
+
+    /**
+     * A new device must prove it's the customer when there is a way to reach them outside this screen:
+     * e-mail, a linked Telegram, an authenticator app, or a passkey. Otherwise nobody gets locked out.
+     */
+    public boolean needsDeviceCheck(User u) {
+        return active() || telegramLinked.test(u.getId()) || totpEnabled(u.getId()) || !passkeyIds(u.getId()).isEmpty();
     }
 
     public static boolean exempt(User u) {
@@ -181,8 +195,13 @@ public class LoginGuard {
         out.put("purpose", purpose);
         out.put("emailHint", hint(u.getEmail()));
         List<String> methods = new ArrayList<>();
-        methods.add("email");
+        if (active()) {
+            methods.add("email");
+        }
         if (!"VERIFY_EMAIL".equals(purpose)) {
+            if (telegramLinked.test(u.getId())) {
+                methods.add("telegram");
+            }
             if (totpEnabled(u.getId())) {
                 methods.add("totp");
             }
