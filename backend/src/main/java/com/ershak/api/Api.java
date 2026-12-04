@@ -511,6 +511,12 @@ public final class Api {
         });
         app.get("/api/admin/stats", ctx -> ctx.json(bank.alerts.stats(ctx.queryInt("days", 14))));
         if (TEST_MODE) {
+            // Local tests: feed the bot a Telegram update without Telegram.
+            app.post("/api/test/telegram/link-code", ctx -> ctx.json(Map.of("code", bank.telegram.testLinkCode(session(ctx).userId()))));
+            app.post("/api/test/telegram/update", ctx -> {
+                session(ctx);
+                ctx.json(bank.telegram.handle(ctx.json()));
+            });
             app.post("/api/test/alerts/scan", ctx -> {
                 session(ctx);
                 bank.alerts.scan();

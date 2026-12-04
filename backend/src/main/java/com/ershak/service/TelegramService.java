@@ -42,6 +42,11 @@ public class TelegramService {
                 st.execute("CREATE TABLE IF NOT EXISTS telegram_links (user_id INTEGER PRIMARY KEY REFERENCES users (id), "
                         + "chat_id INTEGER NOT NULL, linked_at INTEGER NOT NULL)");
             }
+            try (var st = c.createStatement()) {
+                st.execute("ALTER TABLE telegram_links ADD COLUMN phone_verified_at INTEGER");
+            } catch (java.sql.SQLException exists) {
+                // already there
+            }
             return null;
         });
         if (enabled()) {
@@ -59,7 +64,8 @@ public class TelegramService {
     }
 
     public Map<String, Object> status(long userId) {
-        return Map.of("enabled", enabled(), "linked", chatId(userId) != null, "bot", botName() == null ? "" : botName());
+        return Map.of("enabled", enabled(), "linked", chatId(userId) != null, "phoneVerified", phoneVerified(userId),
+                "bot", botName() == null ? "" : botName());
     }
 
     /** One-time link for the customer to open in Telegram. */
@@ -127,6 +133,14 @@ public class TelegramService {
         return botName;
     }
 
+    private static final String SHARE_KEYBOARD = "{\"keyboard\":[[{\"text\":\"📱 شارك رقمي · Share my number\",\"request_contact\":true}]],"
+            + "\"resize_keyboard\":true,\"one_time_keyboard\":true}";
+    private static final String NO_KEYBOARD = "{\"remove_keyboard\":true}";
+
+    /** A reply to send: chat, text and an optional keyboard (JSON). */
+    public record Reply(long chat, String text, String markup) {
+    }
+
     @SuppressWarnings("unchecked")
     private void poll() {
         try {
@@ -137,35 +151,151 @@ public class TelegramService {
             for (Object o : updates) {
                 Map<String, Object> u = (Map<String, Object>) o;
                 offset = ((Number) u.get("update_id")).longValue() + 1;
-                if (!(u.get("message") instanceof Map<?, ?> msg)) {
-                    continue;
+                for (Reply rep : handle(u)) {
+                    call("sendMessage", "chat_id=" + rep.chat() + "&text=" + URLEncoder.encode(rep.text(), StandardCharsets.UTF_8)
+                            + (rep.markup() == null ? "" : "&reply_markup=" + URLEncoder.encode(rep.markup(), StandardCharsets.UTF_8)));
                 }
-                String text = String.valueOf(msg.get("text"));
-                long chat = ((Number) ((Map<String, Object>) msg.get("chat")).get("id")).longValue();
-                if (text.startsWith("/start ")) {
-                    Long userId = linkCodes.remove(text.substring(7).trim());
-                    if (userId != null) {
-                        db.inTransaction(c -> {
-                            try (PreparedStatement ps = c.prepareStatement(
-                                    "INSERT OR REPLACE INTO telegram_links (user_id, chat_id, linked_at) VALUES (?, ?, ?)")) {
-                                ps.setLong(1, userId);
-                                ps.setLong(2, chat);
-                                ps.setLong(3, System.currentTimeMillis());
-                                ps.executeUpdate();
-                            }
-                            return null;
-                        });
-                        call("sendMessage", "chat_id=" + chat + "&text=" + URLEncoder.encode(
-                                "تمام ✅ حساب قرشك اتربط. هنبعتلك هنا أكواد التأكيد وتنبيهات الأمان بس. Ershak is linked.", StandardCharsets.UTF_8));
-                        continue;
-                    }
-                }
-                call("sendMessage", "chat_id=" + chat + "&text=" + URLEncoder.encode(
-                        "ده بوت قرشك للأكواد والتنبيهات. اربطه من التطبيق: الملف الشخصي ← أمان الدخول ← تليجرام.", StandardCharsets.UTF_8));
             }
         } catch (Exception e) {
             System.err.println("[telegram] " + e.getMessage());
         }
+    }
+
+    /**
+     * What the bot does with one update: /start links the chat, then asks for the phone number with Telegram's own
+     * "share contact" button. The number Telegram gives must be the account's number: then the phone is marked
+     * verified; otherwise the link is undone. Public so local tests can feed it updates without Telegram.
+     */
+    @SuppressWarnings("unchecked")
+    public List<Reply> handle(Map<String, Object> u) {
+        List<Reply> out = new java.util.ArrayList<>();
+        if (!(u.get("message") instanceof Map<?, ?> raw)) {
+            return out;
+        }
+        Map<String, Object> msg = (Map<String, Object>) raw;
+        long chat = ((Number) ((Map<String, Object>) msg.get("chat")).get("id")).longValue();
+        Long fromId = msg.get("from") instanceof Map<?, ?> f && f.get("id") instanceof Number n ? n.longValue() : null;
+        String text = msg.get("text") == null ? "" : String.valueOf(msg.get("text"));
+        if (msg.get("contact") instanceof Map<?, ?> contact) {
+            Long linked = userForChat(chat);
+            if (linked == null) {
+                out.add(new Reply(chat, "اربط الحساب الأول من التطبيق: الأمان ← اربط تليجرام.", NO_KEYBOARD));
+                return out;
+            }
+            Object cu = contact.get("user_id");
+            if (fromId == null || !(cu instanceof Number cn) || cn.longValue() != fromId) {
+                out.add(new Reply(chat, "ابعت رقمك إنت بالزرار، مش رقم حد تاني.", SHARE_KEYBOARD));
+                return out;
+            }
+            String shared = egyptian(String.valueOf(contact.get("phone_number")));
+            String account = egyptian(accountPhone(linked));
+            if (shared != null && shared.equals(account)) {
+                db.inTransaction(c -> {
+                    try (PreparedStatement ps = c.prepareStatement("UPDATE telegram_links SET phone_verified_at = ? WHERE user_id = ?")) {
+                        ps.setLong(1, System.currentTimeMillis());
+                        ps.setLong(2, linked);
+                        ps.executeUpdate();
+                    }
+                    return null;
+                });
+                out.add(new Reply(chat, "تمام ✅ رقمك " + mask(account) + " اتأكد. Your phone number is verified.", NO_KEYBOARD));
+            } else {
+                unlink(linked);
+                out.add(new Reply(chat, "الرقم ده مش هو رقم حساب قرشك، فالربط اتلغى للأمان. "
+                        + "لو غيّرت رقمك عدّله في التطبيق الأول، وبعدين اربط تاني. This number doesn't match the account, so the link was removed.", NO_KEYBOARD));
+            }
+            return out;
+        }
+        if (text.startsWith("/start ")) {
+            Long userId = linkCodes.remove(text.substring(7).trim());
+            if (userId != null) {
+                db.inTransaction(c -> {
+                    try (PreparedStatement ps = c.prepareStatement(
+                            "INSERT OR REPLACE INTO telegram_links (user_id, chat_id, linked_at) VALUES (?, ?, ?)")) {
+                        ps.setLong(1, userId);
+                        ps.setLong(2, chat);
+                        ps.setLong(3, System.currentTimeMillis());
+                        ps.executeUpdate();
+                    }
+                    return null;
+                });
+                out.add(new Reply(chat, "تمام ✅ حساب قرشك اتربط. هنبعتلك هنا الأكواد والتنبيهات والتذكيرات.\n"
+                        + "آخر خطوة: دوس «شارك رقمي» تحت علشان نتأكد إن الرقم ده رقمك. Tap Share my number to verify your phone.", SHARE_KEYBOARD));
+                return out;
+            }
+        }
+        Long linked = userForChat(chat);
+        if (linked != null && !phoneVerified(linked)) {
+            out.add(new Reply(chat, "لسه رقمك متأكدش. دوس «شارك رقمي» تحت.", SHARE_KEYBOARD));
+        } else {
+            out.add(new Reply(chat, "ده بوت قرشك للأكواد والتنبيهات. اربطه من التطبيق: الأمان ← اربط تليجرام.", null));
+        }
+        return out;
+    }
+
+    /** For local tests: a link code without opening Telegram. */
+    public String testLinkCode(long userId) {
+        String code = "t" + Long.toHexString(random.nextLong());
+        linkCodes.put(code, userId);
+        return code;
+    }
+
+    public boolean phoneVerified(long userId) {
+        return db.read(c -> {
+            try (PreparedStatement ps = c.prepareStatement("SELECT phone_verified_at FROM telegram_links WHERE user_id = ?")) {
+                ps.setLong(1, userId);
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (!rs.next()) {
+                        return false;
+                    }
+                    rs.getLong(1);
+                    return !rs.wasNull();
+                }
+            }
+        });
+    }
+
+    private Long userForChat(long chat) {
+        return db.read(c -> {
+            try (PreparedStatement ps = c.prepareStatement("SELECT user_id FROM telegram_links WHERE chat_id = ? ORDER BY linked_at DESC LIMIT 1")) {
+                ps.setLong(1, chat);
+                try (ResultSet rs = ps.executeQuery()) {
+                    return rs.next() ? rs.getLong(1) : null;
+                }
+            }
+        });
+    }
+
+    private String accountPhone(long userId) {
+        return db.read(c -> {
+            try (PreparedStatement ps = c.prepareStatement("SELECT phone FROM users WHERE id = ?")) {
+                ps.setLong(1, userId);
+                try (ResultSet rs = ps.executeQuery()) {
+                    return rs.next() ? rs.getString(1) : null;
+                }
+            }
+        });
+    }
+
+    /** "+20 101 234 5678", "201012345678" and "01012345678" all become 01012345678. */
+    static String egyptian(String phone) {
+        if (phone == null) {
+            return null;
+        }
+        String d = phone.replaceAll("\\D", "");
+        if (d.startsWith("0020")) {
+            d = d.substring(4);
+        } else if (d.startsWith("20") && d.length() == 12) {
+            d = d.substring(2);
+        }
+        if (!d.startsWith("0")) {
+            d = "0" + d;
+        }
+        return d.length() == 11 ? d : null;
+    }
+
+    private static String mask(String p) {
+        return p == null ? "" : "•••• " + p.substring(p.length() - 4);
     }
 
     private String call(String method, String form) throws Exception {

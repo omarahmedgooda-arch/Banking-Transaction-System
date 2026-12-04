@@ -93,6 +93,9 @@ export default function Security() {
             <section className="card stack" data-testid="telegram">
               <div className="row" style={{ gap: 8 }}><Send size={20} color="var(--copper)" /><h2 style={{ margin: 0 }}>Telegram</h2></div>
               <p className="small muted">{L('Get your codes and security alerts on Telegram too.', 'خلي الأكواد وتنبيهات الأمان توصلك على تليجرام كمان.')}</p>
+              {tg.data.linked && (tg.data.phoneVerified
+                ? <p className="small good" data-testid="phone-verified">✓ {L('Your phone number is verified through Telegram.', 'رقم موبايلك اتأكد من تليجرام.')}</p>
+                : <p className="small warn" data-testid="phone-unverified">{L('Last step: open the bot and tap “Share my number”.', 'آخر خطوة: افتح البوت ودوس «شارك رقمي».')}</p>)}
               {tg.data.linked
                 ? <div className="between small"><span className="badge ok">{L('Linked', 'متربط')}</span><button type="button" className="btn sm" onClick={() => run(() => del('/api/me/telegram'), L('Unlinked', 'اتفك')).then(tg.reload)}>{L('Unlink', 'فك الربط')}</button></div>
                 : <button type="button" className="btn" onClick={async () => { const r = await post('/api/me/telegram/link'); window.open(r.url, '_blank'); setTimeout(tg.reload, 8000); }}>{L('Link Telegram', 'اربط تليجرام')}</button>}
