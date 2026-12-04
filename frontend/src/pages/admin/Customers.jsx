@@ -22,9 +22,10 @@ export default function Customers() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q]);
 
-  const act = async (path, message) => {
+  const [msg, setMsg] = useState({ id: null, title: '', message: '' });
+  const act = async (path, message, body) => {
     try {
-      await post(path);
+      await post(path, body);
       toast(message);
       load();
     } catch (err) {
@@ -88,6 +89,21 @@ export default function Customers() {
                   <button type="button" className="btn sm" onClick={() => act(`/api/admin/users/${c.id}/reset-pin`, L('PIN reset.', 'الرقم السري اتمسح.'))}>{L('Reset PIN', 'امسح الرقم السري')}</button>
                   <span className="tiny muted">{c.email}</span>
                 </div>
+                <div className="row" style={{ gap: 8, flexWrap: 'wrap' }} data-testid="admin-more">
+                  <button type="button" className="btn sm" onClick={() => act(`/api/admin/users/${c.id}/logout-all`, L('Signed out everywhere.', 'اتعمله خروج من كل الأجهزة.'))}><Icon name="logout" size={14} />{L('Sign out everywhere', 'خروج من كل الأجهزة')}</button>
+                  <button type="button" className="btn sm" onClick={() => act(`/api/admin/users/${c.id}/forget-devices`, L('Remembered devices cleared.', 'الأجهزة المتذكَّرة اتمسحت.'))}>{L('Forget devices', 'انسَ أجهزته')}</button>
+                  <button type="button" className="btn sm" onClick={() => act(`/api/admin/users/${c.id}/card`, L('Card frozen.', 'الكارت اتجمّد.'), { action: 'FREEZE' })}><Icon name="snow" size={14} />{L('Freeze card', 'جمّد الكارت')}</button>
+                  <button type="button" className="btn sm" onClick={() => act(`/api/admin/users/${c.id}/card`, L('Card active.', 'الكارت اشتغل.'), { action: 'UNFREEZE' })}>{L('Unfreeze card', 'فك تجميد الكارت')}</button>
+                  <button type="button" className="btn sm danger" onClick={() => act(`/api/admin/users/${c.id}/card`, L('Card closed.', 'الكارت اتقفل.'), { action: 'CLOSE' })}>{L('Close card', 'اقفل الكارت')}</button>
+                  <button type="button" className="btn sm primary" onClick={() => setMsg({ id: c.id, title: '', message: '' })}>{L('Message', 'ابعتله رسالة')}</button>
+                </div>
+                {msg.id === c.id && (
+                  <form className="inset stack" onSubmit={async (e) => { e.preventDefault(); await act('/api/admin/message', L('Sent.', 'اتبعتت.'), { userId: c.id, title: msg.title, message: msg.message }); setMsg({ id: null, title: '', message: '' }); }}>
+                    <input className="input" maxLength={60} placeholder={L('Title', 'العنوان')} value={msg.title} onChange={(e) => setMsg({ ...msg, title: e.target.value })} aria-label={L('Title', 'العنوان')} />
+                    <textarea className="input" rows={3} maxLength={500} placeholder={L('Message', 'الرسالة')} value={msg.message} onChange={(e) => setMsg({ ...msg, message: e.target.value })} aria-label={L('Message', 'الرسالة')} style={{ height: 'auto', paddingBlock: 10 }} />
+                    <div className="row" style={{ gap: 8 }}><button type="submit" className="btn sm primary" disabled={!msg.title || !msg.message}>{L('Send', 'ابعت')}</button><button type="button" className="btn sm" onClick={() => setMsg({ id: null, title: '', message: '' })}>{L('Cancel', 'إلغاء')}</button></div>
+                  </form>
+                )}
               </div>
             )}
           </section>

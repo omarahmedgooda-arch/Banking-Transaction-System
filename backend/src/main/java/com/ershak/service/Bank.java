@@ -31,6 +31,7 @@ public final class Bank {
     public final TelegramService telegram;
     public final LifeService life;
     public final CardService cards;
+    public final AdminAlertService alerts;
     public final BudgetTopUpService budgetTopUps;
 
     public Bank(Database db) {
@@ -78,6 +79,7 @@ public final class Bank {
         push.upcoming(uid -> life.upcoming(uid, 7));
         notifications.listenReminders(push::remind);
         this.admin = new AdminService(db, repos, settings, audit, notifications, transactions, sessions, fraudEngine);
+        this.alerts = new AdminAlertService(db, repos, admin, cash, telegram);
     }
 
     private String emailOf(long userId) {

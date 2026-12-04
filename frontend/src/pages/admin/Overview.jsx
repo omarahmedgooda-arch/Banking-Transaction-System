@@ -4,6 +4,7 @@ import Icon from '../../components/Icon';
 import { ErrorCard, Proverb, Skeleton, useLoader } from '../../components/ui';
 import { compact, time } from '../../format';
 import ReviewTable from './ReviewTable';
+import { AlertsPanel, Broadcast, StatsCharts } from './AdminExtras';
 import { useL } from '../../prefs';
 
 export default function Overview() {
@@ -30,6 +31,12 @@ export default function Overview() {
             <Kpi label={L('Transactions today', 'عمليات النهارده')} value={data.transactionsToday} />
             <Kpi label={L('Waiting for review', 'مستنية مراجعة')} value={data.pendingReviews} danger={data.pendingReviews > 0} />
           </div>
+
+          <div className="row" style={{ alignItems: 'flex-start', flexWrap: 'wrap', gap: 20 }}>
+            <AlertsPanel />
+            <Broadcast />
+          </div>
+          <StatsCharts />
 
           <div className="row" style={{ alignItems: 'flex-start', flexWrap: 'wrap', gap: 20 }}>
             <section className="card stack" style={{ flex: '999 1 520px', minWidth: 0 }}>

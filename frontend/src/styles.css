@@ -422,3 +422,13 @@ table.data td { padding: 12px 10px; border-top: 1px solid var(--border); vertica
 .chip-good { font-size: 12px; border-radius: 99px; padding: 4px 10px; background: rgba(143, 217, 174, .14); color: #8FD9AE; }
 .brand-word { font-family: var(--font-display); font-weight: 800; font-size: 20px; }
 .brand-word small { font-family: system-ui, sans-serif; font-size: 13px; letter-spacing: 1px; color: var(--copper-text); margin-inline-start: 6px; font-weight: 700; }
+.alert-count { position: absolute; top: -4px; inset-inline-end: -4px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 99px; background: var(--danger); color: #fff; font-size: 10.5px; font-weight: 700; display: grid; place-items: center; }
+.alert-row { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.alert-row:last-child { border-bottom: 0; }
+.sev { width: 10px; height: 10px; border-radius: 50%; margin-top: 6px; flex: none; }
+.sev.high { background: var(--danger); } .sev.medium { background: var(--warn); } .sev.low { background: var(--muted); }
+.bars-chart { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; align-items: end; gap: 6px; height: 140px; }
+.bars-chart .b { display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; justify-content: flex-end; }
+.bars-chart .b i { display: block; width: 100%; max-width: 26px; border-radius: 6px 6px 2px 2px; background: var(--copper); min-height: 2px; }
+.bars-chart .b i.alt { background: color-mix(in srgb, var(--danger) 70%, transparent); }
+.bars-chart .b span { font-size: 10px; color: var(--muted); }

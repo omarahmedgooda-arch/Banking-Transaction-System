@@ -119,6 +119,37 @@ public class CardService {
         });
     }
 
+    /** Staff action on a customer's card: FREEZE, UNFREEZE or CLOSE (closed for good; the customer can get a new one). */
+    public Map<String, Object> adminAction(String adminName, long userId, String action) {
+        String a = action == null ? "" : action.trim().toUpperCase();
+        return db.inTransaction(c -> {
+            Map<String, Object> card = current(c, userId, false);
+            long id = (Long) card.get("id");
+            String last = last4((String) card.get("number"));
+            switch (a) {
+                case "FREEZE" -> update(c, id, "status", "FROZEN");
+                case "UNFREEZE" -> update(c, id, "status", "ACTIVE");
+                case "CLOSE" -> {
+                    try (PreparedStatement ps = c.prepareStatement("UPDATE cards SET status = 'CLOSED', closed_at = ? WHERE id = ?")) {
+                        ps.setLong(1, BankClock.nowMillis());
+                        ps.setLong(2, id);
+                        ps.executeUpdate();
+                    }
+                }
+                default -> throw new ValidationException("Pick freeze, unfreeze or close.");
+            }
+            audit.append(c, adminName, "CARD_" + a + "_BY_STAFF", username(c, userId) + " •••• " + last);
+            notifications.notify(c, userId, "FREEZE".equals(a) || "CLOSE".equals(a) ? "HOLD" : "INFO",
+                    "CLOSE".equals(a) ? "البنك قفل الكارت" : "FREEZE".equals(a) ? "البنك جمّد الكارت" : "الكارت اشتغل تاني",
+                    "Ershak staff " + ("CLOSE".equals(a) ? "closed" : "FREEZE".equals(a) ? "froze" : "unfroze") + " your card •••• " + last
+                            + ("UNFREEZE".equals(a) ? "." : ". Call us or open the app if you need help."));
+            Map<String, Object> out = new LinkedHashMap<>();
+            out.put("status", "CLOSE".equals(a) ? "CLOSED" : "FREEZE".equals(a) ? "FROZEN" : "ACTIVE");
+            out.put("last4", last);
+            return out;
+        });
+    }
+
     /** Closes the card for good and issues a new number (e.g. the numbers leaked). */
     public Map<String, Object> replace(long userId) {
         return db.inTransaction(c -> {

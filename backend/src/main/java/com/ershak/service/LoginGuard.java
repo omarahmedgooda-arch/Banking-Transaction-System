@@ -405,6 +405,19 @@ public class LoginGuard {
         });
     }
 
+    /** Staff action: every remembered device of a customer is forgotten (each needs the second step again). */
+    public int forgetAllDevices(String adminName, long userId) {
+        return db.inTransaction(c -> {
+            int n;
+            try (PreparedStatement ps = c.prepareStatement("DELETE FROM trusted_devices WHERE user_id = ?")) {
+                ps.setLong(1, userId);
+                n = ps.executeUpdate();
+            }
+            audit.append(c, adminName, "DEVICES_FORGOTTEN", username(c, userId) + ": " + n + " device(s)");
+            return n;
+        });
+    }
+
     public void removeDevice(long userId, long id) {
         db.inTransaction(c -> {
             try (PreparedStatement ps = c.prepareStatement("DELETE FROM trusted_devices WHERE id = ? AND user_id = ?")) {

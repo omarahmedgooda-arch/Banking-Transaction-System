@@ -460,6 +460,63 @@ public final class Api {
             bank.pins.reset(session(ctx).username(), ctx.pathId());
             ctx.json(Map.of("message", "PIN reset. The customer will create a new one."));
         });
+        app.post("/api/admin/users/{id}/logout-all", ctx -> {
+            String who = session(ctx).username();
+            long id = ctx.pathId();
+            bank.sessions.invalidateUser(id);
+            bank.db.inTransaction(c -> {
+                bank.audit.append(c, who, "SESSIONS_ENDED", "user " + id);
+                return null;
+            });
+            ctx.json(Map.of("message", "Signed out on every device."));
+        });
+        app.post("/api/admin/users/{id}/forget-devices", ctx -> ctx.json(Map.of("forgotten",
+                bank.guard.forgetAllDevices(session(ctx).username(), ctx.pathId()))));
+        app.post("/api/admin/users/{id}/card", ctx -> ctx.json(bank.cards.adminAction(session(ctx).username(), ctx.pathId(), ctx.str("action"))));
+        app.post("/api/admin/message", ctx -> {
+            String who = session(ctx).username();
+            String title = ctx.str("title");
+            String text = ctx.str("message");
+            if (title == null || title.isBlank() || text == null || text.isBlank() || title.length() > 60 || text.length() > 500) {
+                throw new ValidationException("Write a title (up to 60) and a message (up to 500).");
+            }
+            Object target = ctx.json().get("userId");
+            List<Long> ids = new java.util.ArrayList<>();
+            int sent = bank.db.inTransaction(c -> {
+                if (target != null && !target.toString().isBlank()) {
+                    ids.add(Long.valueOf(target.toString().replaceAll("\\.0$", "")));
+                } else {
+                    bank.repos.users().findByRole(c, com.ershak.model.Role.CUSTOMER).forEach(u -> ids.add(u.getId()));
+                }
+                for (long uid : ids) {
+                    bank.notifications.notify(c, uid, "INFO", title.trim(), text.trim());
+                }
+                bank.audit.append(c, who, "STAFF_MESSAGE", (target == null ? "all customers" : "user " + target) + ": " + title.trim());
+                return ids.size();
+            });
+            for (long uid : ids) {
+                bank.telegram.send(uid, "📣 " + title.trim() + "\n" + text.trim());
+            }
+            ctx.json(Map.of("sent", sent));
+        });
+        app.get("/api/admin/alerts", ctx -> ctx.json(Map.of("alerts", bank.alerts.list("1".equals(ctx.queryParam("open")),
+                ctx.queryInt("limit", 50)), "open", bank.alerts.openCount())));
+        app.post("/api/admin/alerts/{id}/ack", ctx -> {
+            bank.alerts.ack(session(ctx).username(), ctx.pathId());
+            ctx.json(Map.of("open", bank.alerts.openCount()));
+        });
+        app.post("/api/admin/alerts/ack-all", ctx -> {
+            bank.alerts.ack(session(ctx).username(), null);
+            ctx.json(Map.of("open", 0));
+        });
+        app.get("/api/admin/stats", ctx -> ctx.json(bank.alerts.stats(ctx.queryInt("days", 14))));
+        if (TEST_MODE) {
+            app.post("/api/test/alerts/scan", ctx -> {
+                session(ctx);
+                bank.alerts.scan();
+                ctx.json(Map.of("open", bank.alerts.openCount()));
+            });
+        }
         app.post("/api/admin/accounts/{id}/freeze", ctx -> {
             bank.admin.setAccountFrozen(session(ctx).username(), ctx.pathId(), true);
             ctx.json(Map.of("message", "Account frozen."));
