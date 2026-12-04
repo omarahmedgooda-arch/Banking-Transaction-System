@@ -72,6 +72,7 @@ public final class Bank {
         this.cash = new CashService(db, repos, settings, audit, notifications, transactions);
         this.life = new LifeService(db, repos, notifications, goals);
         this.budgetTopUps = new BudgetTopUpService(db, repos, settings, coach, goals, transactions, notifications);
+        ai.extraContext(uid -> aiContext(uid));
         this.cards = new CardService(db, repos, settings, audit, notifications, transactions, coach);
         push.alsoTelegram(telegram::send);
         push.upcoming(uid -> life.upcoming(uid, 7));
@@ -88,5 +89,45 @@ public final class Bank {
         } catch (RuntimeException e) {
             return null;
         }
+    }
+
+    /** What the AI coach should also know: the last months, commitments, card spending and budget raises. */
+    private String aiContext(long uid) {
+        StringBuilder b = new StringBuilder();
+        java.time.YearMonth now = java.time.YearMonth.from(com.ershak.util.BankClock.now());
+        b.append("صرفه آخر 3 شهور: ");
+        for (int i = 3; i >= 1; i--) {
+            String m = now.minusMonths(i).toString();
+            try {
+                var o = coach.overview(uid, m);
+                b.append(m).append(" = ").append(o.spent().toPlainString()).append(o.budget() != null ? " من ميزانية " + o.budget().toPlainString() : "").append("؛ ");
+            } catch (RuntimeException e) {
+                b.append(m).append(" = ؟؛ ");
+            }
+        }
+        b.append("\n");
+        for (var g : life.gameyas(uid)) {
+            b.append("جمعية \"").append(g.get("name")).append("\": قسط ").append(g.get("monthly")).append(" شهريًا، الجاي ").append(g.get("nextPayment"))
+                    .append("، يقبض ").append(g.get("pot")).append(" في ").append(g.get("receiveMonth")).append("\n");
+        }
+        for (var d : life.debts(uid)) {
+            if ("OPEN".equals(d.get("status"))) {
+                b.append("I_OWE".equals(d.get("direction")) ? "عليه دين لـ " : "ليه فلوس عند ").append(d.get("person")).append(": باقي ")
+                        .append(d.get("left")).append(d.get("dueDate") != null ? " ميعاده " + d.get("dueDate") : "").append("\n");
+            }
+        }
+        java.math.BigDecimal card = java.math.BigDecimal.ZERO;
+        for (var p : cards.payments(uid)) {
+            if ("PAID".equals(p.get("status"))) {
+                card = card.add((java.math.BigDecimal) p.get("amount"));
+            }
+        }
+        if (card.signum() > 0) {
+            b.append("صرف بكارت قرشك (آخر العمليات): ").append(card.toPlainString()).append("\n");
+        }
+        for (var t : budgetTopUps.list(uid, null)) {
+            b.append("زوّد الميزانية الشهر ده ").append(t.get("amount")).append(" من ").append(t.get("source")).append(" (").append(t.get("label")).append(")\n");
+        }
+        return b.toString();
     }
 }

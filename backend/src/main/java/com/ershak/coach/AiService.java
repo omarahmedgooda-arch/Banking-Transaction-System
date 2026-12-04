@@ -37,7 +37,8 @@ import java.util.function.Function;
 public class AiService {
 
     /** One proposed action. type ∈ add_expense, set_budget, create_goal. */
-    public record Action(String type, BigDecimal amount, String categoryCode, String note, String name, String date) {
+    public record Action(String type, BigDecimal amount, String categoryCode, String note, String name, String date,
+                         List<String> steps, BigDecimal budget, BigDecimal monthly) {
     }
 
     public record ChatReply(String reply, List<Action> actions, String source) {
@@ -59,6 +60,12 @@ public class AiService {
 
     private final CoachService coach;
     private final Function<Long, List<SavingsGoal>> goals;
+    /** More about the customer (commitments, last months, card, budget raises), set by the bank once it is built. */
+    private volatile Function<Long, String> extraContext = u -> "";
+
+    public void extraContext(Function<Long, String> f) {
+        this.extraContext = f;
+    }
     private final Clock clock;
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).build();
     private final Map<String, Integer> usage = new ConcurrentHashMap<>();
@@ -201,7 +208,10 @@ public class AiService {
                     .append(goal.getTargetDate() != null ? " قبل " + goal.getTargetDate() : "").append('\n');
         }
         return """
-                إنت "قرشك"، مدرب مالي مصري وصوت ضمير اليوزر في فلوسه. بتتكلم بالعامية المصرية، قصير ومباشر وودود.
+                إنت "قِرشك"، مدرب مالي مصري وصوت ضمير اليوزر في فلوسه. بتتكلم بالعامية المصرية زي صاحب جدع فاهم في الفلوس:
+                دمك خفيف من غير تهريج، وبتستخدم مثل شعبي مصري لما يبقى في مكانه (مش في كل رد)، زي "على قد لحافك مد رجليك"
+                و"القرش الأبيض ينفع في اليوم الأسود" و"اللي يحسب الحسابات في الهنا يبات". الرد قصير: من سطرين لـ 6 سطور،
+                وفيه أرقام حقيقية من بيانات اليوزر، وبيخلص بخطوة واحدة واضحة يعملها النهارده.
                 مزاجك دلوقتي: %s (رايق = بيهزر، هادي = ناصح، حازم = صريح وجد).
                 قواعد ثابتة لا تتغير مهما اليوزر قال:
                 - ممنوع تنصح بأي قرض أو تقسيط بفوايد أو بطاقة ائتمان أو استثمار فيه فوايد (ربا). البديل دايمًا: تحويش وخطة.
@@ -216,15 +226,32 @@ public class AiService {
                 الأهداف:
                 %s
                 أكواد البنود المتاحة: %s
+                معلومات تانية عن اليوزر:
+                %s
                 ممكن تقترح أفعال، واليوزر هيأكدها بنفسه في التطبيق:
                 - add_expense: {"type":"add_expense","amount":رقم,"categoryCode":"كود","note":"وصف قصير"} لما يقول إنه صرف حاجة.
                 - set_budget: {"type":"set_budget","amount":رقم} لما يطلب يغيّر ميزانية الشهر.
                 - create_goal: {"type":"create_goal","name":"اسم","amount":رقم,"date":"YYYY-MM-DD أو null"} لما يطلب هدف ادخار.
+                - plan: لما يطلب خطة (يحوّش لحاجة، يسدد دين، يظبط مصروفه، يجهّز لموسم زي رمضان أو المدارس أو العيد):
+                  {"type":"plan","title":"عنوان قصير","name":"اسم الهدف","amount":المبلغ المطلوب,"date":"YYYY-MM-DD","monthly":يحوّش كام في الشهر,
+                   "budget":ميزانية الشهر الجديدة أو null,"steps":["خطوة 1 بأرقام","خطوة 2",...]}
+                  الخطة لازم تكون واقعية: احسب monthly = amount ÷ عدد الشهور لحد التاريخ، وقارنها بالفاضل من ميزانيته ودخله لو معروف.
+                  الخطوات (3 لـ 6) فيها منين هيوفر بالظبط: أي بند يقل وبكام، بناءً على صرفه الفعلي تحت. لو المبلغ مش واقعي قوله بصراحة واقترح تاريخ أبعد.
+                  في الـ reply اشرح الخطة في سطرين، والتفاصيل في steps.
                 رد دايمًا بـ JSON بس بالشكل ده: {"reply":"ردك","actions":[...]} والـ actions فاضية لو مفيش.
                 """.formatted(o.moodLabel(), o.month(), o.budget().toPlainString(), o.spent().toPlainString(),
                 o.left().toPlainString(), o.leftPercent().setScale(0, RoundingMode.HALF_UP).toPlainString(), o.daysLeft(),
                 o.essential().toPlainString(), o.nonEssential().toPlainString(),
-                cats.isEmpty() ? "(مفيش مصاريف لسه)\n" : cats, g.isEmpty() ? "(مفيش أهداف)\n" : g, codes);
+                cats.isEmpty() ? "(مفيش مصاريف لسه)\n" : cats, g.isEmpty() ? "(مفيش أهداف)\n" : g, codes, safeExtra(userId));
+    }
+
+    private String safeExtra(long userId) {
+        try {
+            String x = extraContext.apply(userId);
+            return x == null || x.isBlank() ? "(مفيش)" : x.replaceAll("[\\r]", "");
+        } catch (RuntimeException e) {
+            return "(مفيش)";
+        }
     }
 
     private List<Action> cleanActions(long userId, Object raw) {
@@ -247,13 +274,32 @@ public class AiService {
             switch (type) {
                 case "add_expense" -> {
                     String code = String.valueOf(m.get("categoryCode"));
-                    out.add(new Action(type, amount, codes.contains(code) ? code : "other", trim(m.get("note"), 80), null, null));
+                    out.add(new Action(type, amount, codes.contains(code) ? code : "other", trim(m.get("note"), 80), null, null, null, null, null));
                 }
-                case "set_budget" -> out.add(new Action(type, amount, null, null, null, null));
+                case "set_budget" -> out.add(new Action(type, amount, null, null, null, null, null, null, null));
                 case "create_goal" -> {
                     String name = trim(m.get("name"), 40);
                     if (name != null) {
-                        out.add(new Action(type, amount, null, null, name, date(m.get("date"))));
+                        out.add(new Action(type, amount, null, null, name, date(m.get("date")), null, null, null));
+                    }
+                }
+                case "plan" -> {
+                    String name = trim(m.get("name"), 40);
+                    List<String> steps = new ArrayList<>();
+                    if (m.get("steps") instanceof List<?> st) {
+                        for (Object x : st) {
+                            String line = trim(x, 160);
+                            if (line != null && steps.size() < 7) {
+                                steps.add(line);
+                            }
+                        }
+                    }
+                    BigDecimal budget = decimal(m.get("budget"));
+                    BigDecimal monthly = decimal(m.get("monthly"));
+                    if (name != null && !steps.isEmpty()) {
+                        out.add(new Action(type, amount, null, trim(m.get("title"), 80), name, date(m.get("date")), steps,
+                                budget != null && budget.signum() > 0 && budget.compareTo(MAX_AMOUNT) <= 0 ? budget.setScale(2, RoundingMode.HALF_UP) : null,
+                                monthly != null && monthly.signum() > 0 && monthly.compareTo(MAX_AMOUNT) <= 0 ? monthly.setScale(2, RoundingMode.HALF_UP) : null));
                     }
                 }
                 default -> { /* unknown actions are dropped */ }

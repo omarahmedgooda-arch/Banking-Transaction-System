@@ -95,6 +95,9 @@ export default function Chat() {
       const td = xs.filter((e) => new Date(e.spentAt).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }) === k);
       return say({ who: 'bot', text: td.length ? `النهارده سجلت ${td.length} مصاريف بـ ${money(td.reduce((a, e) => a + Number(e.amount), 0))}.` : 'لسه مسجلتش حاجة النهارده. قولي صرفت إيه.' });
     }
+    if (/(خط[ةه]|احوش|أحوش|رمضان|العيد|المدارس|plan)/.test(s)) {
+      return say({ who: 'bot', text: 'الخطة الكاملة بالأرقام موجودة في «خطتي الشهرية»: اكتب دخلك وهي تحسبلك توفّر منين وبكام.', link: { to: '/plan', label: 'افتح خطتي' } });
+    }
     if (/(شخصي|personality)/.test(s)) {
       const ins = await get('/api/coach/insights');
       return say({ who: 'bot', text: ins.personality ? `${ins.personality.title}\n${ins.personality.description}` : 'سجّل أسبوع مصاريف وهقولك شخصيتك.' });
@@ -111,7 +114,8 @@ export default function Chat() {
       const confirms = r.actions.map((a) => (a.type === 'add_expense'
         ? { kind: 'expense', amount: Number(a.amount), label: a.note || '', category: cats.find((c) => c.code === a.categoryCode) || cats.find((c) => c.code === 'other'), state: 'pending' }
         : a.type === 'set_budget' ? { kind: 'budget', amount: Number(a.amount), state: 'pending' }
-          : { kind: 'goal', amount: Number(a.amount), label: a.name, date: a.date, state: 'pending' }));
+          : a.type === 'plan' ? { kind: 'plan', amount: Number(a.amount), title: a.note, label: a.name, date: a.date, steps: a.steps || [], budget: a.budget ? Number(a.budget) : null, monthly: a.monthly ? Number(a.monthly) : null, state: 'pending' }
+            : { kind: 'goal', amount: Number(a.amount), label: a.name, date: a.date, state: 'pending' }));
       say({ who: 'bot', text: r.reply, confirms: confirms.length ? confirms : undefined, ai: true });
       return true;
     } catch (e) {
@@ -140,6 +144,12 @@ export default function Chat() {
     try {
       if (c.kind === 'budget') {
         await put('/api/coach/budget', { month: monthKey(), amount: String(c.amount) });
+      } else if (c.kind === 'plan') {
+        const accounts = await get('/api/accounts');
+        const acc = accounts.find((a) => a.type === 'SAVINGS' && a.status === 'ACTIVE') || accounts.find((a) => a.status === 'ACTIVE');
+        if (!acc) throw new Error('محتاج تفتح حساب الأول علشان تعمل هدف.');
+        await post('/api/goals', { name: c.label, targetAmount: String(c.amount), targetDate: c.date || '', accountId: acc.id });
+        if (c.budget) await put('/api/coach/budget', { month: monthKey(), amount: String(c.budget) });
       } else if (c.kind === 'goal') {
         const accounts = await get('/api/accounts');
         const acc = accounts.find((a) => a.type === 'SAVINGS' && a.status === 'ACTIVE') || accounts.find((a) => a.status === 'ACTIVE');
@@ -156,7 +166,7 @@ export default function Chat() {
     }
   };
 
-  const chips = ['صرفت كام الشهر ده؟', 'أقلل في إيه؟', 'شخصيتي المالية', 'حاسبلي زكاتي'];
+  const chips = ['اعملي خطة أحوّش 20 ألف للصيف', 'صرفت كام الشهر ده؟', 'أقلل في إيه؟', 'جهّزني لرمضان', 'شخصيتي المالية', 'حاسبلي زكاتي'];
 
   return (
     <main className="page" style={{ gap: 12 }}>
@@ -176,7 +186,23 @@ export default function Chat() {
           <div key={i} className={`msg ${m.who}`}>
             {m.text}
             {m.link && <div style={{ marginTop: 8 }}><Link className="btn sm primary" to={m.link.to}>{m.link.label}</Link></div>}
-            {m.confirms?.map((c, j) => (
+            {m.confirms?.map((c, j) => (c.kind === 'plan' ? (
+              <div key={j} className="card tight stack plan-card" style={{ marginTop: 8, gap: 8, boxShadow: 'none' }} data-testid="ai-plan">
+                <div className="row"><span className="tx-icon" style={{ width: 32, height: 32 }}><Target size={17} color="var(--copper)" /></span>
+                  <div className="tx-main"><p className="small" style={{ fontWeight: 700 }}>{c.title || `خطة: ${c.label}`}</p>
+                    <p className="tiny muted">هدف «{c.label}» · <span className="num">{money(c.amount)}</span>{c.date ? <> قبل <span className="num">{c.date}</span></> : null}</p></div></div>
+                {c.monthly && <p className="small">تحوّش في الشهر: <b className="num">{money(c.monthly)}</b>{c.budget ? <> · ميزانية جديدة: <b className="num">{money(c.budget)}</b></> : null}</p>}
+                <ol className="small" style={{ margin: 0, paddingInlineStart: 20, display: 'grid', gap: 4 }}>{c.steps.map((st, k) => <li key={k}>{st}</li>)}</ol>
+                {c.state === 'pending' && (
+                  <div className="grid-2">
+                    <button type="button" className="btn sm" onClick={() => act(i, j, false)}><X size={15} />مش دلوقتي</button>
+                    <button type="button" className="btn sm primary" onClick={() => act(i, j, true)}><Check size={15} />طبّق الخطة</button>
+                  </div>
+                )}
+                {c.state === 'done' && <p className="tiny good">✓ الهدف اتعمل{c.budget ? ' والميزانية اتغيّرت' : ''}. تابعه من صفحة الأهداف.</p>}
+                {c.state === 'declined' && <p className="tiny muted">ماشي، الخطة موجودة هنا لو احتجتها.</p>}
+              </div>
+            ) : (
               <div key={j} className="card tight stack" style={{ marginTop: 8, gap: 8, boxShadow: 'none' }}>
                 <div className="row">
                   {c.kind === 'budget' ? <span className="tx-icon" style={{ width: 32, height: 32 }}><Wallet size={17} color="var(--primary-text)" /></span>
@@ -197,7 +223,7 @@ export default function Chat() {
                 {c.state === 'done' && <p className="tiny good">✓ اتسجل</p>}
                 {c.state === 'declined' && <p className="tiny muted">اتلغى</p>}
               </div>
-            ))}
+            )))}
           </div>
         ))}
         {typing && <div className="msg bot typing" aria-label="typing"><span /><span /><span /></div>}
