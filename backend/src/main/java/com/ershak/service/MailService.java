@@ -22,7 +22,11 @@ public class MailService {
 
     private final String key = env("BREVO_API_KEY");
     private final String from = env("MAIL_FROM");
-    private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).build();
+    /** Alternative with no sign-up: a Google Apps Script web app in your own Gmail (MAIL_SCRIPT_URL + MAIL_SCRIPT_SECRET). */
+    private final String scriptUrl = env("MAIL_SCRIPT_URL");
+    private final String scriptSecret = env("MAIL_SCRIPT_SECRET");
+    private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8))
+            .followRedirects(HttpClient.Redirect.NORMAL).build();
     private final ExecutorService worker = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "mail");
         t.setDaemon(true);
@@ -30,7 +34,7 @@ public class MailService {
     });
 
     public boolean enabled() {
-        return key != null && from != null;
+        return (key != null && from != null) || (scriptUrl != null && scriptSecret != null);
     }
 
     /** Sends in the background; failures are logged, never shown to the customer. */
@@ -48,6 +52,16 @@ public class MailService {
                 String html = "<div style=\"font-family:Arial,sans-serif;font-size:15px;line-height:1.6\">"
                         + escape(text).replace("\n", "<br>")
                         + "<p style=\"color:#888;font-size:12px\">Ershak · قرشك — never share your codes with anyone. الحرص واجب</p></div>";
+                if (scriptUrl != null && scriptSecret != null) {
+                    String sb = Json.write(Map.of("secret", scriptSecret, "to", to, "subject", subject, "html", html, "text", text));
+                    HttpRequest sr = HttpRequest.newBuilder(URI.create(scriptUrl)).timeout(Duration.ofSeconds(20))
+                            .header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(sb)).build();
+                    HttpResponse<String> res = http.send(sr, HttpResponse.BodyHandlers.ofString());
+                    if (res.statusCode() >= 300 || !res.body().contains("ok")) {
+                        System.err.println("[mail] script " + res.statusCode() + " " + res.body().substring(0, Math.min(200, res.body().length())));
+                    }
+                    return;
+                }
                 String body = Json.write(Map.of(
                         "sender", Map.of("email", from, "name", "Ershak قرشك"),
                         "to", List.of(Map.of("email", to)),
