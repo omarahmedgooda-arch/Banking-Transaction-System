@@ -88,21 +88,6 @@ export default function Login() {
 
       <div className="stack" style={{ alignItems: 'center', gap: 14 }}>
         <p className="small muted">{L('New here?', 'أول مرة؟')} <Link to="/register" style={{ fontWeight: 600 }}>{L('Open an account', 'اعمل حساب')}</Link></p>
-        {demoLogin && (<>
-        <button type="button" className="btn ghost sm" onClick={() => setShowDemo(!showDemo)}>
-          {showDemo ? L('Hide demo accounts', 'اخفي حسابات التجربة') : L('Try the demo', 'جرّب الديمو')}
-        </button>
-        {showDemo && (
-          <div className="card tight stack small" style={{ width: '100%', gap: 8 }}>
-            <button type="button" className="between btn sm" onClick={() => setForm({ username: 'demo', password: 'Ershak@2026' })}>
-              <span>{L('Customer', 'عميل')}</span><span className="muted">demo</span>
-            </button>
-            <button type="button" className="between btn sm" onClick={() => setForm({ username: 'demo.admin', password: 'Admin@2026' })}>
-              <span>{L('Bank officer', 'موظف البنك')}</span><span className="muted">demo.admin</span>
-            </button>
-          </div>
-        )}
-        </>)}
         <p className="row tiny muted" style={{ gap: 6 }}>
           <Icon name="shield" size={14} /> {L('Passwords are hashed with PBKDF2. Only you see your data.', 'الباسورد متشفّر بـ PBKDF2، ومحدش يشوف بياناتك غيرك.')}
         </p>

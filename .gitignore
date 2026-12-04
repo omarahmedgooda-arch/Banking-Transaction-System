@@ -22,3 +22,9 @@ frontend/dist-mobile/
 automation/target/
 automation/reports/
 ershak-test.db*
+
+# Private: passwords, PIN and the team's user list never go to GitHub
+ershak-local.properties
+ershak-qa-users.json
+*.postman_environment.json
+automation/qa.properties

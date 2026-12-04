@@ -18,25 +18,20 @@ import java.time.ZonedDateTime;
 public final class Seeder {
 
     public static final String ADMIN_USERNAME = "admin";
-    public static final String ADMIN_PASSWORD = "Admin@2026";
 
-    /** On a public server, set ERSHAK_ADMIN_PASSWORD so the officers do not start with the published password. */
-    private static String officerPassword() {
-        String v = System.getenv("ERSHAK_ADMIN_PASSWORD");
-        return v == null || v.isBlank() ? ADMIN_PASSWORD : v;
+    /** Officers' starting password: ERSHAK_ADMIN_PASSWORD on a server, a random local one otherwise (see {@link LocalSecrets}). */
+    public static String officerPassword() {
+        return LocalSecrets.get("ERSHAK_ADMIN_PASSWORD", "officer.password", false);
     }
-    public static final String DEMO_PASSWORD = "Ershak@2026";
 
-    /** The password every seeded customer starts with. On a public server set ERSHAK_TEAM_PASSWORD and share it privately. */
+    /** Seeded customers' starting password: ERSHAK_TEAM_PASSWORD on a server, a random local one otherwise. */
     public static String teamPassword() {
-        String v = System.getenv("ERSHAK_TEAM_PASSWORD");
-        return v == null || v.isBlank() ? DEMO_PASSWORD : v;
+        return LocalSecrets.get("ERSHAK_TEAM_PASSWORD", "team.password", false);
     }
 
-    /** True when the published demo passwords are in use (local runs), so the login page may show them. */
+    /** No password is ever shown on the login page. */
     public static boolean publicDemo() {
-        String v = System.getenv("ERSHAK_TEAM_PASSWORD");
-        return v == null || v.isBlank();
+        return false;
     }
 
     private Seeder() {
@@ -65,9 +60,6 @@ public final class Seeder {
         }
     }
 
-    static String officerPasswordFor(String username) {
-        return officerPassword();
-    }
 
     /** Three months of everyday spending and a 9,000 EGP budget for one seeded customer (skipped if a budget exists). */
     static void giveCoachHistory(Bank bank, long userId) {

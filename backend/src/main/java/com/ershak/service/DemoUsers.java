@@ -5,259 +5,143 @@ import com.ershak.model.AccountType;
 import com.ershak.model.Role;
 import com.ershak.model.User;
 import com.ershak.util.BankClock;
+import com.ershak.web.Json;
 
 import java.math.BigDecimal;
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.YearMonth;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
-import java.util.stream.Collectors;
+import java.util.Map;
 
 /**
- * The QA and scenario users of December 2026.
- * Once (a row in {@code migrations}), the old demo users are removed with everything they own; then the new set is
- * created if missing: a customer and an officer per team member, one customer per test scenario, the automation pair,
- * and a demo pair for the discussion. People who registered themselves are never touched.
+ * The team's QA users, the test scenarios, the demo pair and the automation pair.
+ * Nothing about them is in the code: names, usernames, e-mails and phones come from a private JSON
+ * (ERSHAK_QA_USERS on the server, or ershak-qa-users.json next to the database on a laptop; never committed).
+ * Users that already exist are left alone; with no JSON nothing is created.
+ * Passwords come from {@link Seeder#teamPassword()} and {@link Seeder#officerPassword()}.
  */
 public final class DemoUsers {
-
-    static final String MIGRATION = "2026-12-new-qa-users";
-
-    /** Old seeded users, removed once. */
-    static final List<String> OLD = List.of("omar.ahmed", "sara.mahmoud", "mona.khaled", "youssef.gomaa",
-            "youel", "mohamed.shaaban", "mohamed.hany", "asmaa", "eng.ahmed", "omar.mostafa", "test", "auto.customer", "test.new",
-            "youel.admin", "shaaban.admin", "hany.admin", "asmaa.admin", "ahmed.admin", "omar.mostafa.admin", "auto.officer");
-
-    record Person(String name, String username, String phone, String email) {
-    }
-
-    /** One per team member: a customer with everything, and an officer. */
-    static final List<Person> TEAM = List.of(
-            new Person("Omar Ahmed", "qa.omar", "01023330001", "omarahmedgooda@gmail.com"),
-            new Person("Omar Mostafa", "qa.omarm", "01023330002", "omarmostafa1777@gmail.com"),
-            new Person("Youel", "qa.youel", "01023330003", "uoeelrostom@gmail.com"),
-            new Person("Mohamed Hany", "qa.hany", "01023330004", "mohamedhanymohamedhassan@gmail.com"),
-            new Person("Mohamed Shaaban", "qa.shaaban", "01023330005", "mohamedsmoc5@gmail.com"),
-            new Person("Asmaa", "qa.asmaa", "01023330006", "asmaaabobakr268@gmail.com"));
 
     private DemoUsers() {
     }
 
     public static void run(Bank bank) {
-        boolean done = bank.db.inTransaction(c -> {
-            try (var st = c.createStatement()) {
-                st.execute("CREATE TABLE IF NOT EXISTS migrations (name TEXT PRIMARY KEY, ran_at INTEGER NOT NULL)");
-            }
-            try (PreparedStatement ps = c.prepareStatement("SELECT 1 FROM migrations WHERE name = ?")) {
-                ps.setString(1, MIGRATION);
-                try (ResultSet rs = ps.executeQuery()) {
-                    return rs.next();
-                }
-            }
-        });
-        if (!done) {
-            int removed = removeOld(bank);
-            bank.db.inTransaction(c -> {
-                try (PreparedStatement ps = c.prepareStatement("INSERT INTO migrations (name, ran_at) VALUES (?, ?)")) {
-                    ps.setString(1, MIGRATION);
-                    ps.setLong(2, BankClock.nowMillis());
-                    ps.executeUpdate();
-                }
-                bank.audit.append(c, "system", "DEMO_USERS_RESET", removed + " old demo users removed");
-                return null;
-            });
-            System.out.println("[demo-users] removed " + removed + " old demo users");
+        Map<String, Object> cfg = config();
+        if (cfg == null) {
+            System.out.println("[demo-users] no ERSHAK_QA_USERS / ershak-qa-users.json: no seeded users");
+            return;
         }
-        seed(bank);
+        seed(bank, cfg);
     }
 
-    // ------------------------------------------------------------ removing the old users
-
-    static int removeOld(Bank bank) {
-        return bank.db.inTransaction(c -> {
-            List<Long> ids = new ArrayList<>();
-            for (String u : OLD) {
-                bank.repos.users().findByUsername(c, u).ifPresent(x -> ids.add(x.getId()));
+    @SuppressWarnings("unchecked")
+    static Map<String, Object> config() {
+        String raw = System.getenv("ERSHAK_QA_USERS");
+        try {
+            if (raw == null || raw.isBlank()) {
+                Path f = Path.of(LocalSecrets.file()).resolveSibling("ershak-qa-users.json");
+                if (!Files.exists(f)) {
+                    return null;
+                }
+                raw = Files.readString(f);
             }
-            if (ids.isEmpty()) {
-                return 0;
-            }
-            String uin = ids.stream().map(String::valueOf).collect(Collectors.joining(","));
-            List<Long> acc = new ArrayList<>();
-            try (PreparedStatement ps = c.prepareStatement("SELECT id FROM accounts WHERE user_id IN (" + uin + ")");
-                 ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    acc.add(rs.getLong(1));
-                }
-            }
-            String ain = acc.isEmpty() ? "-1" : acc.stream().map(String::valueOf).collect(Collectors.joining(","));
-            long keeper = bank.repos.users().findByRole(c, Role.ADMIN).stream().map(User::getId)
-                    .filter(id -> !ids.contains(id)).findFirst().orElse(-1L);
-            try (var st = c.createStatement()) {
-                // A transfer between an old user and someone who stays keeps the other person's side.
-                st.executeUpdate("UPDATE transactions SET from_account_id = NULL WHERE from_account_id IN (" + ain + ") "
-                        + "AND to_account_id IS NOT NULL AND to_account_id NOT IN (" + ain + ")");
-                st.executeUpdate("UPDATE transactions SET to_account_id = NULL WHERE to_account_id IN (" + ain + ") "
-                        + "AND from_account_id IS NOT NULL AND from_account_id NOT IN (" + ain + ")");
-                if (keeper > 0) {
-                    st.executeUpdate("UPDATE transactions SET initiated_by = " + keeper + " WHERE initiated_by IN (" + uin + ") "
-                            + "AND ((from_account_id IS NOT NULL AND from_account_id NOT IN (" + ain + ")) "
-                            + "OR (to_account_id IS NOT NULL AND to_account_id NOT IN (" + ain + ")))");
-                }
-                List<String> tables = new ArrayList<>();
-                try (ResultSet rs = st.executeQuery("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")) {
-                    while (rs.next()) {
-                        tables.add(rs.getString(1));
-                    }
-                }
-                tables.remove("audit_log"); // the audit chain is never edited
-                tables.remove("users");
-                tables.remove("accounts");
-                // Transactions that go with them, and every row that points at those transactions (fraud checks, OTPs…).
-                String txWhere = "(from_account_id IN (" + ain + ") OR from_account_id IS NULL) "
-                        + "AND (to_account_id IN (" + ain + ") OR to_account_id IS NULL) "
-                        + "AND (from_account_id IN (" + ain + ") OR to_account_id IN (" + ain + ") OR initiated_by IN (" + uin + "))";
-                List<Long> txs = new ArrayList<>();
-                try (ResultSet rs = st.executeQuery("SELECT id FROM transactions WHERE " + txWhere)) {
-                    while (rs.next()) {
-                        txs.add(rs.getLong(1));
-                    }
-                }
-                String tin = txs.isEmpty() ? "-1" : txs.stream().map(String::valueOf).collect(Collectors.joining(","));
-                for (String t : tables) {
-                    for (String[] fk : foreignKeys(c, t)) { // {column, parent table, nullable}
-                        if ("transactions".equals(fk[1]) && !"transactions".equals(t)) {
-                            st.executeUpdate("DELETE FROM " + t + " WHERE " + fk[0] + " IN (" + tin + ")");
-                        } else if ("users".equals(fk[1]) && !"user_id".equals(fk[0]) && !"initiated_by".equals(fk[0])) {
-                            // e.g. reviewed_by: the officer goes, the record of the review stays.
-                            st.executeUpdate("UPDATE " + t + " SET " + fk[0] + " = " + ("1".equals(fk[2]) || keeper < 0 ? "NULL" : String.valueOf(keeper))
-                                    + " WHERE " + fk[0] + " IN (" + uin + ")");
-                        }
-                    }
-                }
-                // Children that point at a parent row of the old users.
-                if (tables.contains("split_shares")) {
-                    st.executeUpdate("DELETE FROM split_shares WHERE split_id IN (SELECT id FROM splits WHERE user_id IN (" + uin + "))");
-                }
-                if (tables.contains("card_payments")) {
-                    st.executeUpdate("DELETE FROM card_payments WHERE card_id IN (SELECT id FROM cards WHERE user_id IN (" + uin + "))");
-                }
-                // Everything else that names one of their accounts or one of them. Foreign keys can make the order
-                // matter, so tables that refuse are tried again after the others.
-                List<String> pending = new ArrayList<>(tables);
-                for (int pass = 0; pass < 6 && !pending.isEmpty(); pass++) {
-                    List<String> next = new ArrayList<>();
-                    for (String t : pending) {
-                        Set<String> cols = columns(c, t);
-                        try {
-                            if ("transactions".equals(t)) {
-                                st.executeUpdate("DELETE FROM transactions WHERE id IN (" + tin + ")");
-                                continue;
-                            }
-                            if (cols.contains("account_id")) {
-                                st.executeUpdate("DELETE FROM " + t + " WHERE account_id IN (" + ain + ")");
-                            }
-                            if (cols.contains("user_id")) {
-                                st.executeUpdate("DELETE FROM " + t + " WHERE user_id IN (" + uin + ")");
-                            }
-                        } catch (SQLException fk) {
-                            next.add(t);
-                        }
-                    }
-                    pending = next;
-                }
-                if (!pending.isEmpty()) {
-                    throw new SQLException("Could not clear " + pending);
-                }
-                st.executeUpdate("DELETE FROM accounts WHERE id IN (" + ain + ")");
-                st.executeUpdate("DELETE FROM users WHERE id IN (" + uin + ")");
-            }
-            ids.forEach(bank.sessions::invalidateUser);
-            return ids.size();
-        });
+            return (Map<String, Object>) Json.parse(raw);
+        } catch (Exception e) {
+            System.err.println("[demo-users] bad QA users JSON: " + e.getMessage());
+            return null;
+        }
     }
 
-    /** Each foreign key of a table: column, parent table, and "1" if the column may be NULL. */
-    private static List<String[]> foreignKeys(Connection c, String table) throws SQLException {
-        List<String[]> out = new ArrayList<>();
-        java.util.Map<String, Boolean> nullable = new java.util.HashMap<>();
-        try (PreparedStatement ps = c.prepareStatement("PRAGMA table_info(" + table + ")"); ResultSet rs = ps.executeQuery()) {
-            while (rs.next()) {
-                nullable.put(rs.getString("name"), rs.getInt("notnull") == 0);
-            }
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> person(Map<String, Object> cfg, String group, String key) {
+        Object g = cfg.get(group);
+        if (g instanceof Map<?, ?> m && m.get(key) instanceof Map<?, ?> p) {
+            return (Map<String, Object>) p;
         }
-        try (PreparedStatement ps = c.prepareStatement("PRAGMA foreign_key_list(" + table + ")"); ResultSet rs = ps.executeQuery()) {
-            while (rs.next()) {
-                String col = rs.getString("from");
-                out.add(new String[] {col, rs.getString("table"), Boolean.TRUE.equals(nullable.get(col)) ? "1" : "0"});
-            }
-        }
-        return out;
+        return null;
     }
 
-    private static Set<String> columns(Connection c, String table) throws SQLException {
-        Set<String> out = new java.util.HashSet<>();
-        try (PreparedStatement ps = c.prepareStatement("PRAGMA table_info(" + table + ")"); ResultSet rs = ps.executeQuery()) {
-            while (rs.next()) {
-                out.add(rs.getString("name"));
-            }
-        }
-        return out;
+    private static String str(Map<String, Object> p, String k) {
+        Object v = p == null ? null : p.get(k);
+        return v == null ? null : v.toString();
     }
 
-    // ------------------------------------------------------------ the new set
-
-    static void seed(Bank bank) {
+    @SuppressWarnings("unchecked")
+    static void seed(Bank bank, Map<String, Object> cfg) {
         int i = 0;
-        for (Person p : TEAM) {
-            i++;
-            String email = p.email() != null ? p.email() : p.username().replace('.', '_') + "@example.com";
-            User u = customer(bank, p.name(), p.username(), p.phone(), email);
-            if (u != null) {
-                full(bank, u, new BigDecimal(25000 + i * 2500), new BigDecimal(30000 + i * 1000));
+        List<Object> everyone = new java.util.ArrayList<>();
+        if (cfg.get("team") instanceof List<?> team) {
+            everyone.addAll(team);
+        }
+        // The examiners: same full data, ready to use (test e-mail so no device code; officer password not forced to change).
+        if (cfg.get("examiners") instanceof List<?> ex) {
+            everyone.addAll(ex);
+        }
+        {
+            for (Object o : everyone) {
+                Map<String, Object> p = (Map<String, Object>) o;
+                i++;
+                String username = str(p, "username");
+                User u = customer(bank, str(p, "name"), username, str(p, "phone"), str(p, "email"));
+                if (u != null) {
+                    full(bank, u, new BigDecimal(25000 + i * 2500), new BigDecimal(30000 + i * 1000));
+                }
+                if (str(p, "officer") != null) {
+                    officer(bank, str(p, "name") + " (Officer)", str(p, "officer"), str(p, "officerPhone"),
+                            !"false".equals(str(p, "officerMustChange")));
+                }
             }
-            officer(bank, p.name() + " (Officer)", p.username() + ".admin", "0100333000" + i);
         }
-        // The discussion pair.
-        User demo = customer(bank, "Demo Customer", "demo", "01023339001", "demo@example.com");
+        Map<String, Object> demo = person(cfg, "people", "demo");
         if (demo != null) {
-            full(bank, demo, new BigDecimal("18000"), new BigDecimal("52000"));
+            User d = customer(bank, str(demo, "name"), str(demo, "username"), str(demo, "phone"), str(demo, "email"));
+            if (d != null) {
+                full(bank, d, new BigDecimal("18000"), new BigDecimal("52000"));
+            }
         }
-        officer(bank, "Demo Officer", "demo.admin", "01003339001");
-        // Automation: scripts log in with these.
-        User auto = customer(bank, "Automation", "auto.customer", "01023339002", "auto_customer@example.com");
+        for (String key : List.of("demoOfficer", "autoOfficer")) {
+            Map<String, Object> o = person(cfg, "people", key);
+            if (o != null) {
+                officer(bank, str(o, "name"), str(o, "username"), str(o, "phone"), false);
+            }
+        }
+        Map<String, Object> auto = person(cfg, "people", "autoCustomer");
         if (auto != null) {
-            bank.accounts.open(auto.getId(), AccountType.CURRENT, new BigDecimal("40000"));
-            bank.accounts.open(auto.getId(), AccountType.SAVINGS, new BigDecimal("20000"));
+            User a = customer(bank, str(auto, "name"), str(auto, "username"), str(auto, "phone"), str(auto, "email"));
+            if (a != null) {
+                bank.accounts.open(a.getId(), AccountType.CURRENT, new BigDecimal("40000"));
+                bank.accounts.open(a.getId(), AccountType.SAVINGS, new BigDecimal("20000"));
+            }
         }
-        officer(bank, "Automation (Officer)", "auto.officer", "01003339002");
-        scenarios(bank);
+        scenarios(bank, cfg, demo == null ? null : str(demo, "username"));
     }
 
-    private static void scenarios(Bank bank) {
-        String admin = "system";
-        customer(bank, "Scenario New", "sc.new", "01023338001", "sc_new@example.com"); // no accounts on purpose
+    private static User scenario(Bank bank, Map<String, Object> cfg, String key) {
+        Map<String, Object> p = person(cfg, "scenarios", key);
+        return p == null ? null : customer(bank, str(p, "name"), str(p, "username"), str(p, "phone"), str(p, "email"));
+    }
 
-        User frozen = customer(bank, "Scenario Frozen", "sc.frozen", "01023338002", "sc_frozen@example.com");
+    private static void scenarios(Bank bank, Map<String, Object> cfg, String demoUsername) {
+        String admin = "system";
+        scenario(bank, cfg, "new"); // no accounts on purpose
+
+        User frozen = scenario(bank, cfg, "frozen");
         if (frozen != null) {
             Account a = bank.accounts.open(frozen.getId(), AccountType.CURRENT, new BigDecimal("9000"));
             bank.admin.setAccountFrozen(admin, a.getId(), true);
         }
-        User locked = customer(bank, "Scenario Locked", "sc.locked", "01023338003", "sc_locked@example.com");
+        User locked = scenario(bank, cfg, "locked");
         if (locked != null) {
             bank.accounts.open(locked.getId(), AccountType.CURRENT, new BigDecimal("7000"));
             bank.admin.setUserLocked(admin, locked.getId(), true);
         }
-        User low = customer(bank, "Scenario Low Balance", "sc.low", "01023338004", "sc_low@example.com");
+        User low = scenario(bank, cfg, "low");
         if (low != null) {
             bank.accounts.open(low.getId(), AccountType.SAVINGS, new BigDecimal("150"));
         }
-        User budget = customer(bank, "Scenario Budget", "sc.budget", "01023338005", "sc_budget@example.com");
+        User budget = scenario(bank, cfg, "budget");
         if (budget != null) {
             bank.accounts.open(budget.getId(), AccountType.CURRENT, new BigDecimal("6000"));
             bank.accounts.open(budget.getId(), AccountType.SAVINGS, new BigDecimal("8000"));
@@ -267,7 +151,7 @@ public final class DemoUsers {
             expense(bank, budget.getId(), "bills", "1100", "كهربا ونت", null);
             expense(bank, budget.getId(), "outings", "600", "خروجات", null);
         }
-        User gam = customer(bank, "Scenario Gameya", "sc.gameya", "01023338006", "sc_gameya@example.com");
+        User gam = scenario(bank, cfg, "gameya");
         if (gam != null) {
             bank.accounts.open(gam.getId(), AccountType.CURRENT, new BigDecimal("12000"));
             LocalDate tomorrow = BankClock.now().toLocalDate().plusDays(1);
@@ -275,20 +159,19 @@ public final class DemoUsers {
                     YearMonth.from(tomorrow).minusMonths(2).toString(), tomorrow.getDayOfMonth(), "أم أحمد");
             bank.life.addDebt(gam.getId(), "I_OWE", "خالد", new BigDecimal("800"), BankClock.now().toLocalDate().toString(), "سلف");
         }
-        User review = customer(bank, "Scenario Review", "sc.review", "01023338007", "sc_review@example.com");
-        if (review != null) {
+        User review = scenario(bank, cfg, "review");
+        if (review != null && demoUsername != null) {
             Account a = bank.accounts.open(review.getId(), AccountType.CURRENT, new BigDecimal("60000"));
-            // A big first transfer to someone new: the Fraud Guard holds it for an officer.
-            String to = bank.db.read(c -> bank.repos.users().findByUsername(c, "demo"))
+            String to = bank.db.read(c -> bank.repos.users().findByUsername(c, demoUsername))
                     .flatMap(d -> bank.accounts.listForUser(d.getId()).stream().findFirst())
                     .map(Account::getAccountNumber).orElse(null);
             if (to != null) {
                 try {
-                    // At 3 am, most of the balance, to a new person: enough points to be held.
+                    // At 3 am, most of the balance, to a new person: enough points to be held for an officer.
                     BankClock.useClock(java.time.Clock.fixed(BankClock.now().toLocalDate().atTime(3, 10)
                             .atZone(BankClock.ZONE).toInstant(), BankClock.ZONE));
                     var r = bank.transactions.transfer(review.getId(), a.getId(), to, new BigDecimal("57000"), "Car down payment");
-                    System.out.println("[demo-users] sc.review transfer is " + r.transaction().getStatus());
+                    System.out.println("[demo-users] review scenario transfer is " + r.transaction().getStatus());
                 } catch (RuntimeException e) {
                     System.err.println("[demo-users] review transfer: " + e.getMessage());
                 } finally {
@@ -336,19 +219,19 @@ public final class DemoUsers {
             if (email.endsWith("@example.com")) {
                 throw taken;
             }
-            System.err.println("[demo-users] " + username + ": " + taken.getMessage() + " (using a test e-mail)");
+            System.err.println("[demo-users] a team e-mail is already used by another account; that QA user gets a test e-mail");
             return bank.auth.register(name, username.replace('.', '_') + "@example.com", phone, username, Seeder.teamPassword());
         }
     }
 
-    private static void officer(Bank bank, String name, String username, String phone) {
+    private static void officer(Bank bank, String name, String username, String phone, boolean mustChange) {
         if (bank.db.read(c -> bank.repos.users().existsByUsername(c, username))) {
             return;
         }
         bank.db.inTransaction(c -> {
             User o = new User(name, username.replace('.', '_') + "@ershak.bank", phone, username, Role.ADMIN);
-            AuthService.setPassword(o, Seeder.officerPasswordFor(username));
-            o.setMustChangePassword(!username.startsWith("auto.") && !username.startsWith("demo."));
+            AuthService.setPassword(o, Seeder.officerPassword());
+            o.setMustChangePassword(mustChange);
             o.setCreatedAt(BankClock.nowMillis());
             bank.repos.users().insert(c, o);
             bank.audit.append(c, "system", "OFFICER_CREATED", username);
