@@ -56,7 +56,12 @@ public final class Seeder {
             });
         }
         if (demoData) {
-            DemoUsers.run(bank);
+            try {
+                DemoUsers.run(bank);
+            } catch (RuntimeException e) {
+                // Never stop the bank from starting because of demo data.
+                System.err.println("[demo-users] " + e);
+            }
         }
     }
 

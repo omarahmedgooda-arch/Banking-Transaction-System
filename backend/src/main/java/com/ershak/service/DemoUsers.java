@@ -38,12 +38,12 @@ public final class DemoUsers {
 
     /** One per team member: a customer with everything, and an officer. */
     static final List<Person> TEAM = List.of(
-            new Person("Omar Ahmed", "qa.omar", "01023330001", null),
-            new Person("Omar Mostafa", "qa.omarm", "01023330002", null),
-            new Person("Youel", "qa.youel", "01023330003", null),
-            new Person("Mohamed Hany", "qa.hany", "01023330004", null),
-            new Person("Mohamed Shaaban", "qa.shaaban", "01023330005", null),
-            new Person("Asmaa", "qa.asmaa", "01023330006", null));
+            new Person("Omar Ahmed", "qa.omar", "01023330001", "omarahmedgooda@gmail.com"),
+            new Person("Omar Mostafa", "qa.omarm", "01023330002", "omarmostafa1777@gmail.com"),
+            new Person("Youel", "qa.youel", "01023330003", "uoeelrostom@gmail.com"),
+            new Person("Mohamed Hany", "qa.hany", "01023330004", "mohamedhanymohamedhassan@gmail.com"),
+            new Person("Mohamed Shaaban", "qa.shaaban", "01023330005", "mohamedsmoc5@gmail.com"),
+            new Person("Asmaa", "qa.asmaa", "01023330006", "asmaaabobakr268@gmail.com"));
 
     private DemoUsers() {
     }
@@ -291,7 +291,16 @@ public final class DemoUsers {
         if (bank.db.read(c -> bank.repos.users().existsByUsername(c, username))) {
             return null;
         }
-        return bank.auth.register(name, email, phone, username, Seeder.teamPassword());
+        try {
+            return bank.auth.register(name, email, phone, username, Seeder.teamPassword());
+        } catch (RuntimeException taken) {
+            // The real e-mail may already belong to an account the person made themselves: use a test address then.
+            if (email.endsWith("@example.com")) {
+                throw taken;
+            }
+            System.err.println("[demo-users] " + username + ": " + taken.getMessage() + " (using a test e-mail)");
+            return bank.auth.register(name, username.replace('.', '_') + "@example.com", phone, username, Seeder.teamPassword());
+        }
     }
 
     private static void officer(Bank bank, String name, String username, String phone) {

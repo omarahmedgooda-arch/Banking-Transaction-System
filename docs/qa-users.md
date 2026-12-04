@@ -2,7 +2,9 @@
 
 No passwords here. Customers use the team password (`ERSHAK_TEAM_PASSWORD` in Railway); officers use the officer password (`ERSHAK_ADMIN_PASSWORD`). Omar shares both privately. Officers change their password at first login, except `demo.admin` and `auto.officer`.
 
-Transfer PIN for every seeded customer: the demo PIN (ask Omar). Customers with an `@example.com` e-mail skip the new-device step.
+Transfer PIN for every seeded customer: the demo PIN (ask Omar).
+
+The six `qa.*` customers use each member's real Gmail, so sign-up checks and new-device codes reach your inbox (and Telegram once linked). If someone already made an account with the same Gmail, that `qa.*` user gets a test address instead. Scenario, demo and automation users use `@example.com` and skip the new-device step.
 
 ## One per team member
 
