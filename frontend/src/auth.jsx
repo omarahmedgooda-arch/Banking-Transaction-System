@@ -5,6 +5,7 @@ import { play, soundFor } from './sound';
 import { useToast } from './components/Toast';
 
 const AuthContext = createContext(null);
+const DEVICE_KEY = 'ershak.device';
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
@@ -71,9 +72,19 @@ export function AuthProvider({ children }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);
 
+  // Logs in. If the server wants a second step (new device or e-mail check) it returns { step } instead.
   const login = async (username, password) => {
-    const res = await post('/api/auth/login', { username, password });
+    let deviceToken = null;
+    try { deviceToken = localStorage.getItem(DEVICE_KEY); } catch { /* private mode */ }
+    const res = await post('/api/auth/login', { username, password, deviceToken });
+    if (res.step) return { step: res.step };
+    return complete(res);
+  };
+
+  /** Stores the session (and the remembered-device token) from a login or a passed second step. */
+  const complete = (res) => {
     tokenStore.set(res.token);
+    if (res.deviceToken) { try { localStorage.setItem(DEVICE_KEY, res.deviceToken); } catch { /* private mode */ } }
     setUser(res.user);
     refresh().catch(() => {});
     return res.user;
@@ -91,7 +102,7 @@ export function AuthProvider({ children }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, ready, unread, setUnread, login, logout, refresh }}>
+    <AuthContext.Provider value={{ user, ready, unread, setUnread, login, complete, logout, refresh }}>
       {children}
     </AuthContext.Provider>
   );

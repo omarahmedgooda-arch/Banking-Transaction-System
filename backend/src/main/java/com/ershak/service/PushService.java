@@ -62,7 +62,7 @@ import java.util.concurrent.TimeUnit;
 public class PushService {
 
     public record Prefs(boolean daily, String time, boolean weekly, String weeklyDay, boolean budget, boolean goals,
-                        String quietFrom, String quietTo) {
+                        String quietFrom, String quietTo, boolean gameya, boolean debt) {
     }
 
     private record Sub(long id, long userId, String endpoint, String p256dh, String auth) {
@@ -88,10 +88,33 @@ public class PushService {
     private ECPublicKey vapidPublic;
     private ECPrivateKey vapidPrivate;
 
+    /** Telegram: the same reminders go there too when the customer linked it. */
+    private volatile java.util.function.BiConsumer<Long, String> telegram = (u, m) -> { };
+    /** Gam'eya instalments and debts due in the next 7 days, for the weekly summary. */
+    private volatile java.util.function.Function<Long, List<String>> upcoming = u -> List.of();
+
     public PushService(Database db, CoachService coach) {
         this.db = db;
         this.coach = coach;
         loadOrCreateKeys();
+        db.inTransaction(c -> {
+            for (String col : new String[] {"gameya", "debt"}) {
+                try (var st = c.createStatement()) {
+                    st.execute("ALTER TABLE reminder_prefs ADD COLUMN " + col + " INTEGER NOT NULL DEFAULT 1");
+                } catch (java.sql.SQLException exists) {
+                    // column already there
+                }
+            }
+            return null;
+        });
+    }
+
+    public void alsoTelegram(java.util.function.BiConsumer<Long, String> send) {
+        this.telegram = send;
+    }
+
+    public void upcoming(java.util.function.Function<Long, List<String>> f) {
+        this.upcoming = f;
     }
 
     /** Starts the minute-by-minute reminder check. */
@@ -163,11 +186,11 @@ public class PushService {
                 ps.setLong(1, userId);
                 try (ResultSet rs = ps.executeQuery()) {
                     if (!rs.next()) {
-                        return new Prefs(true, "21:00", true, "fri", true, true, "00:00", "08:00");
+                        return new Prefs(true, "21:00", true, "fri", true, true, "23:00", "08:00", true, true);
                     }
                     return new Prefs(rs.getInt("daily") == 1, rs.getString("time"), rs.getInt("weekly") == 1,
                             rs.getString("weekly_day"), rs.getInt("budget") == 1, rs.getInt("goals") == 1,
-                            rs.getString("quiet_from"), rs.getString("quiet_to"));
+                            rs.getString("quiet_from"), rs.getString("quiet_to"), rs.getInt("gameya") == 1, rs.getInt("debt") == 1);
                 }
             }
         });
@@ -184,11 +207,12 @@ public class PushService {
         }
         db.inTransaction(c -> {
             try (PreparedStatement ps = c.prepareStatement("""
-                    INSERT INTO reminder_prefs (user_id, daily, time, weekly, weekly_day, budget, goals, quiet_from, quiet_to)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    INSERT INTO reminder_prefs (user_id, daily, time, weekly, weekly_day, budget, goals, quiet_from, quiet_to, gameya, debt)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     ON CONFLICT(user_id) DO UPDATE SET daily = excluded.daily, time = excluded.time,
                       weekly = excluded.weekly, weekly_day = excluded.weekly_day, budget = excluded.budget,
-                      goals = excluded.goals, quiet_from = excluded.quiet_from, quiet_to = excluded.quiet_to""")) {
+                      goals = excluded.goals, quiet_from = excluded.quiet_from, quiet_to = excluded.quiet_to,
+                      gameya = excluded.gameya, debt = excluded.debt""")) {
                 ps.setLong(1, userId);
                 ps.setInt(2, p.daily() ? 1 : 0);
                 ps.setString(3, p.time());
@@ -198,6 +222,8 @@ public class PushService {
                 ps.setInt(7, p.goals() ? 1 : 0);
                 ps.setString(8, p.quietFrom());
                 ps.setString(9, p.quietTo());
+                ps.setInt(10, p.gameya() ? 1 : 0);
+                ps.setInt(11, p.debt() ? 1 : 0);
                 ps.executeUpdate();
             }
             return null;
@@ -211,6 +237,9 @@ public class PushService {
     public void onNotification(long userId, String kind, String title, String message) {
         worker.schedule(() -> {
             try {
+                if ("REMIND".equals(kind)) {
+                    return; // reminders are delivered by remind(), with their own on/off switch
+                }
                 Prefs p = prefs(userId);
                 boolean security = SECURITY.contains(kind);
                 if (!security && quiet(p, BankClock.now().toLocalTime())) {
@@ -221,6 +250,39 @@ public class PushService {
                 }
                 String url = security ? "/notifications" : "COACH".equals(kind) ? "/" : "/notifications";
                 sendToUser(userId, title, message, url, kind.toLowerCase(Locale.ROOT));
+            } catch (RuntimeException e) {
+                System.err.println("[push] " + e.getMessage());
+            }
+        }, 1, TimeUnit.SECONDS);
+    }
+
+    /** Sends one push in the background (used for the simulated SMS, e.g. a transfer code). */
+    public void sendSoon(long userId, String title, String body, String url, String tag) {
+        worker.schedule(() -> {
+            try {
+                sendToUser(userId, title, body, url, tag);
+            } catch (RuntimeException e) {
+                System.err.println("[push] " + e.getMessage());
+            }
+        }, 1, TimeUnit.SECONDS);
+    }
+
+    /** A reminder on a topic (gameya, debt, budget): to the phone and Telegram, if that topic is on and it isn't quiet time. */
+    public void remind(long userId, String topic, String title, String message) {
+        worker.schedule(() -> {
+            try {
+                Prefs p = prefs(userId);
+                boolean on = switch (topic) {
+                    case "gameya" -> p.gameya();
+                    case "debt" -> p.debt();
+                    case "budget" -> p.budget();
+                    default -> true;
+                };
+                if (!on || quiet(p, BankClock.now().toLocalTime())) {
+                    return;
+                }
+                sendToUser(userId, title, message, "gameya".equals(topic) || "debt".equals(topic) ? "/life" : "/", topic);
+                telegram.accept(userId, "🔔 " + title + "\n" + message);
             } catch (RuntimeException e) {
                 System.err.println("[push] " + e.getMessage());
             }
@@ -300,6 +362,11 @@ public class PushService {
         }
     }
 
+    /** Runs the reminder check as if it were {@code now} (Cairo time); used by local automation. */
+    public void runAt(java.time.LocalDateTime now) {
+        tick(now.atZone(BankClock.ZONE));
+    }
+
     /** Package-visible for tests: runs the reminder check as if it were {@code now}. */
     void tick(ZonedDateTime now) {
         String hhmm = String.format("%02d:%02d", now.getHour(), now.getMinute());
@@ -309,9 +376,11 @@ public class PushService {
         List<long[]> due = new ArrayList<>(); // userId, 1 = daily, 2 = weekly
         db.read(c -> {
             try (PreparedStatement ps = c.prepareStatement("""
-                    SELECT r.user_id, r.daily, r.weekly, r.weekly_day, r.last_daily, r.last_weekly
-                    FROM reminder_prefs r WHERE r.time = ?
-                      AND EXISTS (SELECT 1 FROM push_subscriptions p WHERE p.user_id = r.user_id)""")) {
+                    SELECT u.id, COALESCE(r.daily, 1), COALESCE(r.weekly, 1), COALESCE(r.weekly_day, 'fri'), r.last_daily, r.last_weekly
+                    FROM users u LEFT JOIN reminder_prefs r ON r.user_id = u.id
+                    WHERE u.role = 'CUSTOMER' AND COALESCE(r.time, '21:00') = ?
+                      AND (EXISTS (SELECT 1 FROM push_subscriptions p WHERE p.user_id = u.id)
+                        OR EXISTS (SELECT 1 FROM telegram_links t WHERE t.user_id = u.id))""")) {
                 ps.setString(1, hhmm);
                 try (ResultSet rs = ps.executeQuery()) {
                     while (rs.next()) {
@@ -355,6 +424,7 @@ public class PushService {
             case FIRM -> "سجّل مصاريف النهارده. فاضل " + CoachMessages.egp(o.left()) + " والشهر لسه مخلصش.";
         };
         sendToUser(userId, "قرشك", body, "/?add=1", "daily");
+        telegram.accept(userId, "📝 " + body);
     }
 
     private void weeklySummary(long userId, ZonedDateTime now, Prefs p) {
@@ -379,10 +449,21 @@ public class PushService {
             body += " الحاجات اللي مش أساسية تستنى.";
         }
         sendToUser(userId, "ملخص الأسبوع", body, "/expenses?tab=insights", "weekly");
+        List<String> due = upcoming.apply(userId);
+        StringBuilder tg = new StringBuilder("📊 ملخص الأسبوع\n").append(body);
+        if (!due.isEmpty()) {
+            tg.append("\n\nالأسبوع الجاي عليك:");
+            due.forEach(d -> tg.append("\n• ").append(d));
+        }
+        telegram.accept(userId, tg.toString());
     }
 
     private void mark(long userId, String column, String date) {
         db.inTransaction(c -> {
+            try (PreparedStatement ins = c.prepareStatement("INSERT OR IGNORE INTO reminder_prefs (user_id, quiet_from) VALUES (?, '23:00')")) {
+                ins.setLong(1, userId);
+                ins.executeUpdate();
+            }
             try (PreparedStatement ps = c.prepareStatement(
                     "UPDATE reminder_prefs SET " + column + " = ? WHERE user_id = ?")) { // column is a constant above
                 ps.setString(1, date);

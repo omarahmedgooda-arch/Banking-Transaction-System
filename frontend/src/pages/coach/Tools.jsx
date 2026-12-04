@@ -5,7 +5,8 @@ import { get, post, put } from '../../api';
 import { money, monthKey, useQuickAdd } from '../../coach';
 import { TopBar } from '../../components/ui';
 import { useToast } from '../../components/Toast';
-import { usePrefs } from '../../prefs';
+import { useL, usePrefs } from '../../prefs';
+import RaiseBudget from '../../components/RaiseBudget';
 
 const clean = (v) => { const s = v.replace(/,/g, ''); return s === '' || /^\d{0,9}(\.\d{0,2})?$/.test(s) ? s : null; };
 
@@ -17,9 +18,14 @@ export function Budget() {
   const [value, setValue] = useState('');
   const [suggest, setSuggest] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [hasBudget, setHasBudget] = useState(false);
+  const [raise, setRaise] = useState(false);
+  const [raises, setRaises] = useState([]);
+  const L = useL();
 
   useEffect(() => {
-    get('/api/coach/overview').then((o) => Number(o.budget) > 0 && setValue(String(Number(o.budget)))).catch(() => {});
+    get('/api/coach/overview').then((o) => { if (Number(o.budget) > 0) { setValue(String(Number(o.budget))); setHasBudget(true); } }).catch(() => {});
+    get('/api/coach/budget/raises').then(setRaises).catch(() => {});
     get('/api/coach/insights').then((i) => {
       const prev = Number(i.previousMonthSpent || 0);
       if (prev > 0) setSuggest(Math.ceil((prev * 1.05) / 500) * 500);
@@ -53,8 +59,21 @@ export function Budget() {
           </button>
         )}
         <p className="hint">الميزانية بتتنقل للشهور الجاية لوحدها لحد ما تغيّرها.</p>
-        <button type="button" className="btn primary block" disabled={busy || !(Number(value) > 0)} onClick={save}>{t('save')}</button>
+        <button type="button" className="btn primary block" disabled={busy || !(Number(value) > 0)} onClick={save} data-testid="budget-save">{L('Save budget', 'احفظ الميزانية')}</button>
       </div>
+      {hasBudget && (
+        <section className="card stack" data-testid="budget-raises">
+          <div className="between">
+            <h2 style={{ margin: 0 }}>{L('Ran short?', 'الميزانية قرّبت تخلص؟')}</h2>
+            <button type="button" className="btn sm primary" onClick={() => setRaise(true)} data-testid="raise-budget-open">{L('Raise it', 'زوّدها')}</button>
+          </div>
+          <p className="small muted">{L('Take from a goal, your savings account, or add money from elsewhere.', 'خد من تحويشة هدف، أو من حساب التوفير، أو زوّد من مصدر تاني.')}</p>
+          {raises.map((r, i) => (
+            <div key={i} className="between small"><span>{r.source === 'GOAL' ? L('Goal', 'هدف') : r.source === 'SAVINGS' ? L('Savings', 'توفير') : L('Other', 'تاني')} · {r.label}</span><span className="num">+{money(r.amount)}</span></div>
+          ))}
+        </section>
+      )}
+      {raise && <RaiseBudget onClose={() => setRaise(false)} onDone={(r) => { setRaise(false); setValue(String(Number(r.budget))); setRaises(r.topups); changed(); }} />}
     </main>
   );
 }
@@ -63,6 +82,7 @@ const NISAB_GRAMS = 85;
 
 export function Zakat() {
   const { t } = usePrefs();
+  const L = useL();
   const toast = useToast();
   const { changed } = useQuickAdd();
   const [f, setF] = useState({ savings: '', cash: '', gold: '', goldPrice: '', other: '', debts: '' });
@@ -90,8 +110,8 @@ export function Zakat() {
   };
 
   const fields = [
-    ['savings', 'المدخرات (حساب التوفير)'], ['cash', 'كاش في البيت'], ['other', 'فلوس تانية (شهادات بدون فوايد، فلوس لك عند حد)'],
-    ['gold', 'دهب (بالجرام، عيار 24 أو حوّله)'], ['goldPrice', 'سعر جرام الدهب النهارده'], ['debts', 'ديون عليك مستحقة (بتتخصم)'],
+    ['savings', L('Savings (savings account)', 'المدخرات (حساب التوفير)')], ['cash', L('Cash at home', 'كاش في البيت')], ['other', L('Other money (interest-free certificates, money people owe you)', 'فلوس تانية (شهادات بدون فوايد، فلوس لك عند حد)')],
+    ['gold', L('Gold (grams, 24k or converted)', 'دهب (بالجرام، عيار 24 أو حوّله)')], ['goldPrice', L('Price of 1 g of gold today', 'سعر جرام الدهب النهارده')], ['debts', L('Debts you owe now (subtracted)', 'ديون عليك مستحقة (بتتخصم)')],
   ];
 
   return (
@@ -104,23 +124,23 @@ export function Zakat() {
             <input id={`z-${k}`} className="input num" inputMode="decimal" placeholder="0" value={f[k]} onChange={set(k)} style={{ textAlign: 'start' }} />
           </div>
         ))}
-        <p className="hint">سعر الدهب بتكتبه إنت من مصدر موثوق، علشان مفيش مصدر مجاني ثابت.</p>
+        <p className="hint">{L('Type the gold price from a source you trust; there is no fixed free source.', 'سعر الدهب بتكتبه إنت من مصدر موثوق، علشان مفيش مصدر مجاني ثابت.')}</p>
       </div>
       <section className={`card stack ${due ? 'navy' : ''}`}>
-        <div className="between small"><span className={due ? 'muted' : 'muted'}>النصاب (85 جرام دهب)</span><span className="num">{price ? money(nisab) : '—'}</span></div>
-        <div className="between small"><span className="muted">صافي اللي عندك</span><span className="num">{money(wealth)}</span></div>
+        <div className="between small"><span className="muted">{L('Nisab (85 g of gold)', 'النصاب (85 جرام دهب)')}</span><span className="num">{price ? money(nisab) : '—'}</span></div>
+        <div className="between small"><span className="muted">{L('Your net wealth', 'صافي اللي عندك')}</span><span className="num">{money(wealth)}</span></div>
         <hr className="divider" style={{ opacity: 0.3 }} />
-        {!price && <p className="small">اكتب سعر جرام الدهب علشان نحسب النصاب.</p>}
-        {price > 0 && !due && <p className="small">فلوسك أقل من النصاب، فمفيش عليك زكاة مال دلوقتي.</p>}
+        {!price && <p className="small">{L('Enter the gold price to work out the nisab.', 'اكتب سعر جرام الدهب علشان نحسب النصاب.')}</p>}
+        {price > 0 && !due && <p className="small">{L('Below the nisab: no zakat on money for now.', 'فلوسك أقل من النصاب، فمفيش عليك زكاة مال دلوقتي.')}</p>}
         {due && (
           <>
-            <p className="small muted">زكاتك (2.5%)</p>
+            <p className="small muted">{L('Your zakat (2.5%)', 'زكاتك (2.5%)')}</p>
             <p className="big-amount num">{money(zakat)} <span className="small muted">{t('egp')}</span></p>
-            <button type="button" className="btn copper" onClick={addAsExpense}><HandCoins size={18} />سجّلها كمصروف صدقة وزكاة</button>
+            <button type="button" className="btn copper" onClick={addAsExpense}><HandCoins size={18} />{L('Log it as a charity expense', 'سجّلها كمصروف صدقة وزكاة')}</button>
           </>
         )}
       </section>
-      <p className="tiny muted">الحاسبة دي تقريبية وبتفترض إن الفلوس عدّى عليها سنة هجرية. للتأكيد ارجع لأهل العلم.</p>
+      <p className="tiny muted">{L('An estimate that assumes the money has been held for a lunar year. Ask a scholar to be sure.', 'الحاسبة دي تقريبية وبتفترض إن الفلوس عدّى عليها سنة هجرية. للتأكيد ارجع لأهل العلم.')}</p>
     </main>
   );
 }

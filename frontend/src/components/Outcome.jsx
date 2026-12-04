@@ -39,7 +39,8 @@ export function Done({ tx, title }) {
         <div className="between small"><span className="muted">{L('Reference', 'الرقم المرجعي')}</span><span className="num">{tx.reference}</span></div>
         <div className="between small" style={{ marginTop: 10 }}><span className="muted">{L('Time', 'الوقت')}</span><span>{time(tx.completedAt || tx.createdAt)}</span></div>
       </div>
-      <Link className="btn primary block" to="/accounts">{L('Back to accounts', 'رجوع لحساباتي')}</Link>
+      <Link className="btn primary block" to={`/tx/${tx.id}/receipt`} data-testid="receipt-btn">{L('View receipt', 'الإيصال')}</Link>
+      <Link className="btn block" to="/accounts">{L('Back to accounts', 'رجوع لحساباتي')}</Link>
     </div>
   );
 }
@@ -89,8 +90,9 @@ export function Reasons({ reasons, score }) {
 /** Six-box code entry, with the simulated SMS that delivered the code. */
 export function OtpPanel({ tx, reasons, score, onFinish }) {
   const L = useL();
+  const [mailOn, setMailOn] = useState(false);
+  useEffect(() => { get('/api/config').then((c) => setMailOn(!!c.mail)).catch(() => {}); }, []);
   const [digits, setDigits] = useState(['', '', '', '', '', '']);
-  const [sms, setSms] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [left, setLeft] = useState(() => Math.max(0, 120 - Math.floor((Date.now() - tx.createdAt) / 1000)));
@@ -98,12 +100,9 @@ export function OtpPanel({ tx, reasons, score, onFinish }) {
   const toast = useToast();
 
   useEffect(() => {
-    const t = setTimeout(() => get('/api/sms').then((m) => { setSms(m[0] || null); if (m[0]) play('otp'); }).catch(() => {}), 700);
+    play('otp');
     const timer = setInterval(() => setLeft((s) => Math.max(0, s - 1)), 1000);
-    return () => {
-      clearTimeout(t);
-      clearInterval(timer);
-    };
+    return () => clearInterval(timer);
   }, []);
 
   const setDigit = (i, v) => {
@@ -156,18 +155,16 @@ export function OtpPanel({ tx, reasons, score, onFinish }) {
         </div>
         <h1>{L("Confirm it's you", 'أكّد إنه إنت')}</h1>
         <Proverb lg>الحرص واجب</Proverb>
-        <p className="small muted">{L(`We sent a 6-digit code to your phone to confirm ${egp(tx.amount)}.`, `بعتنالك كود 6 أرقام على موبايلك علشان تأكد ${egp(tx.amount)}.`)}</p>
+        <p className="small muted">{L(`We sent a 6-digit code outside this screen — to your phone as a notification and SMS${mailOn ? ', and to your e-mail' : ''} — to confirm ${egp(tx.amount)}.`,
+          `بعتنالك كود 6 أرقام بره الشاشة دي: إشعار ورسالة على موبايلك${mailOn ? ' وإيميلك' : ''}، علشان تأكد ${egp(tx.amount)}.`)}</p>
       </div>
 
-      {sms && (
-        <div className="sms" aria-label="Simulated SMS">
-          <img className="app-icon" src="/ershak-coin2.png" alt="" />
-          <div className="stack" style={{ gap: 2 }}>
-            <div className="between"><span className="tiny" style={{ fontWeight: 600 }}>ERSHAK · SMS</span><span className="tiny muted">{L('now', 'دلوقتي')}</span></div>
-            <p className="small">{sms.message}</p>
-          </div>
-        </div>
-      )}
+      <div className="alert small" style={{ background: 'var(--card)' }}>
+        <Icon name="shield" size={16} color="var(--copper)" style={{ marginTop: 2 }} />
+        <p className="small">{L('We never show the code on the same screen as the transfer, so someone using your app can\'t confirm it alone. In this demo the SMS arrives in ',
+          'عمرنا ما بنعرض الكود في نفس شاشة التحويل، علشان لو حد فاتح تطبيقك مايقدرش يأكد لوحده. في النسخة التجريبية الرسالة بتوصل في ')}
+          <Link to="/messages" target="_blank" rel="noreferrer" style={{ fontWeight: 600 }}>{L('Phone messages', 'رسايل الموبايل')}</Link>.</p>
+      </div>
 
       <div className="stack">
         <label className="label" htmlFor="otp-0">{L('Verification code', 'كود التأكيد')}</label>
@@ -194,29 +191,12 @@ export function OtpPanel({ tx, reasons, score, onFinish }) {
 }
 
 /** "Sedo w estareya7": the transfer is paused until an officer reviews it. */
-export function Held({ tx, reasons, score, onFinish }) {
+export function Held({ tx, reasons, score }) {
   const L = useL();
-  const navigate = useNavigate();
-  const toast = useToast();
-  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     play('alert');
   }, []);
-
-  const notMe = async () => {
-    setBusy(true);
-    try {
-      const t = await post(`/api/transactions/${tx.id}/cancel`, { freezeAccount: true });
-      toast(L('Cancelled. We froze the account to keep it safe.', 'اتلغى. وجمّدنا الحساب علشان أمانك.'), 'bad');
-      onFinish?.(t);
-      navigate('/accounts');
-    } catch (err) {
-      toast(err.message, 'bad');
-    } finally {
-      setBusy(false);
-    }
-  };
 
   return (
     <div className="stack-lg">
@@ -233,10 +213,12 @@ export function Held({ tx, reasons, score, onFinish }) {
         <div className="between small"><span className="muted">{L('Reference', 'الرقم المرجعي')}</span><span className="num">{tx.reference}</span></div>
       </div>
       <Reasons reasons={reasons} score={score} />
-      <div className="stack">
-        <button type="button" className="btn primary block" onClick={() => { toast(L('Okay. An officer will review it shortly.', 'تمام. موظف هيراجعه قريب.')); navigate('/accounts'); }}>{L('It was me', 'أيوه أنا')}</button>
-        <button type="button" className="btn danger block" disabled={busy} onClick={notMe}>{L('Not me — cancel and lock my account', 'مش أنا، الغي واقفل حسابي')}</button>
+      <div className="alert small" style={{ background: 'var(--card)' }}>
+        <Icon name="bell" size={16} color="var(--copper)" style={{ marginTop: 2 }} />
+        <p className="small">{L('We sent you a notification to ask if this was really you. Answer it from Notifications on your phone — not from this screen.',
+          'بعتنالك إشعار نسألك فيه لو ده فعلًا إنت. جاوب عليه من الإشعارات على موبايلك، مش من الشاشة دي.')}</p>
       </div>
+      <Link className="btn primary block" to="/accounts">{L('Back to accounts', 'رجوع لحساباتي')}</Link>
     </div>
   );
 }

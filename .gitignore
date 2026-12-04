@@ -20,3 +20,5 @@ Thumbs.db
 frontend/dist-mobile/
 
 automation/target/
+automation/reports/
+ershak-test.db*

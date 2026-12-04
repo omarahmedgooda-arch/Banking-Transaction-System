@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { BarChart3, Bell, BellRing, ChevronLeft, ChevronRight, Download, KeyRound, Languages, LogOut, Moon, PiggyBank, Receipt, Share, Target, UserRound, Wallet } from 'lucide-react';
+import { BarChart3, Bell, BellRing, ChevronLeft, ChevronRight, Download, KeyRound, Languages, LogOut, Moon, PiggyBank, Receipt, Send, Share, Target, UserRound, Wallet } from 'lucide-react';
 import { canPromptInstall, enablePush, isIos, isStandalone, onInstallChange, permission, promptInstall, pushSupported, savePushPrefs, sendTestPush } from '../../push';
 import { useToast } from '../../components/Toast';
 import { enableLocalReminders, isNative, localRemindersGranted, scheduleLocalReminders, testLocalReminder } from '../../native';
@@ -146,6 +146,8 @@ export default function Settings() {
         </Toggle>
         <Toggle label={t('budgetAlerts')} on={r.budget} set={(v) => setR({ budget: v })} />
         <Toggle label={t('goalNudges')} on={r.goals} set={(v) => setR({ goals: v })} />
+        <Toggle label={ar ? 'أقساط الجمعية' : "Gam'eya instalments"} on={r.gameya !== false} set={(v) => setR({ gameya: v })} />
+        <Toggle label={ar ? 'مواعيد الديون' : 'Debt due dates'} on={r.debt !== false} set={(v) => setR({ debt: v })} />
         <div className="tx" style={{ cursor: 'default' }}>
           <span className="tx-main small" style={{ fontWeight: 600 }}>{t('quietHours')}</span>
           <span className="tiny muted">{t('from')}</span>
@@ -153,6 +155,10 @@ export default function Settings() {
           <span className="tiny muted">{t('to')}</span>
           <input type="time" className="input" style={{ width: 116, height: 40, paddingInline: 8 }} value={r.quietTo} onChange={(e) => setR({ quietTo: e.target.value })} aria-label="quiet to" />
         </div>
+        <Link to="/security" className="tx" data-testid="reminders-telegram">
+          <span className="tx-icon"><Send size={19} color="var(--copper)" /></span>
+          <span className="tx-main small">{ar ? 'التذكيرات دي توصلك كمان على تليجرام لو ربطته من صفحة الأمان.' : 'These reminders reach Telegram too once you link it on the Security page.'}</span>
+        </Link>
       </section>
 
       <section className="card list">

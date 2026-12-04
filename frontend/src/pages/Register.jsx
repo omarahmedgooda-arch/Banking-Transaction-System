@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { post } from '../api';
+import { post , get } from '../api';
 import { useAuth } from '../auth';
 import Icon from '../components/Icon';
+import SecondStep from '../components/SecondStep';
 import { Proverb } from '../components/ui';
 import { useL } from '../prefs';
 
@@ -16,6 +17,10 @@ const rules = [
 export default function Register() {
   const L = useL();
   const { login } = useAuth();
+  const [step, setStep] = useState(null);
+  const [siteKey, setSiteKey] = useState('');
+  const [captcha, setCaptcha] = useState('');
+  const [hp, setHp] = useState('');
   const navigate = useNavigate();
   const [form, setForm] = useState({ fullName: '', email: '', phone: '', username: '', password: '' });
   const [errors, setErrors] = useState({});
@@ -40,8 +45,11 @@ export default function Register() {
     setBusy(true);
     setServerError('');
     try {
-      await post('/api/auth/register', { ...form, phone: form.phone.replace(/\s/g, '') });
-      await login(form.username, form.password);
+      if (siteKey && !captcha) { setServerError(L("Please confirm you're not a robot.", 'أكّد إنك مش روبوت الأول.')); return; }
+      const res = await post('/api/auth/register', { ...form, phone: form.phone.replace(/\s/g, ''), website: hp, captcha });
+      if (res.step) { setStep(res.step); return; }
+      const u = await login(form.username, form.password);
+      if (u?.step) { setStep(u.step); return; }
       navigate('/profile?open=1');
     } catch (err) {
       setServerError(err.message);
@@ -58,6 +66,22 @@ export default function Register() {
     </div>
   );
 
+  // Cloudflare Turnstile ("are you a person?") when the server has keys.
+  useEffect(() => { get('/api/config').then((c) => setSiteKey(c.captchaSiteKey || '')).catch(() => {}); }, []);
+  useEffect(() => {
+    if (!siteKey) return;
+    window.onTurnstile = (t) => setCaptcha(t);
+    if (!document.getElementById('cf-turnstile')) {
+      const sc = document.createElement('script');
+      sc.id = 'cf-turnstile'; sc.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js'; sc.async = true;
+      document.head.appendChild(sc);
+    }
+  }, [siteKey]);
+
+  if (step) {
+    return <div className="auth"><SecondStep step={step} onDone={() => navigate('/profile?open=1')} /></div>;
+  }
+
   return (
     <div className="auth">
       <div className="topbar">
@@ -73,7 +97,7 @@ export default function Register() {
         {field('fullName', L('Full name', 'الاسم بالكامل'), { autoComplete: 'name', placeholder: 'Omar Ahmed' })}
         {field('email', L('Email', 'الإيميل'), { type: 'email', autoComplete: 'email', placeholder: 'name@example.com' })}
         {field('phone', L('Mobile number', 'رقم الموبايل'), { inputMode: 'tel', autoComplete: 'tel', placeholder: '01012345678' })}
-        {field('username', L('Username', 'اسم المستخدم'), { autoCapitalize: 'none', autoComplete: 'username', placeholder: 'omar.ahmed' })}
+        {field('username', L('Username', 'اسم المستخدم'), { autoCapitalize: 'none', autoComplete: 'username', placeholder: 'your.name' })}
         <div className="field">
           <label htmlFor="password">{L('Password', 'الباسورد')}</label>
           <input id="password" type="password" className={`input${errors.password ? ' invalid' : ''}`}
@@ -87,6 +111,9 @@ export default function Register() {
           </div>
           {errors.password && <p className="error-text">{errors.password}</p>}
         </div>
+        <input type="text" name="website" tabIndex={-1} autoComplete="off" value={hp} onChange={(e) => setHp(e.target.value)}
+          aria-hidden="true" style={{ position: 'absolute', left: '-9999px', width: 1, height: 1, opacity: 0 }} />
+        {siteKey && <div className="cf-turnstile" data-sitekey={siteKey} data-callback="onTurnstile" style={{ alignSelf: 'center' }} />}
         <button className="btn primary block" disabled={busy}>{busy ? L('Creating…', 'بنعمل الحساب…') : L('Create account', 'اعمل الحساب')}</button>
       </form>
     </div>

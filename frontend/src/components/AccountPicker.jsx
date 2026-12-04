@@ -1,5 +1,6 @@
 import { amount, typeLabel } from '../format';
 import { useL } from '../prefs';
+import { Hidden } from './Balance';
 
 /** Radio-style cards to choose one of the customer's accounts. */
 export default function AccountPicker({ accounts, value, onChange, label, showAvailable = true }) {
@@ -24,7 +25,7 @@ export default function AccountPicker({ accounts, value, onChange, label, showAv
               </div>
               {showAvailable && (
                 <div style={{ textAlign: 'end' }}>
-                  <p className="num" style={{ fontWeight: 600 }}>{amount(a.availableBalance)}</p>
+                  <p className="num" style={{ fontWeight: 600 }}><Hidden value={a.availableBalance} format={amount} /></p>
                   <p className="tiny muted">{L('available', 'متاح')}</p>
                 </div>
               )}

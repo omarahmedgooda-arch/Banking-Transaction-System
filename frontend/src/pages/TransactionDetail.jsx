@@ -1,4 +1,4 @@
-import { useParams } from 'react-router-dom';
+import { useParams , Link } from 'react-router-dom';
 import { get } from '../api';
 import { Held, OtpPanel, Reasons } from '../components/Outcome';
 import { ErrorCard, Skeleton, StatusBadge, TopBar, typeName, useLoader } from '../components/ui';
@@ -53,6 +53,9 @@ export default function TransactionDetail() {
             <Row k={L('Date', 'التاريخ')} v={dateTime(tx.createdAt)} />
             <Row k={L('Reference', 'الرقم المرجعي')} v={tx.reference} />
           </div>
+          {tx.status === 'COMPLETED' && (
+            <Link to={`/tx/${tx.id}/receipt`} className="btn primary block" data-testid="receipt-btn">{L('View receipt', 'الإيصال')}</Link>
+          )}
           {data.risk && data.risk.reasons.length > 0 && <Reasons reasons={data.risk.reasons} score={data.risk.score} />}
           {data.risk && data.risk.reasons.length === 0 && out && (
             <p className="tiny muted" style={{ textAlign: 'center' }}>{L('Fraud Guard checked this transfer: low risk.', 'Fraud Guard راجع التحويل ده: الخطر قليل.')}</p>

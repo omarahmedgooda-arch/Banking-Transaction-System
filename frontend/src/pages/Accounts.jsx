@@ -4,6 +4,7 @@ import Icon from '../components/Icon';
 import { Empty, ErrorCard, Proverb, Skeleton, TopBar, TxRow, useLoader } from '../components/ui';
 import { useL, usePrefs } from '../prefs';
 import { amount, typeLabel } from '../format';
+import { EyeToggle, Hidden } from '../components/Balance';
 
 export default function Accounts() {
   const { t } = usePrefs();
@@ -39,7 +40,8 @@ export default function Accounts() {
                 <p className="tiny muted">{L('Available balance', 'الرصيد المتاح')}</p>
                 <p className="row" style={{ alignItems: 'baseline', gap: 8, direction: 'ltr', justifyContent: 'flex-end' }}>
                   <span className="muted" style={{ fontWeight: 500 }}>EGP</span>
-                  <span className="amount">{amount(a.availableBalance)}</span>
+                  <Hidden className="amount" value={a.availableBalance} format={amount} />
+                  <EyeToggle size={16} className="icon-btn sm" />
                 </p>
                 {Number(a.holdAmount) > 0 && <p className="tiny warn">{L(`EGP ${amount(a.holdAmount)} held for review`, `${amount(a.holdAmount)} جنيه محجوزين للمراجعة`)}</p>}
                 {a.type === 'CURRENT' && Number(a.balance) < 0 && <p className="tiny warn">{L(`Using overdraft: EGP ${amount(-a.balance)}`, `سحب على المكشوف: ${amount(-a.balance)} جنيه`)}</p>}
@@ -56,8 +58,8 @@ export default function Accounts() {
 
       <div className="grid-4">
         <button type="button" className="action primary" onClick={() => navigate('/transfer')}><Icon name="transfer" size={22} />{L('Transfer', 'تحويل')}</button>
-        <button type="button" className="action" onClick={() => navigate('/move/deposit')}><Icon name="plus" size={22} />{L('Deposit', 'إيداع')}</button>
-        <button type="button" className="action" onClick={() => navigate('/move/withdraw')}><Icon name="cash" size={22} />{L('Withdraw', 'سحب')}</button>
+        <button type="button" className="action" onClick={() => navigate('/move/deposit')}><Icon name="plus" size={22} />{L('Add money', 'إيداع')}</button>
+        <button type="button" className="action" onClick={() => navigate('/move/withdraw')}><Icon name="cash" size={22} />{L('ATM code', 'سحب ATM')}</button>
         <button type="button" className="action" onClick={() => navigate('/activity')}><Icon name="list" size={22} />{L('Statement', 'كشف حساب')}</button>
       </div>
 

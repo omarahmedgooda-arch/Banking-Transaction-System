@@ -3,11 +3,13 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { get, post } from '../api';
 import { useAuth } from '../auth';
 import Icon from '../components/Icon';
+import SetPin from '../components/SetPin';
 import { useToast } from '../components/Toast';
 import { AmountInput, ErrorCard, Proverb, Sheet, Skeleton, useLoader } from '../components/ui';
 import { dateTime, egp, typeLabel } from '../format';
 import { play, setSoundOn, soundOn } from '../sound';
 import { useL } from '../prefs';
+import { Hidden } from '../components/Balance';
 
 export default function Profile() {
   const L = useL();
@@ -15,7 +17,8 @@ export default function Profile() {
   const toast = useToast();
   const [params, setParams] = useSearchParams();
   const accounts = useLoader(() => get('/api/accounts'));
-  const sms = useLoader(() => get('/api/sms'));
+  const pin = useLoader(() => get('/api/me/pin'));
+  const [pinSheet, setPinSheet] = useState(params.get('pin') === '1');
   const [opening, setOpening] = useState(params.get('open') === '1');
   const [sound, setSound] = useState(soundOn());
 
@@ -67,27 +70,21 @@ export default function Profile() {
             <span className="num" style={{ letterSpacing: '0.06em' }}>{a.accountNumber.replace(/(\d{4})(?=\d)/g, '$1 ')}</span>
             <Icon name="copy" size={16} color="var(--muted)" />
           </button>
-          <div className="between small"><span className="muted">{L('Balance', 'الرصيد')}</span><span className="num">{egp(a.balance)}</span></div>
+          <div className="between small"><span className="muted">{L('Balance', 'الرصيد')}</span><Hidden className="num" value={a.balance} format={egp} /></div>
           <p className="tiny muted">
             {a.type === 'SAVINGS' ? L('No interest · 30 withdrawals or transfers a month', 'من غير فوايد · 30 سحب أو تحويل في الشهر') : L(`Overdraft up to ${egp(a.overdraftLimit)} · no monthly limit`, `سحب على المكشوف لحد ${egp(a.overdraftLimit)} · من غير حد شهري`)}
           </p>
         </div>
       ))}
 
-      <h2>{L('Phone inbox', 'رسايل الموبايل')}</h2>
-      <p className="tiny muted" style={{ marginTop: -12 }}>{L('Simulated SMS: where your one-time codes arrive.', 'رسايل تجريبية: هنا بيوصلك كود التأكيد.')}</p>
-      {sms.data?.length === 0 && <p className="small muted">{L('No messages yet.', 'مفيش رسايل لسه.')}</p>}
-      {sms.data?.slice(0, 3).map((m) => (
-        <div key={m.id} className="sms">
-          <img className="app-icon" src="/ershak-coin2.png" alt="" />
-          <div className="stack" style={{ gap: 2 }}>
-            <p className="tiny muted">{dateTime(m.createdAt)}</p>
-            <p className="small">{m.message}</p>
-          </div>
-        </div>
-      ))}
-
       <div className="card list">
+        <button type="button" className="tx" style={{ width: '100%', background: 'none', border: 0, cursor: 'pointer', fontSize: 15, color: 'var(--text)' }} onClick={() => setPinSheet(true)} data-testid="pin-row">
+          <div className="tx-icon"><Icon name="lock" size={18} /></div>
+          <span className="tx-main" style={{ textAlign: 'start' }}>{L('Transfer PIN', 'الرقم السري للتحويل')}</span>
+          <span className={`badge ${pin.data?.set ? 'ok' : 'warn'}`}>{pin.data?.set ? L('Set', 'متعمل') : L('Not set', 'مش متعمل')}</span>
+        </button>
+        <Link to="/security" className="tx"><div className="tx-icon"><Icon name="shield" size={18} /></div><span className="tx-main">{L('Login security (Face ID, fingerprint, devices)', 'أمان الدخول (البصمة، الوش، الأجهزة)')}</span><Icon name="chevron" size={18} color="var(--muted)" style={{ transform: L('none', 'scaleX(-1)') }} /></Link>
+        <Link to="/messages" className="tx"><div className="tx-icon"><Icon name="key" size={18} /></div><span className="tx-main">{L('Phone messages (codes)', 'رسايل الموبايل (الأكواد)')}</span><Icon name="chevron" size={18} color="var(--muted)" style={{ transform: L('none', 'scaleX(-1)') }} /></Link>
         <Link to="/change-password" className="tx"><div className="tx-icon"><Icon name="key" size={18} /></div><span className="tx-main">{L('Change password', 'تغيير الباسورد')}</span><Icon name="chevron" size={18} color="var(--muted)" style={{ transform: L('none', 'scaleX(-1)') }} /></Link>
         <button type="button" className="tx" style={{ width: '100%', background: 'none', border: 0, cursor: 'pointer', fontSize: 15, color: 'var(--text)' }} onClick={toggleSound} role="switch" aria-checked={sound}>
           <div className="tx-icon"><Icon name="bell" size={18} /></div>
@@ -101,6 +98,7 @@ export default function Profile() {
       
 
       {opening && <OpenAccount onClose={() => setOpening(false)} onDone={accounts.reload} />}
+      {pinSheet && <SetPin change={pin.data?.set} onClose={() => setPinSheet(false)} onDone={() => { setPinSheet(false); pin.reload(); }} />}
     </main>
   );
 }

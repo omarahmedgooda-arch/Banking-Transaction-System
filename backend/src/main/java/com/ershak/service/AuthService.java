@@ -52,7 +52,7 @@ public class AuthService {
             if (repos.users().existsByUsername(c, cleanUsername)) {
                 throw new ValidationException("USERNAME_TAKEN", "That username is already taken. Try another.");
             }
-            if (repos.users().existsByEmail(c, cleanEmail)) {
+            if (repos.users().existsByEmail(c, cleanEmail) || canonicalTaken(c, cleanEmail)) {
                 throw new ValidationException("EMAIL_TAKEN", "An account with this email already exists.");
             }
             if (repos.users().existsByPhone(c, cleanPhone)) {
@@ -69,7 +69,44 @@ public class AuthService {
         });
     }
 
+    /** Same inbox, different spelling: Gmail ignores dots, and "+anything" is an alias everywhere. */
+    static String canonical(String email) {
+        String[] p = email.toLowerCase().split("@", 2);
+        if (p.length < 2) {
+            return email;
+        }
+        String local = p[0];
+        String domain = p[1].equals("googlemail.com") ? "gmail.com" : p[1];
+        int plus = local.indexOf('+');
+        if (plus >= 0) {
+            local = local.substring(0, plus);
+        }
+        if (domain.equals("gmail.com")) {
+            local = local.replace(".", "");
+        }
+        return local + "@" + domain;
+    }
+
+    private static boolean canonicalTaken(java.sql.Connection c, String email) throws java.sql.SQLException {
+        String want = canonical(email);
+        try (var ps = c.prepareStatement("SELECT email FROM users");
+             var rs = ps.executeQuery()) {
+            while (rs.next()) {
+                if (canonical(rs.getString(1)).equals(want)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     public LoginResult login(String username, String password) {
+        User u = authenticate(username, password);
+        return new LoginResult(sessions.create(u), u);
+    }
+
+    /** Checks the password (with lockout) without starting a session; a second step may follow. */
+    public User authenticate(String username, String password) {
         if (username == null || username.isBlank() || password == null || password.isEmpty()) {
             throw new AuthenticationException("INVALID_CREDENTIALS", "Enter your username and password.");
         }
@@ -113,7 +150,7 @@ public class AuthService {
         });
 
         return switch (attempt.outcome()) {
-            case SUCCESS -> new LoginResult(sessions.create(attempt.user()), attempt.user());
+            case SUCCESS -> attempt.user();
             case ALREADY_LOCKED, JUST_LOCKED -> throw new AccountLockedException(attempt.user().getLockedUntil());
             case WRONG_PASSWORD -> {
                 int left = s.maxFailedLogins() - attempt.user().getFailedAttempts();

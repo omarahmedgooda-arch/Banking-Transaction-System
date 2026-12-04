@@ -216,7 +216,11 @@ function Insights({ month }) {
   const diff = prev ? Math.round(((spent - prev) / prev) * 100) : null;
 
   return (
-    <div className="desk-2">
+    <>
+    <div className="row no-print" style={{ gap: 8 }}>
+      <button type="button" className="btn sm" onClick={() => window.print()} data-testid="insights-pdf">PDF · {t('insights')}</button>
+    </div>
+    <div className="desk-2 printable" data-testid="insights">
       <div className="stack-lg">
         <section className="card stack">
           <div className="between">
@@ -301,5 +305,6 @@ function Insights({ month }) {
         )}
       </div>
     </div>
+    </>
   );
 }

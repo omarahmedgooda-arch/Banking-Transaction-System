@@ -55,14 +55,23 @@ public final class Seeder {
                 return null;
             });
         }
-        boolean hasCustomers = bank.db.read(c -> bank.repos.users().countCustomers(c) > 0);
-        if (demoData && !hasCustomers) {
-            seedDemo(bank);
-        }
         if (demoData) {
-            seedTeam(bank);
-            seedCoach(bank);
+            try {
+                DemoUsers.run(bank);
+            } catch (RuntimeException e) {
+                // Never stop the bank from starting because of demo data.
+                System.err.println("[demo-users] " + e);
+            }
         }
+    }
+
+    static String officerPasswordFor(String username) {
+        return officerPassword();
+    }
+
+    /** Three months of everyday spending and a 9,000 EGP budget for one seeded customer (skipped if a budget exists). */
+    static void giveCoachHistory(Bank bank, long userId) {
+        seedCoach(bank, java.util.Set.of(userId));
     }
 
     /**
@@ -70,7 +79,7 @@ public final class Seeder {
      * so the coach screens (mood, analysis, alerts, goal plan) have something real to show.
      * Skips customers who already have a budget.
      */
-    private static void seedCoach(Bank bank) {
+    private static void seedCoach(Bank bank, java.util.Set<Long> only) {
         com.ershak.coach.CoachDao dao = new com.ershak.coach.CoachDao();
         java.time.YearMonth now = java.time.YearMonth.from(BankClock.now());
         int today = BankClock.now().getDayOfMonth();
@@ -90,14 +99,8 @@ public final class Seeder {
             {24, "gifts", "350", "هدية عيد ميلاد", null}, {25, "outings", "340", "خروجة الويك إند", null},
             {27, "groceries", "450", "طلبات البيت", "CARREFOUR"}, {28, "health", "120", "كشف", null},
         };
-        // Only the seeded demo and team customers: people who register themselves start empty.
-        java.util.Set<String> seeded = new java.util.HashSet<>(java.util.List.of(
-                "omar.ahmed", "sara.mahmoud", "mona.khaled", "youssef.gomaa"));
-        for (Member m : TEAM) {
-            seeded.add(m.username());
-        }
         for (User u : bank.db.read(c -> bank.repos.users().findByRole(c, Role.CUSTOMER))) {
-            if (!seeded.contains(u.getUsername())) {
+            if (!only.contains(u.getId())) {
                 continue;
             }
             boolean has = bank.db.read(c -> dao.latestBudget(c, u.getId(), now.toString()).isPresent());
@@ -126,124 +129,6 @@ public final class Seeder {
                 }
                 return null;
             });
-        }
-    }
-
-    /** One person on the team: a customer login with money, and an officer login for the admin console. */
-    private record Member(String name, String username, String phone, String officerUsername, String officerPhone,
-                          String current, String savings) {
-    }
-
-    static final String NEW_USER = "test.new";
-
-    private static final Member[] TEAM = {
-            new Member("Youel", "youel", "01022222201", "youel.admin", "01000000001", "30000", null),
-            new Member("Mohamed Shaaban", "mohamed.shaaban", "01022222202", "shaaban.admin", "01000000002", "10000", "40000"),
-            new Member("Mohamed Hany", "mohamed.hany", "01022222203", "hany.admin", "01000000003", "35000", null),
-            new Member("Asmaa", "asmaa", "01022222204", "asmaa.admin", "01000000004", "12000", "28000"),
-            new Member("Eng. Ahmed", "eng.ahmed", "01022222205", "ahmed.admin", "01000000005", "50000", "50000"),
-            new Member("Omar Mostafa", "omar.mostafa", "01022222207", "omar.mostafa.admin", "01000000007", "25000", "20000"),
-            new Member("Test User", "test", "01022222206", null, null, "20000", null),
-            // Only for automated tests, so scripts never clash with someone testing by hand.
-            new Member("Automation", "auto.customer", "01022222208", "auto.officer", "01000000008", "40000", "20000"),
-    };
-
-    /**
-     * Adds the project team and the instructor as customers with money (and officers for the console).
-     * Safe to run on an existing database: anyone who already exists is skipped.
-     */
-    private static void seedTeam(Bank bank) {
-        ZonedDateTime base = ZonedDateTime.now(BankClock.ZONE).withHour(12).withMinute(0).withSecond(0).withNano(0);
-        try {
-            String saraNumber = bank.db.read(c -> bank.repos.users().findByUsername(c, "sara.mahmoud"))
-                    .flatMap(u -> bank.accounts.listForUser(u.getId()).stream().findFirst())
-                    .map(Account::getAccountNumber).orElse(null);
-            // A brand-new customer with no accounts and no expenses, for first-run and empty-state tests.
-            if (!bank.db.read(c -> bank.repos.users().existsByUsername(c, NEW_USER))) {
-                bank.auth.register("New Customer", "test_new@example.com", "01022222209", NEW_USER, teamPassword());
-            }
-            for (Member m : TEAM) {
-                boolean exists = bank.db.read(c -> bank.repos.users().existsByUsername(c, m.username()));
-                if (!exists) {
-                    at(base.minusDays(14));
-                    String slug = m.username().replace('.', '_');
-                    User u = bank.auth.register(m.name(), slug + "@example.com", m.phone(), m.username(), teamPassword());
-                    Account current = bank.accounts.open(u.getId(), AccountType.CURRENT, new BigDecimal(m.current()));
-                    if (m.savings() != null) {
-                        bank.accounts.open(u.getId(), AccountType.SAVINGS, new BigDecimal(m.savings()));
-                    }
-                    // Three small transfers, so the Fraud Guard already knows what "usual" looks like.
-                    if (saraNumber != null) {
-                        String[] amounts = {"300", "250", "350"};
-                        int[] daysAgo = {12, 8, 4};
-                        for (int i = 0; i < amounts.length; i++) {
-                            at(base.minusDays(daysAgo[i]));
-                            bank.transactions.transfer(u.getId(), current.getId(), saraNumber,
-                                    new BigDecimal(amounts[i]), "Lunch");
-                        }
-                    }
-                }
-                if (m.officerUsername() != null) {
-                    String officer = m.officerUsername();
-                    boolean has = bank.db.read(c -> bank.repos.users().existsByUsername(c, officer));
-                    if (!has) {
-                        at(base.minusDays(14));
-                        bank.db.inTransaction(c -> {
-                            User o = new User(m.name() + " (Officer)", officer.replace('.', '_') + "@ershak.bank",
-                                    m.officerPhone(), officer, Role.ADMIN);
-                            AuthService.setPassword(o, officerPassword());
-                            o.setMustChangePassword(!officer.startsWith("auto.")); // scripts can't change a password
-                            o.setCreatedAt(BankClock.nowMillis());
-                            bank.repos.users().insert(c, o);
-                            bank.audit.append(c, "system", "OFFICER_CREATED", officer);
-                            return null;
-                        });
-                    }
-                }
-            }
-        } finally {
-            BankClock.reset();
-        }
-    }
-
-    private static void seedDemo(Bank bank) {
-        ZonedDateTime base = ZonedDateTime.now(BankClock.ZONE).withHour(12).withMinute(0).withSecond(0).withNano(0);
-        try {
-            at(base.minusDays(20));
-            User omar = bank.auth.register("Omar Ahmed", "omar@example.com", "01012345678", "omar.ahmed", teamPassword());
-            User sara = bank.auth.register("Sara Mahmoud", "sara@example.com", "01112345678", "sara.mahmoud", teamPassword());
-            User mona = bank.auth.register("Mona Khaled", "mona@example.com", "01212345678", "mona.khaled", teamPassword());
-            User youssef = bank.auth.register("Youssef Gomaa", "youssef@example.com", "01512345678", "youssef.gomaa", teamPassword());
-
-            Account omarSavings = bank.accounts.open(omar.getId(), AccountType.SAVINGS, new BigDecimal("45000"));
-            Account omarCurrent = bank.accounts.open(omar.getId(), AccountType.CURRENT, new BigDecimal("15000"));
-            Account saraCurrent = bank.accounts.open(sara.getId(), AccountType.CURRENT, new BigDecimal("5000"));
-            bank.accounts.open(mona.getId(), AccountType.CURRENT, new BigDecimal("8000"));
-            bank.accounts.open(youssef.getId(), AccountType.SAVINGS, new BigDecimal("6000"));
-
-            // A normal spending pattern, so the Fraud Guard knows what "usual" looks like for Omar.
-            at(base.minusDays(15));
-            bank.transactions.transfer(omar.getId(), omarCurrent.getId(), saraCurrent.getAccountNumber(),
-                    new BigDecimal("500"), "Dinner");
-            at(base.minusDays(10));
-            bank.transactions.transfer(omar.getId(), omarCurrent.getId(), saraCurrent.getAccountNumber(),
-                    new BigDecimal("400"), "Gift");
-            at(base.minusDays(6));
-            bank.transactions.withdraw(omar.getId(), omarCurrent.getId(), new BigDecimal("600"));
-
-            at(base.minusDays(1));
-            bank.transactions.deposit(omar.getId(), omarSavings.getId(), new BigDecimal("25000"), "November salary");
-            bank.transactions.transfer(omar.getId(), omarCurrent.getId(), saraCurrent.getAccountNumber(),
-                    new BigDecimal("750"), "Rent share");
-
-            SavingsGoal laptop = bank.goals.create(omar.getId(), omarSavings.getId(), "New laptop",
-                    new BigDecimal("20000"), null);
-            bank.goals.contribute(omar.getId(), laptop.getId(), new BigDecimal("6000"));
-            SavingsGoal sahel = bank.goals.create(omar.getId(), omarSavings.getId(), "Sahel trip",
-                    new BigDecimal("3000"), null);
-            bank.goals.contribute(omar.getId(), sahel.getId(), new BigDecimal("3000"));
-        } finally {
-            BankClock.reset();
         }
     }
 

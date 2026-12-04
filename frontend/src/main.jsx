@@ -6,6 +6,7 @@ import { AuthProvider } from './auth';
 import { ToastProvider } from './components/Toast';
 import { PrefsProvider } from './prefs';
 import { QuickAddProvider } from './coach';
+import { BalanceProvider } from './components/Balance';
 import './styles.css';
 import { registerServiceWorker } from './push';
 
@@ -17,9 +18,11 @@ ReactDOM.createRoot(document.getElementById('root')).render(
       <PrefsProvider>
         <ToastProvider>
           <AuthProvider>
+            <BalanceProvider>
             <QuickAddProvider>
               <App />
             </QuickAddProvider>
+            </BalanceProvider>
           </AuthProvider>
         </ToastProvider>
       </PrefsProvider>
