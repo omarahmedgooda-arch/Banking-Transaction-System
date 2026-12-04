@@ -7,7 +7,7 @@ import { useToast } from '../components/Toast';
 import { egp } from '../format';
 import { useL } from '../prefs';
 
-const monthName = (ym, ar) => new Date(`${ym}-01`).toLocaleDateString(ar ? 'ar-EG' : 'en-GB', { month: 'long', year: 'numeric' });
+const monthName = (ym, ar) => new Date(`${ym}-01`).toLocaleDateString(ar ? 'ar-EG-u-nu-latn' : 'en-GB', { month: 'long', year: 'numeric' });
 const thisMonth = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }).slice(0, 7);
 
 /** "التزاماتي": gam'eyas, debts between people and bill splits — with reminders, and never any interest. */

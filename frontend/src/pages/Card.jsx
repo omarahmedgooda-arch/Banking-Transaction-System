@@ -71,7 +71,7 @@ export default function Card() {
           <div className={`vcard-wrap${flipped ? ' flipped' : ''}`} data-testid="vcard">
             <div className={`vcard front${frozen ? ' frozen' : ''}`} onClick={() => full && setFlipped(true)}>
               <div className="between">
-                <span className="vcard-brand">قرشك <b>Ershak</b></span>
+                <span className="vcard-brand">قِرشك <b>Ershak</b></span>
                 <Wifi size={22} className="vcard-contactless" />
               </div>
               <span className="vcard-chip" aria-hidden="true" />

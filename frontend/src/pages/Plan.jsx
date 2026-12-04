@@ -52,7 +52,7 @@ export default function Plan() {
     setIncome(v);
   };
 
-  const monthName = plan ? new Date(`${plan.month}-01`).toLocaleDateString(ar ? 'ar-EG' : 'en-GB', { month: 'long', year: 'numeric' }) : '';
+  const monthName = plan ? new Date(`${plan.month}-01`).toLocaleDateString(ar ? 'ar-EG-u-nu-latn' : 'en-GB', { month: 'long', year: 'numeric' }) : '';
 
   return (
     <main className="page narrow">

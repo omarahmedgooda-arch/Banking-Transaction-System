@@ -20,7 +20,7 @@ export default function Atm() {
   };
 
   return (
-    <div className="auth" style={{ background: '#0d1b2a', color: '#e8f0ff', minHeight: '100vh' }} data-testid="atm">
+    <div className="auth" style={{ background: '#0B0E15', color: '#F2EDE7', minHeight: '100vh' }} data-testid="atm">
       <div className="stack" style={{ alignItems: 'center', gap: 4 }}>
         <img src="/ershak-logo2-dark.png" alt="Ershak" style={{ width: 150 }} />
         <p className="small" style={{ opacity: 0.7 }}>ATM · {L('Cardless withdrawal (demo)', 'سحب بدون كارت (تجريبي)')}</p>
