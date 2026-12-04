@@ -229,6 +229,7 @@ public final class WebServer {
         h.set("X-Frame-Options", "DENY");
         h.set("Referrer-Policy", "no-referrer");
         h.set("Content-Security-Policy", "default-src 'self'; img-src 'self' data:; "
+                + "script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; "
                 + "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
                 + "font-src 'self' https://fonts.gstatic.com; connect-src 'self' *; frame-ancestors 'none'");
     }
