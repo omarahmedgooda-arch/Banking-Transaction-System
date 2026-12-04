@@ -72,8 +72,10 @@ public final class DemoUsers {
     static void seed(Bank bank, Map<String, Object> cfg) {
         int i = 0;
         List<Object> everyone = new java.util.ArrayList<>();
+        java.util.Set<Object> teamMembers = new java.util.HashSet<>();
         if (cfg.get("team") instanceof List<?> team) {
             everyone.addAll(team);
+            teamMembers.addAll(team);
         }
         // The examiners: same full data, ready to use (test e-mail so no device code; officer password not forced to change).
         if (cfg.get("examiners") instanceof List<?> ex) {
@@ -87,13 +89,20 @@ public final class DemoUsers {
                 User u = customer(bank, str(p, "name"), username, str(p, "phone"), str(p, "email"));
                 if (u != null) {
                     full(bank, u, new BigDecimal(25000 + i * 2500), new BigDecimal(30000 + i * 1000));
-                    if ("true".equals(str(p, "claim"))) {
-                        // Their own e-mail and phone are typed at first login.
-                        bank.db.inTransaction(c -> {
-                            bank.claims.require(c, u.getId());
-                            return null;
+                }
+                if (teamMembers.contains(o) || "true".equals(str(p, "claim"))) {
+                    // Their own e-mail and phone are typed at first login (also for accounts made before this rule;
+                    // an account that was already completed is left alone).
+                    bank.db.inTransaction(c -> {
+                        bank.repos.users().findByUsername(c, username).ifPresent(x -> {
+                            try {
+                                bank.claims.require(c, x.getId());
+                            } catch (java.sql.SQLException e) {
+                                throw new RuntimeException(e);
+                            }
                         });
-                    }
+                        return null;
+                    });
                 }
                 if (str(p, "officer") != null) {
                     officer(bank, str(p, "name") + " (Officer)", str(p, "officer"), str(p, "officerPhone"),
