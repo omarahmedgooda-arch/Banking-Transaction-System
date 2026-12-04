@@ -1,5 +1,5 @@
 // Ershak service worker: offline app shell and push notifications.
-const CACHE = 'ershak-v1';
+const CACHE = 'ershak-v2';
 const SHELL = ['/', '/manifest.webmanifest', '/icon-192.png', '/ershak-coin2.png', '/ershak-logo2.png', '/ershak-logo2-dark.png'];
 
 self.addEventListener('install', (e) => {

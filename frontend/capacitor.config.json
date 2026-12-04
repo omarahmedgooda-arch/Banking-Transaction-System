@@ -3,12 +3,12 @@
   "appName": "قرشك",
   "webDir": "dist-mobile",
   "android": {
-    "backgroundColor": "#0D1220"
+    "backgroundColor": "#0B0E15"
   },
   "plugins": {
     "LocalNotifications": {
       "smallIcon": "ic_stat_ershak",
-      "iconColor": "#C77D4A"
+      "iconColor": "#E9A877"
     }
   },
   "server": {

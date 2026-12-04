@@ -111,7 +111,7 @@ export function PrefsProvider({ children }) {
     el.lang = prefs.lang;
     el.dir = prefs.lang === 'ar' ? 'rtl' : 'ltr';
     el.dataset.theme = dark ? 'dark' : 'light';
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0D1220' : '#F5F4F0');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0B0E15' : '#F5F1EB');
   }, [prefs.lang, dark]);
 
   const update = useCallback((patch) => setPrefs((p) => ({ ...p, ...(typeof patch === 'function' ? patch(p) : patch) })), []);
