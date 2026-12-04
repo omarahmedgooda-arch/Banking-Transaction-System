@@ -136,6 +136,7 @@ public final class Api {
                     ctx.str("label"), origin(ctx), rpId(ctx));
             ctx.status(201).json(Map.of("message", "Passkey added."));
         });
+        app.post("/api/me/passkeys/confirm-options", ctx -> ctx.json(bank.guard.confirmOptions(session(ctx).userId(), rpId(ctx))));
         app.delete("/api/me/passkeys/{id}", ctx -> {
             bank.guard.removePasskey(session(ctx).userId(), ctx.pathId());
             ctx.status(204);
@@ -216,7 +217,7 @@ public final class Api {
                 to = bank.transactions.findRecipient(userId, username).accountNumber();
             }
             com.ershak.security.ScamShield.check(ctx.str("note"), ctx.bool("scamAck"));
-            bank.pins.check(userId, ctx.str("pin"));
+            confirmIdentity(ctx, userId);
             ctx.json(result(bank.transactions.transfer(userId, ctx.lng("fromAccountId"), to, ctx.decimal("amount"), ctx.str("note"))));
         });
         app.get("/api/transactions/pending", ctx -> ctx.json(
@@ -260,7 +261,7 @@ public final class Api {
             ctx.json(r);
         });
         app.post("/api/cash/atm", ctx -> {
-            bank.pins.check(session(ctx).userId(), ctx.str("pin"));
+            confirmIdentity(ctx, session(ctx).userId());
             ctx.status(201).json(bank.cash.atmCode(session(ctx).userId(), ctx.lng("accountId"), ctx.decimal("amount")));
         });
         app.post("/api/cash/{id}/cancel", ctx -> ctx.json(bank.cash.cancel(session(ctx).userId(), ctx.pathId())));
@@ -475,6 +476,20 @@ public final class Api {
         String br = ua.contains("Edg/") ? "Edge" : ua.contains("Chrome/") ? "Chrome" : ua.contains("Firefox/") ? "Firefox"
                 : ua.contains("Safari/") ? "Safari" : "Browser";
         return br + " · " + os;
+    }
+
+    /** A payment is confirmed with Face ID / fingerprint (a passkey signature) or the 6-digit PIN. */
+    private void confirmIdentity(Ctx ctx, long userId) {
+        if (ctx.json().get("passkey") instanceof Map<?, ?> pk) {
+            bank.guard.confirmWithPasskey(userId, str(pk.get("id")), str(pk.get("clientDataJSON")),
+                    str(pk.get("authenticatorData")), str(pk.get("signature")), origin(ctx), rpId(ctx));
+            return;
+        }
+        bank.pins.check(userId, ctx.str("pin"));
+    }
+
+    private static String str(Object o) {
+        return o == null ? null : o.toString();
     }
 
     /** The site name passkeys are bound to (no port). */

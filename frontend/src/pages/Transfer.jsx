@@ -72,11 +72,12 @@ export default function Transfer() {
   const send = () => { setServerError(''); setPinOpen(true); };
 
   const sendWithPin = async (pin, ack = scamAck) => {
+    const proof = typeof pin === 'string' ? { pin } : pin; // PIN or { passkey }
     setBusy(true);
     try {
       const body = mode === 'username'
-        ? { fromAccountId: form.fromAccountId, toUsername: username, amount: form.amount, note: form.note, pin, scamAck: ack }
-        : { fromAccountId: form.fromAccountId, toAccountNumber: number, amount: form.amount, note: form.note, pin, scamAck: ack };
+        ? { fromAccountId: form.fromAccountId, toUsername: username, amount: form.amount, note: form.note, ...proof, scamAck: ack }
+        : { fromAccountId: form.fromAccountId, toAccountNumber: number, amount: form.amount, note: form.note, ...proof, scamAck: ack };
       const r = await post('/api/transactions/transfer', body);
       setPinOpen(false);
       setResult(r);
@@ -180,7 +181,7 @@ export default function Transfer() {
       {pinOpen && (
         <PinPad title={L('Enter your PIN', 'اكتب الرقم السري')} busy={busy}
           subtitle={L(`To send ${egp(form.amount)}`, `علشان تحوّل ${egp(form.amount)}`)}
-          onComplete={sendWithPin} onClose={() => !busy && setPinOpen(false)} />
+          onComplete={sendWithPin} onClose={() => !busy && setPinOpen(false)} allowPasskey />
       )}
       {scam && <ScamWarning scam={scam} onCancel={() => { setScam(null); setStep('form'); }}
         onContinue={() => { const p = scam.pin; setScam(null); setScamAck(true); sendWithPin(p, true); }} />}

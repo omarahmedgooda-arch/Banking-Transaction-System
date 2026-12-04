@@ -71,7 +71,7 @@ export default function Move() {
   const atm = async (pin) => {
     setBusy(true);
     try {
-      const r = await post('/api/cash/atm', { accountId, amount: value, pin });
+      const r = await post('/api/cash/atm', { accountId, amount: value, ...(typeof pin === 'string' ? { pin } : pin) });
       setPinOpen(false);
       setDone({ kind: 'atm', request: r.request, code: r.code });
       requests.reload(); accounts.reload();
@@ -209,7 +209,7 @@ export default function Move() {
           ))}
         </section>
       )}
-      {pinOpen && <PinPad title={L('Enter your PIN', 'اكتب الرقم السري')} subtitle={L(`ATM code for ${egp(value)}`, `كود سحب ${egp(value)}`)} busy={busy} onComplete={atm} onClose={() => !busy && setPinOpen(false)} />}
+      {pinOpen && <PinPad title={L('Enter your PIN', 'اكتب الرقم السري')} subtitle={L(`ATM code for ${egp(value)}`, `كود سحب ${egp(value)}`)} busy={busy} onComplete={atm} onClose={() => !busy && setPinOpen(false)} allowPasskey />}
       {needPin && <SetPin onClose={() => setNeedPin(false)} onDone={() => { setNeedPin(false); setPinOpen(true); }} />}
     </main>
   );

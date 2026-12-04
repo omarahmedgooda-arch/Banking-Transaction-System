@@ -294,10 +294,46 @@ public class LoginGuard {
         }
         String expected = ch.passkeyChallenge;
         ch.passkeyChallenge = null;
+        checkAssertion(ch.userId, credentialId, clientData, authData, signature, expected, origin, rpId);
+        challenges.remove(ch.id);
+        return finish(ch);
+    }
+
+    // ----- confirming a payment with Face ID / fingerprint instead of the PIN
+
+    private final Map<Long, String> pendingConfirm = new ConcurrentHashMap<>();
+
+    /** Options to sign a payment with a passkey; {available:false} if the customer has none. */
+    public Map<String, Object> confirmOptions(long userId, String rpId) {
+        List<String> ids = passkeyIds(userId);
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("available", !ids.isEmpty());
+        if (!ids.isEmpty()) {
+            String challenge = WebAuthn.b64(randomBytes(32));
+            pendingConfirm.put(userId, challenge);
+            out.put("challenge", challenge);
+            out.put("rpId", rpId);
+            out.put("allowCredentials", ids);
+        }
+        return out;
+    }
+
+    /** Checks a passkey signature over the last confirm challenge; each challenge works once. */
+    public void confirmWithPasskey(long userId, String credentialId, String clientData, String authData, String signature,
+                                   String origin, String rpId) {
+        String expected = pendingConfirm.remove(userId);
+        if (expected == null) {
+            throw new ValidationException("PASSKEY_FAILED", "Start the fingerprint check again.");
+        }
+        checkAssertion(userId, credentialId, clientData, authData, signature, expected, origin, rpId);
+    }
+
+    private void checkAssertion(long userId, String credentialId, String clientData, String authData, String signature,
+                                String expected, String origin, String rpId) {
         db.inTransaction(c -> {
             try (PreparedStatement ps = c.prepareStatement(
                     "SELECT id, public_key, sign_count FROM passkeys WHERE user_id = ? AND credential_id = ?")) {
-                ps.setLong(1, ch.userId);
+                ps.setLong(1, userId);
                 ps.setString(2, credentialId);
                 try (ResultSet rs = ps.executeQuery()) {
                     if (!rs.next()) {
@@ -314,8 +350,6 @@ public class LoginGuard {
             }
             return null;
         });
-        challenges.remove(ch.id);
-        return finish(ch);
     }
 
     private User finish(Challenge ch) {
