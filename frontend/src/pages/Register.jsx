@@ -97,7 +97,7 @@ export default function Register() {
         {field('fullName', L('Full name', 'الاسم بالكامل'), { autoComplete: 'name', placeholder: 'Omar Ahmed' })}
         {field('email', L('Email', 'الإيميل'), { type: 'email', autoComplete: 'email', placeholder: 'name@example.com' })}
         {field('phone', L('Mobile number', 'رقم الموبايل'), { inputMode: 'tel', autoComplete: 'tel', placeholder: '01012345678' })}
-        {field('username', L('Username', 'اسم المستخدم'), { autoCapitalize: 'none', autoComplete: 'username', placeholder: 'omar.ahmed' })}
+        {field('username', L('Username', 'اسم المستخدم'), { autoCapitalize: 'none', autoComplete: 'username', placeholder: 'your.name' })}
         <div className="field">
           <label htmlFor="password">{L('Password', 'الباسورد')}</label>
           <input id="password" type="password" className={`input${errors.password ? ' invalid' : ''}`}

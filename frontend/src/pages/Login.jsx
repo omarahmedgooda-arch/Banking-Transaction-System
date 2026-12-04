@@ -94,11 +94,11 @@ export default function Login() {
         </button>
         {showDemo && (
           <div className="card tight stack small" style={{ width: '100%', gap: 8 }}>
-            <button type="button" className="between btn sm" onClick={() => setForm({ username: 'omar.ahmed', password: 'Ershak@2026' })}>
-              <span>{L('Customer', 'عميل')}</span><span className="muted">omar.ahmed</span>
+            <button type="button" className="between btn sm" onClick={() => setForm({ username: 'demo', password: 'Ershak@2026' })}>
+              <span>{L('Customer', 'عميل')}</span><span className="muted">demo</span>
             </button>
-            <button type="button" className="between btn sm" onClick={() => setForm({ username: 'admin', password: 'Admin@2026' })}>
-              <span>{L('Bank officer', 'موظف البنك')}</span><span className="muted">admin</span>
+            <button type="button" className="between btn sm" onClick={() => setForm({ username: 'demo.admin', password: 'Admin@2026' })}>
+              <span>{L('Bank officer', 'موظف البنك')}</span><span className="muted">demo.admin</span>
             </button>
           </div>
         )}
