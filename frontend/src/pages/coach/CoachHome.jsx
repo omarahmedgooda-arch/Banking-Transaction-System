@@ -66,7 +66,7 @@ export default function CoachHome() {
     <main className="page">
       {raise && <RaiseBudget left={o?.left} onClose={() => setRaise(false)} onDone={() => { setRaise(false); ov.reload(); }} />}
       <div className="between">
-        <span className="brand-word">قرشك<small>ERSHAK</small></span>
+        <span className="brand-word">قِرشك<small>ERSHAK</small></span>
         <div className="row" style={{ gap: 8 }}>
           <button type="button" className="icon-btn" aria-label={L2('جولة سريعة', 'Quick tour')} onClick={() => setTour(true)} data-testid="tour-btn">
             <CircleHelp size={20} />
