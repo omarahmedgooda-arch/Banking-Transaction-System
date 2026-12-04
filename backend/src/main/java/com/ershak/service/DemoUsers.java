@@ -118,6 +118,28 @@ public final class DemoUsers {
                 tables.remove("audit_log"); // the audit chain is never edited
                 tables.remove("users");
                 tables.remove("accounts");
+                // Transactions that go with them, and every row that points at those transactions (fraud checks, OTPs…).
+                String txWhere = "(from_account_id IN (" + ain + ") OR from_account_id IS NULL) "
+                        + "AND (to_account_id IN (" + ain + ") OR to_account_id IS NULL) "
+                        + "AND (from_account_id IN (" + ain + ") OR to_account_id IN (" + ain + ") OR initiated_by IN (" + uin + "))";
+                List<Long> txs = new ArrayList<>();
+                try (ResultSet rs = st.executeQuery("SELECT id FROM transactions WHERE " + txWhere)) {
+                    while (rs.next()) {
+                        txs.add(rs.getLong(1));
+                    }
+                }
+                String tin = txs.isEmpty() ? "-1" : txs.stream().map(String::valueOf).collect(Collectors.joining(","));
+                for (String t : tables) {
+                    for (String[] fk : foreignKeys(c, t)) { // {column, parent table, nullable}
+                        if ("transactions".equals(fk[1]) && !"transactions".equals(t)) {
+                            st.executeUpdate("DELETE FROM " + t + " WHERE " + fk[0] + " IN (" + tin + ")");
+                        } else if ("users".equals(fk[1]) && !"user_id".equals(fk[0]) && !"initiated_by".equals(fk[0])) {
+                            // e.g. reviewed_by: the officer goes, the record of the review stays.
+                            st.executeUpdate("UPDATE " + t + " SET " + fk[0] + " = " + ("1".equals(fk[2]) || keeper < 0 ? "NULL" : String.valueOf(keeper))
+                                    + " WHERE " + fk[0] + " IN (" + uin + ")");
+                        }
+                    }
+                }
                 // Children that point at a parent row of the old users.
                 if (tables.contains("split_shares")) {
                     st.executeUpdate("DELETE FROM split_shares WHERE split_id IN (SELECT id FROM splits WHERE user_id IN (" + uin + "))");
@@ -134,9 +156,7 @@ public final class DemoUsers {
                         Set<String> cols = columns(c, t);
                         try {
                             if ("transactions".equals(t)) {
-                                st.executeUpdate("DELETE FROM transactions WHERE (from_account_id IN (" + ain + ") OR from_account_id IS NULL) "
-                                        + "AND (to_account_id IN (" + ain + ") OR to_account_id IS NULL) "
-                                        + "AND (from_account_id IN (" + ain + ") OR to_account_id IN (" + ain + ") OR initiated_by IN (" + uin + "))");
+                                st.executeUpdate("DELETE FROM transactions WHERE id IN (" + tin + ")");
                                 continue;
                             }
                             if (cols.contains("account_id")) {
@@ -160,6 +180,24 @@ public final class DemoUsers {
             ids.forEach(bank.sessions::invalidateUser);
             return ids.size();
         });
+    }
+
+    /** Each foreign key of a table: column, parent table, and "1" if the column may be NULL. */
+    private static List<String[]> foreignKeys(Connection c, String table) throws SQLException {
+        List<String[]> out = new ArrayList<>();
+        java.util.Map<String, Boolean> nullable = new java.util.HashMap<>();
+        try (PreparedStatement ps = c.prepareStatement("PRAGMA table_info(" + table + ")"); ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                nullable.put(rs.getString("name"), rs.getInt("notnull") == 0);
+            }
+        }
+        try (PreparedStatement ps = c.prepareStatement("PRAGMA foreign_key_list(" + table + ")"); ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                String col = rs.getString("from");
+                out.add(new String[] {col, rs.getString("table"), Boolean.TRUE.equals(nullable.get(col)) ? "1" : "0"});
+            }
+        }
+        return out;
     }
 
     private static Set<String> columns(Connection c, String table) throws SQLException {
