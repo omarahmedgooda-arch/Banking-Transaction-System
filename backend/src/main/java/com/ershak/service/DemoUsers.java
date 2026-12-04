@@ -87,6 +87,13 @@ public final class DemoUsers {
                 User u = customer(bank, str(p, "name"), username, str(p, "phone"), str(p, "email"));
                 if (u != null) {
                     full(bank, u, new BigDecimal(25000 + i * 2500), new BigDecimal(30000 + i * 1000));
+                    if ("true".equals(str(p, "claim"))) {
+                        // Their own e-mail and phone are typed at first login.
+                        bank.db.inTransaction(c -> {
+                            bank.claims.require(c, u.getId());
+                            return null;
+                        });
+                    }
                 }
                 if (str(p, "officer") != null) {
                     officer(bank, str(p, "name") + " (Officer)", str(p, "officer"), str(p, "officerPhone"),

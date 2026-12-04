@@ -42,6 +42,7 @@ import AuditLog from './pages/admin/AuditLog';
 import Rules from './pages/admin/Rules';
 import CashDesk from './pages/admin/CashDesk';
 import Atm from './pages/Atm';
+import CompleteProfile from './pages/CompleteProfile';
 
 function Splash() {
   return (
@@ -58,6 +59,7 @@ function Guard({ role }) {
   if (!ready) return <Splash />;
   if (!user) return <Navigate to={prefs.onboarded ? '/login' : '/welcome'} replace />;
   if (user.mustChangePassword) return <Navigate to="/change-password" replace />;
+  if (user.completeProfile) return <Navigate to="/complete-profile" replace />;
   if (role === 'ADMIN' && user.role !== 'ADMIN') return <Navigate to="/" replace />;
   if (role === 'CUSTOMER' && user.role === 'ADMIN') return <Navigate to="/admin" replace />;
   return <Outlet />;
@@ -126,6 +128,7 @@ export default function App() {
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
       <Route path="/change-password" element={<ChangePassword />} />
+      <Route path="/complete-profile" element={<CompleteProfile />} />
       <Route path="/atm" element={<Atm />} />
 
       <Route element={<Guard role="CUSTOMER" />}>

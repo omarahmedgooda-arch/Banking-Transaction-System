@@ -33,7 +33,7 @@ export default function Login() {
     try {
       const u = await login(form.username.trim(), form.password);
       if (u?.step) { setStep(u.step); return; }
-      navigate(u.mustChangePassword ? '/change-password' : u.role === 'ADMIN' ? '/admin' : '/');
+      navigate(u.mustChangePassword ? '/change-password' : u.completeProfile ? '/complete-profile' : u.role === 'ADMIN' ? '/admin' : '/');
     } catch (err) {
       setError(err);
       setForm((f) => ({ ...f, password: '' }));
@@ -43,7 +43,7 @@ export default function Login() {
   };
 
   const locked = error?.code === 'USER_LOCKED';
-  const go = (u) => navigate(u.mustChangePassword ? '/change-password' : u.role === 'ADMIN' ? '/admin' : '/');
+  const go = (u) => navigate(u.mustChangePassword ? '/change-password' : u.completeProfile ? '/complete-profile' : u.role === 'ADMIN' ? '/admin' : '/');
 
   if (step) {
     return <div className="auth"><SecondStep step={step} onDone={go} onCancel={() => { setStep(null); setForm((f) => ({ ...f, password: '' })); }} /></div>;
