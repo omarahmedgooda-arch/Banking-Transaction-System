@@ -57,9 +57,37 @@ public class NotificationService {
         reminderListener.onReminder(userId, topic, title, message);
     }
 
+    /**
+     * Same, in both languages: the app shows the one the customer chose. Phone push and Telegram get the Arabic,
+     * like the bot's other messages.
+     */
+    public void remind(Connection c, long userId, String topic, String title, String message, String titleAr,
+                       String messageAr) throws SQLException {
+        notify(c, userId, "REMIND", title, message, titleAr, messageAr);
+        reminderListener.onReminder(userId, topic, titleAr, messageAr);
+    }
+
     public NotificationService(Database db, Repositories repos) {
         this.db = db;
         this.repos = repos;
+        // Databases made before the Arabic columns existed get them here.
+        db.inTransaction(c -> {
+            for (String col : new String[] {"title_ar", "message_ar"}) {
+                try (var st = c.createStatement()) {
+                    st.execute("ALTER TABLE notifications ADD COLUMN " + col + " TEXT");
+                } catch (SQLException exists) {
+                    // already there
+                }
+            }
+            return null;
+        });
+    }
+
+    /** An in-app notification in both languages; phone push gets the Arabic. */
+    public void notify(Connection c, long userId, String kind, String title, String message, String titleAr,
+                       String messageAr) throws SQLException {
+        repos.notifications().insert(c, userId, kind, title, message, titleAr, messageAr, BankClock.nowMillis());
+        listener.onNotification(userId, kind, titleAr, messageAr);
     }
 
     public void notify(Connection c, long userId, String kind, String title, String message) throws SQLException {

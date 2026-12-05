@@ -58,7 +58,7 @@ export function Budget() {
             <span className="bubble" dir="rtl">الشهر اللي فات صرفت قريب من ده، فأنا شايف {money(suggest)} ميزانية واقعية. دوس هنا لو موافق.</span>
           </button>
         )}
-        <p className="hint">الميزانية بتتنقل للشهور الجاية لوحدها لحد ما تغيّرها.</p>
+        <p className="hint">{L('Your budget carries over to the next months until you change it.', 'الميزانية بتتنقل للشهور الجاية لوحدها لحد ما تغيّرها.')}</p>
         <button type="button" className="btn primary block" disabled={busy || !(Number(value) > 0)} onClick={save} data-testid="budget-save">{L('Save budget', 'احفظ الميزانية')}</button>
       </div>
       {hasBudget && (

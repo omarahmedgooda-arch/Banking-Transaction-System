@@ -461,10 +461,16 @@ public class LifeService {
                     long uid = (Long) r[1];
                     if (next != null && (next.equals(tomorrow.toString()) || next.equals(today.toString()))
                             && once(c, "gam:" + r[0] + ":" + next + ":" + (next.equals(today.toString()) ? "d" : "b"))) {
-                        notifications.remind(c, uid, "gameya", "قسط الجمعية",
+                        boolean dueToday = next.equals(today.toString());
+                        boolean myTurn = YearMonth.from(LocalDate.parse(next)).toString().equals(g.get("receiveMonth"));
+                        notifications.remind(c, uid, "gameya", "Gam'eya payment",
                                 "Gam'eya \"" + r[2] + "\": pay " + Money.format((BigDecimal) r[3])
-                                        + (next.equals(today.toString()) ? " today." : " tomorrow.")
-                                        + (YearMonth.from(LocalDate.parse(next)).toString().equals(g.get("receiveMonth")) ? " It's your turn to receive the pot this month! 🎉" : ""));
+                                        + (dueToday ? " today." : " tomorrow.")
+                                        + (myTurn ? " It's your turn to receive the pot this month! 🎉" : ""),
+                                "قسط الجمعية",
+                                "جمعية \"" + r[2] + "\": ادفع " + Money.format((BigDecimal) r[3])
+                                        + (dueToday ? " النهارده." : " بكرة.")
+                                        + (myTurn ? " الشهر ده دورك تقبض الجمعية! 🎉" : ""));
                     }
                 }
             }
@@ -481,10 +487,16 @@ public class LifeService {
                     boolean d = due.equals(today.toString());
                     if ((d || due.equals(tomorrow.toString())) && once(c, "debt:" + r[0] + ":" + due + ":" + (d ? "d" : "b"))) {
                         String who = (String) r[3];
-                        String msg = "I_OWE".equals(r[2])
-                                ? "You owe " + who + " " + Money.format((BigDecimal) r[4]) + (d ? " today." : " tomorrow.") + " الدين همّ بالليل."
-                                : who + " owes you " + Money.format((BigDecimal) r[4]) + (d ? " today." : " tomorrow.") + " Remind them kindly.";
-                        notifications.remind(c, (Long) r[1], "debt", "I_OWE".equals(r[2]) ? "سداد دين" : "فلوسك عند حد", msg);
+                        boolean iOwe = "I_OWE".equals(r[2]);
+                        String amount = Money.format((BigDecimal) r[4]);
+                        String msg = iOwe
+                                ? "You owe " + who + " " + amount + (d ? " today." : " tomorrow.") + " Debt weighs on you at night."
+                                : who + " owes you " + amount + (d ? " today." : " tomorrow.") + " Remind them kindly.";
+                        String msgAr = iOwe
+                                ? "عليك " + amount + " لـ " + who + (d ? " النهارده." : " بكرة.") + " الدين همّ بالليل."
+                                : who + " عليه ليك " + amount + (d ? " النهارده." : " بكرة.") + " فكّره بلطف.";
+                        notifications.remind(c, (Long) r[1], "debt", iOwe ? "Debt due" : "Money owed to you", msg,
+                                iOwe ? "سداد دين" : "فلوسك عند حد", msgAr);
                     }
                 }
             }

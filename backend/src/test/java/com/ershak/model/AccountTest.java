@@ -53,11 +53,12 @@ class AccountTest {
     }
 
     @Test
-    @DisplayName("Savings account allows only 4 outgoing operations per month")
+    @DisplayName("Savings account allows only 30 outgoing operations per month")
     void savingsMonthlyLimit() {
         Account a = account(AccountType.SAVINGS, "1000");
-        a.checkOutgoingAllowed(3);
-        assertThrows(LimitExceededException.class, () -> a.checkOutgoingAllowed(4));
+        int limit = settings.savingsMonthlyOutgoing(); // 30 a month (ACC-1)
+        a.checkOutgoingAllowed(limit - 1);
+        assertThrows(LimitExceededException.class, () -> a.checkOutgoingAllowed(limit));
         account(AccountType.CURRENT, "0").checkOutgoingAllowed(100);
     }
 

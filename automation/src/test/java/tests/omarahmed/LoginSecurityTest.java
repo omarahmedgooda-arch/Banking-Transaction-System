@@ -22,9 +22,9 @@ public class LoginSecurityTest extends BaseTest {
         Setup.Customer c = Setup.customer("lock", null, null, false);
         LoginPage login = new LoginPage(driver).openPage();
         login.login(c.username(), "Wrong1234");
-        Assert.assertEquals(login.errorText(), "Wrong username or password. 2 tries left.");
+        Assert.assertEquals(login.errorText(), "Wrong username or password.");
         login.openPage().login(c.username(), "Wrong1234");
-        Assert.assertEquals(login.errorText(), "Wrong username or password. 1 try left.");
+        Assert.assertEquals(login.errorText(), "Wrong username or password.");
         login.openPage().login(c.username(), "Wrong1234");
         Assert.assertTrue(login.errorText().contains("Too many wrong passwords"), "3rd try should lock");
         login.openPage().login(c.username(), TestData.PASSWORD);

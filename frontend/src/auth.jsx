@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { useNavigate } from 'react-router-dom';
 import { api, get, post, setUnauthorizedHandler, tokenStore } from './api';
 import { play, soundFor } from './sound';
+import { localize } from './serverText';
 import { useToast } from './components/Toast';
 
 const AuthContext = createContext(null);
@@ -54,7 +55,8 @@ export function AuthProvider({ children }) {
           const fresh = list.filter((x) => !x.read).slice(0, n - lastUnread.current);
           if (fresh.length) {
             play(soundFor(fresh[0].kind));
-            toast(fresh[0].message || fresh[0].title, ['HOLD', 'LOCK'].includes(fresh[0].kind) ? 'bad' : 'ok');
+            const f = fresh[0], ar = document.documentElement.lang === 'ar';
+            toast((ar && (f.messageAr || f.titleAr)) || localize(f.message || f.title), ['HOLD', 'LOCK'].includes(f.kind) ? 'bad' : 'ok');
           }
         }
         lastUnread.current = n;

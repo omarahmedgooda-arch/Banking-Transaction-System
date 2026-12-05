@@ -64,7 +64,8 @@ public class AuthService {
             repos.users().insert(c, u);
             audit.append(c, cleanUsername, "REGISTER", "New customer " + name);
             notifications.notify(c, u.getId(), "WELCOME", "Welcome to Ershak",
-                    "Open your first account to start. حط القرش عالقرش، واحنا نحرسه.");
+                    "Open your first account to start. Save piece by piece, and we'll keep it safe.",
+                    "أهلاً بيك في قرشك", "افتح أول حساب علشان تبدأ. حط القرش عالقرش، واحنا نحرسه.");
             return u;
         });
     }
@@ -106,6 +107,9 @@ public class AuthService {
     }
 
     /** Checks the password (with lockout) without starting a session; a second step may follow. */
+    private static final String DUMMY_SALT = PasswordHasher.newSalt();
+    private static final String DUMMY_HASH = PasswordHasher.hash("not-a-real-password", DUMMY_SALT);
+
     public User authenticate(String username, String password) {
         if (username == null || username.isBlank() || password == null || password.isEmpty()) {
             throw new AuthenticationException("INVALID_CREDENTIALS", "Enter your username and password.");
@@ -119,6 +123,8 @@ public class AuthService {
             User u = repos.users().findByUsername(c, cleanUsername).orElse(null);
             long now = BankClock.nowMillis();
             if (u == null) {
+                // Hash anyway, so an unknown username takes as long as a wrong password (no username probing by time).
+                PasswordHasher.verify(password, DUMMY_SALT, DUMMY_HASH);
                 audit.append(c, cleanUsername, "LOGIN_FAILED", "Unknown username");
                 return new Attempt(Outcome.UNKNOWN_USER, null);
             }
@@ -152,12 +158,8 @@ public class AuthService {
         return switch (attempt.outcome()) {
             case SUCCESS -> attempt.user();
             case ALREADY_LOCKED, JUST_LOCKED -> throw new AccountLockedException(attempt.user().getLockedUntil());
-            case WRONG_PASSWORD -> {
-                int left = s.maxFailedLogins() - attempt.user().getFailedAttempts();
-                throw new AuthenticationException("INVALID_CREDENTIALS",
-                        "Wrong username or password. " + left + (left == 1 ? " try" : " tries") + " left.");
-            }
-            case UNKNOWN_USER -> throw new AuthenticationException("INVALID_CREDENTIALS",
+            // One message for both, so nobody can tell from the answer whether a username exists (LOG-1).
+            case WRONG_PASSWORD, UNKNOWN_USER -> throw new AuthenticationException("INVALID_CREDENTIALS",
                     "Wrong username or password.");
         };
     }

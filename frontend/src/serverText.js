@@ -16,6 +16,7 @@ const EXACT = {
   // registration and profile
   'An account with this email already exists.': 'فيه حساب بالإيميل ده قبل كده.',
   'An account with this phone number already exists.': 'فيه حساب برقم الموبايل ده قبل كده.',
+  'Confirm your mobile number on Telegram before opening an account.': 'أكّد رقم موبايلك على تليجرام الأول، وبعدين افتح الحساب.',
   'That username is already taken. Try another.': 'اسم المستخدم ده محجوز. جرّب اسم تاني.',
   'Username must be 3-30 letters, numbers, dots or underscores.': 'اسم المستخدم من 3 لـ 30 حرف أو رقم أو نقطة أو _.',
   'Enter a valid Egyptian mobile number, like 01012345678.': 'اكتب رقم موبايل مصري صحيح، زي 01012345678.',
@@ -167,6 +168,15 @@ const EXACT = {
   'Large first transfer to a new account': 'أول تحويل كبير لحساب جديد',
   'Many outgoing transactions in a few minutes': 'عمليات خروج كتير في دقايق قليلة',
   "Amount is much bigger than the customer's 30-day average": 'المبلغ أكبر بكتير من متوسط العميل في آخر 30 يوم',
+  // card decline reasons
+  'Card closed': 'الكارت مقفول',
+  'Wrong expiry or CVV': 'تاريخ الانتهاء أو الـ CVV غلط',
+  'Card expired': 'الكارت منتهي',
+  'Card frozen': 'الكارت متجمّد',
+  'Online payments are off': 'الدفع أونلاين مقفول',
+  'Monthly card limit': 'عدّى حد الكارت الشهري',
+  'Wrong code 3 times': 'الكود غلط 3 مرات',
+  'Code expired': 'الكود انتهى',
   // Fraud Guard reasons
   'Empties almost your whole balance': 'بيفضّي رصيدك تقريبًا كله',
   'Close to your daily limit': 'قريب من حدك اليومي',

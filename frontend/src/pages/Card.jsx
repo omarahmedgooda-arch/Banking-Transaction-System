@@ -7,6 +7,7 @@ import { ErrorCard, Skeleton, TopBar, useLoader } from '../components/ui';
 import { useToast } from '../components/Toast';
 import { egp } from '../format';
 import { dateTime } from '../format';
+import { localize } from '../serverText';
 import { useL } from '../prefs';
 
 /** "Ershak card": a virtual debit card on the current account. Numbers show only after the PIN or a passkey. */
@@ -154,10 +155,10 @@ export default function Card() {
             {(pays.data || []).length === 0 && <p className="small muted" style={{ padding: 12 }}>{L('No payments yet. Try the Ershak shop.', 'لسه مفيش عمليات. جرّب متجر قرشك.')}</p>}
             {(pays.data || []).map((p) => (
               <div key={p.id} className="tx" style={{ cursor: 'default' }}>
-                <span className="tx-main">
-                  <span className="small" style={{ fontWeight: 600 }}>{p.merchant}</span>
-                  <span className="tiny muted">{dateTime(p.createdAt)} · •••• {p.last4}{p.reason ? ` · ${p.reason}` : ''}</span>
-                </span>
+                <div className="tx-main">
+                  <p className="small" style={{ fontWeight: 600 }}>{p.merchant}</p>
+                  <p className="tiny muted">{dateTime(p.createdAt)} · •••• {p.last4}{p.reason ? ` · ${localize(p.reason)}` : ''}</p>
+                </div>
                 <span className="stack" style={{ alignItems: 'flex-end', gap: 2 }}>
                   <span className="num small">{egp(p.amount)}</span>
                   <span className={`badge ${p.status === 'PAID' ? 'ok' : p.status === 'DECLINED' ? 'bad' : ''}`}>

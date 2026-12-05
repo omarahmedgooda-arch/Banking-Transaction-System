@@ -69,7 +69,12 @@ public class SessionManager {
         }
     }
 
-    /** Logs a user out everywhere (used when their password changes or an admin locks them). */
+    /** Logs a user out on every other device and keeps this one (used when they change their own password). */
+    public void invalidateOthers(long userId, String keepToken) {
+        sessions.values().removeIf(s -> s.userId() == userId && !s.token().equals(keepToken));
+    }
+
+    /** Logs a user out everywhere (used when an admin locks them). */
     public void invalidateUser(long userId) {
         sessions.values().removeIf(s -> s.userId() == userId);
     }

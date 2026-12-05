@@ -84,7 +84,9 @@ CREATE TABLE IF NOT EXISTS notifications (
     title      TEXT    NOT NULL,
     message    TEXT    NOT NULL,
     is_read    INTEGER NOT NULL DEFAULT 0,
-    created_at INTEGER NOT NULL
+    created_at INTEGER NOT NULL,
+    title_ar   TEXT,
+    message_ar TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications (user_id, created_at);
 

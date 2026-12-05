@@ -43,6 +43,7 @@ export default function Login() {
   };
 
   const locked = error?.code === 'USER_LOCKED';
+  const byBank = locked && error.body?.byBank === true;
   const go = (u) => navigate(u.mustChangePassword ? '/change-password' : u.completeProfile ? '/complete-profile' : u.role === 'ADMIN' ? '/admin' : '/');
 
   if (step) {
@@ -60,9 +61,11 @@ export default function Login() {
         <div role="alert" className="alert bad">
           <Icon name="lock" color="var(--bad)" style={{ marginTop: 2 }} />
           <div className="stack" style={{ gap: 2 }}>
-            {locked && <Proverb lg style={{ textAlign: 'left' }}>التالتة تابتة</Proverb>}
-            <p className="small" style={{ color: locked ? 'var(--muted)' : 'var(--text)' }}>
-              {locked
+            {locked && !byBank && <Proverb lg style={{ textAlign: 'left' }}>التالتة تابتة</Proverb>}
+            <p className="small" style={{ color: locked && !byBank ? 'var(--muted)' : 'var(--text)' }}>
+              {byBank
+                ? L('The bank has locked your login. Contact Ershak to get it opened.', 'البنك قفل الدخول لحسابك. كلّم قرشك علشان يفتحوه.')
+                : locked
                 ? L(`Too many wrong passwords. We locked your login to keep it safe. Try again at ${time(error.body.lockedUntil)}.`, `باسورد غلط كذا مرة، فقفلنا الدخول علشان أمانك. جرّب تاني الساعة ${time(error.body.lockedUntil)}.`)
                 : error.message}
             </p>

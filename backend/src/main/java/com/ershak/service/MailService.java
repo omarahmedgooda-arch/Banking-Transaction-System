@@ -66,7 +66,8 @@ public class MailService {
                         "sender", Map.of("email", from, "name", "Ershak قرشك"),
                         "to", List.of(Map.of("email", to)),
                         "subject", subject,
-                        "htmlContent", html));
+                        "htmlContent", html,
+                        "textContent", text)); // a plain-text copy too: mail with HTML only looks more like spam
                 HttpRequest req = HttpRequest.newBuilder(URI.create("https://api.brevo.com/v3/smtp/email"))
                         .timeout(Duration.ofSeconds(15))
                         .header("api-key", key)

@@ -48,6 +48,28 @@ public class BaseTest {
         extent.setSystemInfo("Browser", "Chrome");
         extent.setSystemInfo("Website", Config.baseUrl());
         extent.setSystemInfo("OS", System.getProperty("os.name"));
+        checkAppIsRunning();
+    }
+
+    /** Stops the run at once with a clear message if Ershak is not open (instead of 39 confusing failures). */
+    private void checkAppIsRunning() {
+        Exception last = null;
+        for (int i = 0; i < 10; i++) { // the app may still be starting: try for 10 seconds
+            try {
+                if (Api.get(null, "/api/health").status() == 200) {
+                    return;
+                }
+            } catch (Exception e) {
+                last = e;
+            }
+            try {
+                Thread.sleep(1000);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }
+        throw new IllegalStateException("Ershak is not running on " + Config.baseUrl()
+                + ". Double-click run-for-automation.bat, keep its window open, then run the tests again.", last);
     }
 
     @BeforeMethod
@@ -59,6 +81,9 @@ public class BaseTest {
         driver = newDriver();
         soft = new SoftAssert();
         driver.get(Config.baseUrl() + "/login");
+        if (!driver.getCurrentUrl().startsWith(Config.baseUrl())) {
+            throw new IllegalStateException("Could not open " + Config.baseUrl() + ". Is run-for-automation.bat still open?");
+        }
         // Tests run in English with the welcome slides and first setup already done.
         js("localStorage.clear(); sessionStorage.clear();"
                 + "localStorage.setItem('ershak.prefs', JSON.stringify({lang:'en', theme:'light', onboarded:true, setupDone:true, tourDone:true, starterHidden:true}));");
@@ -66,22 +91,33 @@ public class BaseTest {
         test.info("Browser opened on " + Config.baseUrl());
     }
 
-    @AfterMethod
+    @AfterMethod(alwaysRun = true)
     public void finish(ITestResult result) {
-        if (result.getStatus() == ITestResult.FAILURE) {
+        if (test == null) {
+            return;
+        }
+        if (result.getStatus() == ITestResult.FAILURE && driver != null) {
             String shot = ((TakesScreenshot) driver).getScreenshotAs(OutputType.BASE64);
             test.fail(result.getThrowable(), MediaEntityBuilder.createScreenCaptureFromBase64String(shot).build());
+        } else if (result.getStatus() == ITestResult.FAILURE) {
+            test.fail(result.getThrowable());
         } else if (result.getStatus() == ITestResult.SUCCESS) {
             test.pass("PASS");
         } else {
-            test.skip("SKIPPED");
+            test.skip(result.getThrowable() != null ? "SKIPPED: " + result.getThrowable().getMessage() : "SKIPPED");
         }
-        driver.quit();
+        if (driver != null) {
+            driver.quit();
+            driver = null;
+        }
+        test = null;
     }
 
-    @AfterSuite
+    @AfterSuite(alwaysRun = true)
     public void finishReport() {
-        extent.flush();
+        if (extent != null) {
+            extent.flush();
+        }
     }
 
     // ---------- helpers for the tests

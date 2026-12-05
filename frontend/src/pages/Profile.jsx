@@ -18,6 +18,8 @@ export default function Profile() {
   const [params, setParams] = useSearchParams();
   const accounts = useLoader(() => get('/api/accounts'));
   const pin = useLoader(() => get('/api/me/pin'));
+  const tg = useLoader(() => get('/api/me/telegram'));
+  const phonePending = tg.data?.phoneCheck === true;
   const [pinSheet, setPinSheet] = useState(params.get('pin') === '1');
   const [opening, setOpening] = useState(params.get('open') === '1');
   const [sound, setSound] = useState(soundOn());
@@ -53,6 +55,8 @@ export default function Profile() {
           <p className="small muted">@{user?.username}</p>
         </div>
       </div>
+
+      {phonePending && <PhoneCheck onVerified={() => { tg.reload(); setOpening(true); }} />}
 
       <div className="between">
         <h2>{L('Your accounts', 'حساباتك')}</h2>
@@ -97,7 +101,7 @@ export default function Profile() {
       </div>
       
 
-      {opening && <OpenAccount onClose={() => setOpening(false)} onDone={accounts.reload} />}
+      {opening && !tg.loading && !phonePending && <OpenAccount onClose={() => setOpening(false)} onDone={accounts.reload} />}
       {pinSheet && <SetPin change={pin.data?.set} onClose={() => setPinSheet(false)} onDone={() => { setPinSheet(false); pin.reload(); }} />}
     </main>
   );
@@ -154,5 +158,50 @@ function OpenAccount({ onClose, onDone }) {
         <button className="btn primary block" disabled={busy}>{busy ? L('Opening…', 'بيفتح…') : L('Open account', 'افتح الحساب')}</button>
       </form>
     </Sheet>
+  );
+}
+
+/** New customers confirm on Telegram that the mobile number they signed up with is theirs (REG-1, NTF-3). */
+function PhoneCheck({ onVerified }) {
+  const L = useL();
+  const toast = useToast();
+  const [waiting, setWaiting] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (!waiting) return undefined;
+    const id = setInterval(async () => {
+      try {
+        const s = await get('/api/me/telegram');
+        if (!s.phoneCheck) {
+          clearInterval(id);
+          toast(L('Your mobile number is confirmed.', 'رقم موبايلك اتأكد.'));
+          onVerified();
+        }
+      } catch { /* try again on the next tick */ }
+    }, 3000);
+    return () => clearInterval(id);
+  }, [waiting]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const open = async () => {
+    setError('');
+    try {
+      const r = await post('/api/me/telegram/link');
+      window.open(r.url, '_blank');
+      setWaiting(true);
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
+  return (
+    <section className="card stack" data-testid="phone-check" style={{ borderColor: 'var(--copper)' }}>
+      <h2 style={{ margin: 0 }}>{L('Confirm your mobile number', 'أكّد رقم موبايلك')}</h2>
+      <p className="small muted">{L('Before you open an account, confirm on Telegram that this number is yours: open our bot, press Start, then "Share my number".',
+        'قبل ما تفتح حساب، أكّد على تليجرام إن الرقم ده بتاعك: افتح البوت، دوس Start، وبعدين «شارك رقمي».')}</p>
+      {error && <p className="error-text">{error}</p>}
+      <button type="button" className="btn primary block" onClick={open}>{L('Open Telegram', 'افتح تليجرام')}</button>
+      {waiting && <p className="tiny muted">{L('Waiting for Telegram…', 'مستنيين تليجرام…')}</p>}
+    </section>
   );
 }

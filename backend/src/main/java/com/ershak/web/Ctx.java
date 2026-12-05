@@ -92,15 +92,17 @@ public final class Ctx {
     }
 
     /**
-     * Client IP for rate limits and the audit log. Behind a proxy (the connection comes from a private address, as on
-     * Railway) the proxy appends the real client address to the END of X-Forwarded-For; anything before it was written by
-     * the client and can be forged, so only the last entry is trusted. A direct connection uses the socket address.
+     * Client IP for rate limits and the audit log. X-Forwarded-For is only read when the app runs behind a known proxy
+     * (Railway or Render, or ERSHAK_TRUST_PROXY=true) and the connection comes from that proxy's private network. The
+     * proxy appends the real client address to the END of the header; anything before it was written by the client and
+     * can be forged, so only the last entry is trusted. Anywhere else (a laptop on a Wi-Fi network, a local copy) the
+     * header is ignored, because a device on the same network could write it, and the socket address is used.
      */
     public String ip() {
         java.net.InetAddress remote = exchange.getRemoteAddress().getAddress();
         String forwarded = header("X-Forwarded-For");
-        boolean fromProxy = remote.isSiteLocalAddress() || remote.isLoopbackAddress() || remote.isLinkLocalAddress()
-                || (remote instanceof java.net.Inet6Address && (remote.getAddress()[0] & 0xfe) == 0xfc);
+        boolean fromProxy = TRUST_PROXY && (remote.isSiteLocalAddress() || remote.isLoopbackAddress() || remote.isLinkLocalAddress()
+                || (remote instanceof java.net.Inet6Address && (remote.getAddress()[0] & 0xfe) == 0xfc));
         if (fromProxy && forwarded != null && !forwarded.isBlank()) {
             String[] hops = forwarded.split(",");
             String last = hops[hops.length - 1].trim();
@@ -109,6 +111,18 @@ public final class Ctx {
             }
         }
         return remote.getHostAddress();
+    }
+
+    /** True on hosts that always sit behind their own proxy; ERSHAK_TRUST_PROXY=true/false overrides it. */
+    static final boolean TRUST_PROXY = trustProxy();
+
+    private static boolean trustProxy() {
+        String v = System.getenv("ERSHAK_TRUST_PROXY");
+        if (v != null && !v.isBlank()) {
+            return Boolean.parseBoolean(v.trim());
+        }
+        return System.getenv("RAILWAY_ENVIRONMENT_NAME") != null || System.getenv("RAILWAY_ENVIRONMENT") != null
+                || System.getenv("RAILWAY_PROJECT_ID") != null || "true".equalsIgnoreCase(System.getenv("RENDER"));
     }
 
     public String body() {

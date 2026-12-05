@@ -99,17 +99,21 @@ export default function Notifications() {
         <div className="card list">
           {data.map((n) => {
             const [icon, color] = icons[n.kind] || ['bell', 'var(--muted)'];
+            // Newer notifications carry their own Arabic; older ones are translated from the English.
+            const arabic = document.documentElement.lang === 'ar';
+            const title = arabic && n.titleAr ? n.titleAr : n.title;
+            const message = arabic && n.messageAr ? n.messageAr : localize(n.message);
             return (
               <div key={n.id} className="tx" style={{ alignItems: 'flex-start' }}>
                 <div className="tx-icon"><Icon name={icon} size={18} color={color} /></div>
                 <div className="tx-main stack" style={{ gap: 2 }}>
                   <div className="between">
-                    {isArabic(n.title)
-                      ? <p dir="rtl" style={{ fontWeight: 700, fontSize: 14 }}>{n.title}</p>
-                      : <p dir="auto" style={{ fontWeight: 600, fontSize: 14 }}>{localize(n.title)}</p>}
+                    {isArabic(title)
+                      ? <p dir="rtl" style={{ fontWeight: 700, fontSize: 14 }}>{title}</p>
+                      : <p dir="auto" style={{ fontWeight: 600, fontSize: 14 }}>{localize(title)}</p>}
                     {!n.read && <span className="badge accent">{L('New', 'جديد')}</span>}
                   </div>
-                  <p className="small" dir="auto" style={{ color: 'var(--text)' }}>{localize(n.message)}</p>
+                  <p className="small" dir="auto" style={{ color: 'var(--text)' }}>{message}</p>
                   <p className="tiny muted">{dateTime(n.createdAt)}</p>
                 </div>
               </div>
