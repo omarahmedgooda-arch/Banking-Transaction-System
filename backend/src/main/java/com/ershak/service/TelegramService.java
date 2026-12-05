@@ -261,11 +261,25 @@ public class TelegramService {
                 return out;
             }
         }
+        String cmd = text.trim().toLowerCase(java.util.Locale.ROOT);
+        if (cmd.equals("/revoke") || cmd.equals("/stop") || cmd.equals("/unlink")) {
+            Long who = userForChat(chat);
+            if (who != null) {
+                unlink(who);
+                out.add(new Reply(chat, "تمام، فكّينا الربط. مش هيوصلك هنا أكواد ولا تنبيهات تاني. "
+                        + "Telegram is unlinked; codes and reminders will no longer come here.", NO_KEYBOARD));
+            } else {
+                out.add(new Reply(chat, "الشات ده مش مربوط بأي حساب. This chat isn't linked to an account.", NO_KEYBOARD));
+            }
+            return out;
+        }
         Long linked = userForChat(chat);
         if (linked != null && !phoneVerified(linked)) {
             out.add(new Reply(chat, "لسه رقمك متأكدش. دوس «شارك رقمي» تحت.", SHARE_KEYBOARD));
         } else {
-            out.add(new Reply(chat, "ده بوت قرشك للأكواد والتنبيهات. اربطه من التطبيق: الأمان ← اربط تليجرام.", null));
+            out.add(new Reply(chat, linked != null
+                    ? "حسابك مربوط ✅ هنبعتلك هنا الأكواد والتنبيهات. علشان تفك الربط ابعت /revoke."
+                    : "ده بوت قرشك للأكواد والتنبيهات. اربطه من التطبيق: الأمان ← اربط تليجرام.", null));
         }
         return out;
     }
