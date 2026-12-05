@@ -64,11 +64,18 @@ public class LoginSecurityTest extends BaseTest {
         login.open("/transfer");
         Assert.assertTrue(complete.isShown(), "Transfer must not open before completing");
 
-        complete.send("youel_" + TestData.stamp() + "@test.com", TestData.mobile());
+        String email = "youel_" + TestData.stamp() + "@test.com";
+        complete.send(email, TestData.mobile());
         if (complete.codeAsked()) {
             complete.confirm(complete.testModeCode());
         }
         login.open("/accounts");
         Assert.assertFalse(complete.isShown(), "Accounts should open after completing");
+        login.open("/transfer");
+        Assert.assertFalse(complete.isShown(), "Transfer should open after completing");
+        // A new browser (no remembered device) gets the New device screen with the new email partly hidden.
+        java.util.Map<String, Object> step = (java.util.Map<String, Object>) utils.Api.post(null, "/api/auth/login",
+                java.util.Map.of("username", "qa.youel", "password", Config.teamPassword())).map().get("step");
+        Assert.assertEquals(step.get("emailHint"), email.substring(0, 2) + "*".repeat(email.indexOf('@') - 2) + "@test.com");
     }
 }

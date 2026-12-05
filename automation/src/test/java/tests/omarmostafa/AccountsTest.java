@@ -48,7 +48,7 @@ public class AccountsTest extends BaseTest {
 
             TransferPage t2 = new TransferPage(driver).openPage();
             t2.fillUsername("demo", "50");
-            Assert.assertTrue(t2.errorText().contains("Not enough balance"), "Going below -2,000 must be refused");
+            Assert.assertEquals(t2.errorText(), "Not enough balance. Available: EGP 8.00", "Going below -2,000 must be refused");
             Assert.assertEquals(Setup.balance(c), -1992.0, 0.001);
         } finally {
             Setup.nightRuleOn();
