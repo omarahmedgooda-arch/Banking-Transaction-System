@@ -110,9 +110,10 @@ export default function CoachHome() {
           {o && (hasBudget ? (
             <section className="card tight stack" style={{ gap: 10 }} aria-label={t('leftThisMonth')} data-tour="budget" data-testid="budget-card">
               <div className="row" style={{ gap: 14 }}>
-                <div className={`ring ${o.mood}`} style={{ '--p': Math.max(0, Math.min(100, 100 - Number(o.leftPercent))) }} role="progressbar"
-                  aria-valuenow={Math.round(100 - Number(o.leftPercent))} aria-valuemin={0} aria-valuemax={100} aria-label={L2('اتصرف من الميزانية', 'Budget used')}>
-                  <span className="num">{Math.round(100 - Number(o.leftPercent))}%</span>
+                {/* The ring shows what is LEFT, like the text beside it ("left 23,620 of 25,000" = 94%). */}
+                <div className={`ring ${o.mood}`} style={{ '--p': Math.max(0, Math.min(100, Number(o.leftPercent))) }} role="progressbar"
+                  aria-valuenow={Math.round(Math.max(0, Number(o.leftPercent)))} aria-valuemin={0} aria-valuemax={100} aria-label={L2('فاضل من الميزانية', 'Budget left')}>
+                  <span className="num">{Math.round(Math.max(0, Number(o.leftPercent)))}%</span>
                 </div>
                 <div className="stack" style={{ gap: 2, flex: 1 }}>
                   <span style={{ fontWeight: 700 }}>{L2('ميزانية الشهر', 'This month\'s budget')}</span>
