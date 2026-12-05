@@ -49,9 +49,64 @@ public final class Config {
             v = local.getProperty(key);
         }
         if (v == null || v.isBlank()) {
-            throw new IllegalStateException("Set " + key + " with -D" + key + "=... or in automation/qa.properties");
+            v = fromAppFile(key);
+        }
+        if (v == null || v.isBlank()) {
+            throw new IllegalStateException("Start the app with run-for-automation.bat first (it makes ershak-local.properties), or set " + key + " in automation/qa.properties");
         }
         return v;
+    }
+
+    private static java.util.Properties app;
+
+    /**
+     * No qa.properties? Read the passwords the app made on this laptop (ershak-local.properties,
+     * next to ershak-test.db when you start it with run-for-automation.bat). Nothing is typed by hand.
+     */
+    private static String fromAppFile(String key) {
+        if ("officerUser".equals(key)) {
+            return "demo.admin";
+        }
+        String appKey = switch (key) {
+            case "officerPassword" -> "officer.password";
+            case "teamPassword" -> "team.password";
+            case "teamPin" -> "demo.pin";
+            default -> null;
+        };
+        if (appKey == null) {
+            return null;
+        }
+        if (app == null) {
+            app = new java.util.Properties();
+            for (String f : new String[] {"../ershak-local.properties", "ershak-local.properties", "../data/ershak-local.properties"}) {
+                java.nio.file.Path path = java.nio.file.Path.of(f);
+                if (java.nio.file.Files.exists(path)) {
+                    try (var r = java.nio.file.Files.newBufferedReader(path)) {
+                        app.load(r);
+                    } catch (java.io.IOException e) {
+                        throw new IllegalStateException(e);
+                    }
+                    break;
+                }
+            }
+        }
+        return app.getProperty(appKey);
+    }
+
+    /** Password of the ready-made customers (demo, qa.*, sc.*). From qa.properties, never committed. */
+    public static String teamPassword() {
+        return required("teamPassword");
+    }
+
+    /** PIN of the ready-made customers. */
+    public static String teamPin() {
+        return required("teamPin");
+    }
+
+    /** Extra Chrome switches, comma separated (e.g. -DchromeArgs=--no-sandbox on a Linux server). */
+    public static String[] chromeArgs() {
+        String v = System.getProperty("chromeArgs", "").trim();
+        return v.isEmpty() ? new String[0] : v.split(",");
     }
 
     public static String testerName() {

@@ -14,7 +14,7 @@ public class ResultPage extends BasePage {
 
     /** Waits until the review screen is replaced by the result (done / code / hold), then reads its title. */
     public String title() {
-        wait.until(d -> {
+        wait.ignoring(org.openqa.selenium.StaleElementReferenceException.class).until(d -> {
             String t = d.findElements(title).isEmpty() ? "" : d.findElements(title).get(0).getText().trim();
             return !t.isEmpty() && !t.equals("Review transfer") && !t.equals("Transfer") && !t.equals("Add money");
         });
@@ -27,6 +27,13 @@ public class ResultPage extends BasePage {
 
     public boolean codeShownOnScreen(String code) {
         return driver.getPageSource().contains(code);
+    }
+
+    /** After the one-time code the page changes from "Confirm it's you" to the result. */
+    public String titleAfterCode() {
+        wait.ignoring(org.openqa.selenium.StaleElementReferenceException.class)
+                .until(d -> !title().equals("Confirm it's you"));
+        return title();
     }
 
     public void enterCode(String code) {

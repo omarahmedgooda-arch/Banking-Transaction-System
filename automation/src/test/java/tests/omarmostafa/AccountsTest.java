@@ -2,105 +2,72 @@ package tests.omarmostafa;
 
 import org.testng.Assert;
 import org.testng.annotations.Test;
-import pages.AccountsPage;
-import pages.AtmPage;
-import pages.MovePage;
 import pages.ProfilePage;
-import pages.ReceiptPage;
 import pages.ResultPage;
+import pages.TransferPage;
 import tests.BaseTest;
 import utils.Api;
-import utils.Config;
+import utils.Setup;
 import utils.TestData;
 
 import java.util.Map;
 
-/** Module: Open account, add money (cash / card), cardless ATM, statement and receipt (Omar Mostafa). */
+/** Omar Mostafa - Accounts (automates TC-ACC-01, 02, 08). */
 public class AccountsTest extends BaseTest {
 
-    @Test(priority = 1, description = "OPN: open a savings account with a first deposit")
-    public void verifyOpenAccount() {
-        loginAs(Api.newCustomer("opn"), TestData.PASSWORD);
-        ProfilePage p = new ProfilePage(driver).openPage();
-        p.openAccount("Savings", "2000");
-        p.isDisplayed(ProfilePage.TOAST);
-        Assert.assertEquals(p.accountCount(), 1, "One account should be listed");
+    @Test(description = "AUTO-ACC-01 | TC-ACC-01 | Verify that a customer can open a Savings account")
+    public void verifyCustomerCanOpenSavingsAccount() {
+        Setup.Customer c = Setup.customer("open", null, null, false);
+        loginAs(c.username(), TestData.PASSWORD);
+        ProfilePage profile = new ProfilePage(driver).openPage();
+        profile.openAccount("Savings", "1000");
+        profile.isDisplayed(ProfilePage.TOAST);
+        Map<String, Object> a = Api.get(c.token(), "/api/accounts").list().get(0);
+        Assert.assertEquals(a.get("type"), "SAVINGS");
+        Assert.assertEquals(Double.parseDouble(String.valueOf(a.get("balance"))), 1000.0, 0.001);
     }
 
-    @Test(priority = 2, description = "DEP: a cash deposit only reaches the balance after the teller confirms the reference")
-    public void verifyCashDepositNeedsTeller() {
-        String user = Api.newCustomer("dep");
-        String token = Api.login(user, TestData.PASSWORD);
-        long id = ((Number) Api.openAccount(token, "CURRENT", "1000").get("id")).longValue();
-        loginAs(user, TestData.PASSWORD);
-        String ref = new MovePage(driver).openDeposit().cashReference("750");
-        Assert.assertTrue(ref.matches("D\\d{9}"), "Reference looks like D123456789");
-        Assert.assertEquals(Api.balance(token, id), 1000.0, 0.001, "Nothing is added before the teller confirms");
-        String officer = Api.login(Config.officerUser(), Config.officerPassword());
-        Api.Res r = Api.post(officer, "/api/admin/cash/confirm", Map.of("reference", ref, "amount", "750"));
-        Assert.assertEquals(r.status(), 200, r.body());
-        Assert.assertEquals(Api.balance(token, id), 1750.0, 0.001);
+    @Test(description = "AUTO-ACC-02 | TC-ACC-02 | Verify that the Current account overdraft stops at -2,000")
+    public void verifyOverdraftStopsAtMinus2000() {
+        Setup.nightRuleOff();
+        try {
+            Setup.Customer c = Setup.customer("odr", "CURRENT", "6000", true);
+            loginAs(c.username(), TestData.PASSWORD);
+            TransferPage t = new TransferPage(driver).openPage();
+            t.fillUsername("demo", "7990");
+            t.send().enter(TestData.PIN);
+            ResultPage r = new ResultPage(driver);
+            String title = r.title();
+            if (title.equals("Confirm it's you")) {
+                // Fraud Guard: new receiver + almost the whole balance = 50 points, so it asks for the one-time code.
+                r.enterCode(Api.latestCode(c.token()));
+                title = r.titleAfterCode();
+            }
+            Assert.assertTrue(title.contains("done"), "First transfer goes through, got: " + title);
+            Assert.assertEquals(Setup.balance(c), -1992.0, 0.001, "7,990 + 2 fee from 6,000");
+
+            TransferPage t2 = new TransferPage(driver).openPage();
+            t2.fillUsername("demo", "50");
+            Assert.assertTrue(t2.errorText().contains("Not enough balance"), "Going below -2,000 must be refused");
+            Assert.assertEquals(Setup.balance(c), -1992.0, 0.001);
+        } finally {
+            Setup.nightRuleOn();
+        }
     }
 
-    @Test(priority = 3, description = "DEP: card top-up asks for a 3-D Secure code, then adds the money")
-    public void verifyCardTopUp() {
-        String user = Api.newCustomer("crd");
-        String token = Api.login(user, TestData.PASSWORD);
-        long id = ((Number) Api.openAccount(token, "CURRENT", "100").get("id")).longValue();
-        loginAs(user, TestData.PASSWORD);
-        MovePage move = new MovePage(driver).openDeposit();
-        move.cardTopUp("500", "4242 4242 4242 4242", "12/30", "123");
-        Assert.assertTrue(move.threeDsShown(), "3-D Secure step should show");
-        move.approve3ds(Api.latestCode(token));
-        Assert.assertTrue(move.resultText().contains("500.00"));
-        Assert.assertEquals(Api.balance(token, id), 600.0, 0.001);
-    }
-
-    @Test(priority = 4, description = "DEP: a declined test card is refused")
-    public void verifyDeclinedCard() {
-        String user = Api.newCustomer("crd");
-        Api.openAccount(Api.login(user, TestData.PASSWORD), "CURRENT", "100");
-        loginAs(user, TestData.PASSWORD);
-        MovePage move = new MovePage(driver).openDeposit();
-        move.cardTopUp("500", "4000 0000 0000 0002", "12/30", "123");
-        Assert.assertTrue(move.errorText().contains("declined"));
-    }
-
-    @Test(priority = 5, description = "WDR: cardless ATM code holds the money, and the ATM pays it out")
-    public void verifyCardlessAtm() {
-        String user = Api.newCustomer("atm");
-        String token = Api.login(user, TestData.PASSWORD);
-        long id = ((Number) Api.openAccount(token, "CURRENT", "3000").get("id")).longValue();
-        Api.setPin(token, TestData.PIN);
-        loginAs(user, TestData.PASSWORD);
-        String code = new MovePage(driver).openWithdraw().atmCode("500", TestData.PIN);
-        Assert.assertTrue(code.matches("\\d{6}"));
-        AtmPage atm = new AtmPage(driver).openPage();
-        atm.withdraw(Api.phone(token), code);
-        Assert.assertTrue(atm.cash().contains("500.00"));
-        Assert.assertEquals(Api.balance(token, id), 2500.0, 0.001);
-    }
-
-    @Test(priority = 6, description = "WDR: the ATM only gives multiples of 100")
-    public void verifyAtmMultiplesOf100() {
-        String user = Api.newCustomer("atm");
-        Api.openAccount(Api.login(user, TestData.PASSWORD), "CURRENT", "3000");
-        loginAs(user, TestData.PASSWORD);
-        MovePage move = new MovePage(driver).openWithdraw();
-        move.submitOnly("250");
-        Assert.assertTrue(move.errorText().contains("100"));
-    }
-
-    @Test(priority = 7, description = "ACT: the opening deposit shows in activity and its receipt can be shared as a picture")
-    public void verifyActivityAndReceipt() {
-        String user = Api.newCustomer("act");
-        Api.openAccount(Api.login(user, TestData.PASSWORD), "CURRENT", "1200");
-        loginAs(user, TestData.PASSWORD);
-        AccountsPage accounts = new AccountsPage(driver).openPage();
-        Assert.assertTrue(accounts.recentHas("Opening deposit"));
-        accounts.openFirstRecent();
-        ReceiptPage receipt = new ResultPage(driver).openReceipt();
-        Assert.assertTrue(receipt.row("Amount").contains("1,200.00"));
-        Assert.assertTrue(receipt.shareButtonShown());
+    @Test(description = "AUTO-ACC-03 | TC-ACC-08 | Verify that a frozen account cannot send money")
+    public void verifyFrozenAccountCannotSend() {
+        Setup.Customer c = Setup.customer("frz", "CURRENT", "1000", true);
+        Api.post(Setup.officer(), "/api/admin/accounts/" + c.accountId() + "/freeze", Map.of());
+        loginAs(c.username(), TestData.PASSWORD);
+        TransferPage t = new TransferPage(driver).openPage();
+        Assert.assertTrue(t.getText(org.openqa.selenium.By.cssSelector("main")).contains("Frozen"), "From account shows Frozen");
+        t.fillUsername("demo", "100");
+        Assert.assertEquals(t.errorText(), "Choose an account.", "The frozen account cannot be chosen");
+        // The server refuses it too, even if someone skips the screen.
+        Api.Res r = Api.post(c.token(), "/api/transactions/transfer", Map.of("fromAccountId", c.accountId(), "toUsername", "demo",
+                "amount", "100", "pin", TestData.PIN));
+        Assert.assertTrue(r.body().contains("is frozen"), "Got: " + r.body());
+        Assert.assertEquals(Setup.balance(c), 1000.0, 0.001);
     }
 }

@@ -141,6 +141,16 @@ public final class Api {
         return String.valueOf(get(token, "/api/me").map().get("user") instanceof Map<?, ?> u ? u.get("phone") : "");
     }
 
+    /** Money held on the account for transfers waiting for the officer's review. */
+    public static double held(String token, long accountId) {
+        for (Map<String, Object> a : get(token, "/api/accounts").list()) {
+            if (((Number) a.get("id")).longValue() == accountId) {
+                return Double.parseDouble(String.valueOf(a.get("holdAmount")));
+            }
+        }
+        throw new IllegalStateException("Account " + accountId + " not found");
+    }
+
     public static double balance(String token, long accountId) {
         for (Map<String, Object> a : get(token, "/api/accounts").list()) {
             if (((Number) a.get("id")).longValue() == accountId) {

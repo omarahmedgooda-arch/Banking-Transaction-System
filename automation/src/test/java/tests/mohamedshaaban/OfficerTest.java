@@ -2,100 +2,92 @@ package tests.mohamedshaaban;
 
 import org.testng.Assert;
 import org.testng.annotations.Test;
-import pages.admin.AuditPage;
+import pages.LoginPage;
+import pages.ResultPage;
+import pages.TransferPage;
 import pages.admin.CustomersPage;
 import pages.admin.ReviewsPage;
 import tests.BaseTest;
 import utils.Api;
 import utils.Config;
+import utils.Setup;
 import utils.TestData;
 
-import java.util.Map;
-
-/** Module: Bank officer console (Mohamed Shaaban). */
+/** Mohamed Shaaban - Officer console (automates TC-CARD-12, 14, 17, 18). */
 public class OfficerTest extends BaseTest {
 
-    /** Makes a held transfer (risk 60) and returns its reference. */
-    private String heldTransfer(String[] out) {
-        String s = Api.newCustomer("hld");
-        String st = Api.login(s, TestData.PASSWORD);
-        Api.openAccount(st, "CURRENT", "170000");
-        long from = ((Number) Api.get(st, "/api/accounts").list().get(0).get("id")).longValue();
-        Api.setPin(st, TestData.PIN);
-        String r = Api.newCustomer("hlr");
-        String to = (String) Api.openAccount(Api.login(r, TestData.PASSWORD), "CURRENT", "100").get("accountNumber");
-        Map<String, Object> res = Api.post(st, "/api/transactions/transfer",
-                Map.of("fromAccountId", from, "toAccountNumber", to, "amount", "160000", "pin", TestData.PIN)).map();
-        @SuppressWarnings("unchecked")
-        Map<String, Object> tx = (Map<String, Object>) res.get("transaction");
-        Assert.assertEquals(tx.get("status"), "PENDING_REVIEW", "Setup: transfer should be held");
-        out[0] = st;
-        return (String) tx.get("reference");
+    @Test(description = "AUTO-CARD-04 | TC-CARD-12 | Verify that a customer cannot use officer pages or APIs")
+    public void verifyCustomerCannotUseOfficerFunctions() {
+        Setup.Customer c = Setup.customer("cust", null, null, false);
+        loginAs(c.username(), TestData.PASSWORD);
+        driver.get(Config.baseUrl() + "/admin");
+        new LoginPage(driver).wait.until(d -> !d.getCurrentUrl().contains("/admin"));
+        Assert.assertFalse(driver.getCurrentUrl().contains("/admin"), "The admin page must not open");
+        Api.Res r = Api.get(c.token(), "/api/admin/customers");
+        Assert.assertEquals(r.status(), 403);
     }
 
-    @Test(priority = 1, description = "REV: officer approves a held transfer and the money moves")
-    public void verifyApproveHeldTransfer() {
-        String[] tok = new String[1];
-        String ref = heldTransfer(tok);
+    @Test(description = "AUTO-CARD-05 | TC-CARD-14 | Verify that the officer can lock and unlock a customer")
+    public void verifyOfficerCanLockAndUnlock() {
+        Setup.Customer c = Setup.customer("lck", null, null, false);
         loginAs(Config.officerUser(), Config.officerPassword());
-        ReviewsPage reviews = new ReviewsPage(driver).openPage();
-        Assert.assertTrue(reviews.has(ref), "Held transfer should be in the queue");
-        reviews.approve(ref);
-        reviews.isDisplayed(ReviewsPage.TOAST);
-        Assert.assertFalse(new ReviewsPage(driver).openPage().has(ref), "It should leave the queue");
+        CustomersPage customers = new CustomersPage(driver).openPage();
+        customers.search(c.username());
+        customers.openCustomer(c.username());
+        customers.act("Lock login");
+        customers.isDisplayed(CustomersPage.TOAST);
+        Assert.assertEquals(Api.post(null, "/api/auth/login", java.util.Map.of("username", c.username(), "password", TestData.PASSWORD)).status(), 423);
+        customers.act("Unlock login");
+        customers.isDisplayed(CustomersPage.TOAST);
+        Assert.assertEquals(Api.post(null, "/api/auth/login", java.util.Map.of("username", c.username(), "password", TestData.PASSWORD)).status(), 200);
     }
 
-    @Test(priority = 2, description = "CUS: officer freezes an account and the customer can't deposit")
-    public void verifyFreezeAccount() {
-        String user = Api.newCustomer("frz");
-        String token = Api.login(user, TestData.PASSWORD);
-        long id = ((Number) Api.openAccount(token, "CURRENT", "500").get("id")).longValue();
-        loginAs(Config.officerUser(), Config.officerPassword());
-        CustomersPage c = new CustomersPage(driver).openPage();
-        c.search(user);
-        c.openCustomer(user);
-        c.act("Freeze");
-        c.isDisplayed(CustomersPage.TOAST);
-        Api.Res dep = Api.post(token, "/api/transactions/deposit", Map.of("accountId", id, "amount", "100"));
-        Assert.assertNotEquals(dep.status(), 200, "A frozen account must refuse money");
+    /** A transfer the Fraud Guard holds: new receiver + almost the whole balance + near the daily limit = 60 points. */
+    private String[] heldTransfer() {
+        Setup.Customer s = Setup.customer("hold", "CURRENT", "170000", true);
+        Setup.Customer to = Setup.customer("holdr", "CURRENT", "100", false);
+        loginAs(s.username(), TestData.PASSWORD);
+        TransferPage t = new TransferPage(driver).openPage();
+        t.fillNumber(to.accountNumber(), "160000", null);
+        t.send().enter(TestData.PIN);
+        ResultPage r = new ResultPage(driver);
+        Assert.assertEquals(r.title(), "Transfer on hold");
+        String ref = r.reference();
+        Assert.assertEquals(Api.held(s.token(), s.accountId()), 160002.0, 0.001, "160,000 + 2 fee is held, not sent");
+        return new String[] {s.username(), String.valueOf(s.accountId()), s.token(), to.token(), String.valueOf(to.accountId()), ref};
     }
 
-    @Test(priority = 3, description = "CUS: officer resets a customer's PIN and transfers ask for a new one")
-    public void verifyResetPin() {
-        String user = Api.newCustomer("rpn");
-        String token = Api.login(user, TestData.PASSWORD);
-        Api.openAccount(token, "CURRENT", "500");
-        Api.setPin(token, TestData.PIN);
-        loginAs(Config.officerUser(), Config.officerPassword());
-        CustomersPage c = new CustomersPage(driver).openPage();
-        c.search(user);
-        c.openCustomer(user);
-        c.act("Reset PIN");
-        c.isDisplayed(CustomersPage.TOAST);
-        Assert.assertEquals(Api.get(token, "/api/me/pin").map().get("set"), false);
+    @Test(description = "AUTO-CARD-06 | TC-CARD-17 | Verify that the officer can approve a held transfer")
+    public void verifyOfficerCanApproveHeldTransfer() {
+        Setup.nightRuleOff();
+        try {
+            String[] h = heldTransfer();
+            loginAs(Config.officerUser(), Config.officerPassword());
+            ReviewsPage reviews = new ReviewsPage(driver).openPage();
+            Assert.assertTrue(reviews.has(h[5]), "Held transfer should be in the Review queue");
+            reviews.approve(h[5]);
+            reviews.isDisplayed(ReviewsPage.TOAST);
+            Assert.assertEquals(Api.balance(h[3], Long.parseLong(h[4])), 160100.0, 0.001, "Receiver gets the money");
+            Assert.assertEquals(Api.balance(h[2], Long.parseLong(h[1])), 9998.0, 0.001, "Sender paid 160,000 + 2 fee");
+        } finally {
+            Setup.nightRuleOn();
+        }
     }
 
-    @Test(priority = 4, description = "AUD: the audit log chain is intact")
-    public void verifyAuditIntegrity() {
-        loginAs(Config.officerUser(), Config.officerPassword());
-        AuditPage a = new AuditPage(driver).openPage();
-        a.verify();
-        Assert.assertTrue(a.has("intact") || a.has("OK") || a.has("valid"), "Verify should report the chain is intact");
-    }
-
-    @Test(priority = 5, description = "CSH: the teller confirms a cash reference and the customer's balance goes up")
-    public void verifyCashDesk() {
-        String user = Api.newCustomer("csh");
-        String token = Api.login(user, TestData.PASSWORD);
-        long id = ((Number) Api.openAccount(token, "CURRENT", "100").get("id")).longValue();
-        String ref = (String) Api.post(token, "/api/cash/deposit", Map.of("accountId", id, "amount", "900")).map().get("reference");
-        loginAs(Config.officerUser(), Config.officerPassword());
-        pages.BasePage p = new pages.BasePage(driver);
-        p.open("/admin/cash");
-        p.type(org.openqa.selenium.By.id("cash-ref"), ref);
-        p.type(org.openqa.selenium.By.id("cash-amount"), "900");
-        p.myClick(org.openqa.selenium.By.cssSelector("[data-testid='cash-desk'] button.btn.primary"));
-        p.isDisplayed(pages.BasePage.TOAST);
-        Assert.assertEquals(Api.balance(token, id), 1000.0, 0.001);
+    @Test(description = "AUTO-CARD-07 | TC-CARD-18 | Verify that the officer can reject a held transfer")
+    public void verifyOfficerCanRejectHeldTransfer() {
+        Setup.nightRuleOff();
+        try {
+            String[] h = heldTransfer();
+            loginAs(Config.officerUser(), Config.officerPassword());
+            ReviewsPage reviews = new ReviewsPage(driver).openPage();
+            reviews.reject(h[5]);
+            reviews.isDisplayed(ReviewsPage.TOAST);
+            Assert.assertEquals(Api.held(h[2], Long.parseLong(h[1])), 0.0, 0.001, "Held money is free again for the sender");
+            Assert.assertEquals(Api.balance(h[2], Long.parseLong(h[1])), 170000.0, 0.001, "Sender keeps the full balance");
+            Assert.assertEquals(Api.balance(h[3], Long.parseLong(h[4])), 100.0, 0.001, "Receiver gets nothing");
+        } finally {
+            Setup.nightRuleOn();
+        }
     }
 }
