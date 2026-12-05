@@ -77,6 +77,7 @@ public final class Bank {
         ai.extraContext(uid -> aiContext(uid));
         this.cards = new CardService(db, repos, settings, audit, notifications, transactions, coach);
         this.claims = new ProfileClaimService(db, repos, mail, audit);
+        this.claims.afterClaim(telegram::requirePhoneCheck);
         push.alsoTelegram(telegram::send);
         push.upcoming(uid -> life.upcoming(uid, 7));
         notifications.listenReminders(push::remind);

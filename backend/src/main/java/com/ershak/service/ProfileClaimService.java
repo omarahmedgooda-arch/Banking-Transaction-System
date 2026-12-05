@@ -151,6 +151,13 @@ public class ProfileClaimService {
         return Map.of("done", true);
     }
 
+    private volatile java.util.function.LongConsumer afterClaim = id -> { };
+
+    /** Runs after the e-mail and phone are saved, e.g. to ask for the phone check on Telegram. */
+    public void afterClaim(java.util.function.LongConsumer hook) {
+        this.afterClaim = hook;
+    }
+
     private void apply(long userId, String email, String phone) {
         db.inTransaction(c -> {
             try (PreparedStatement ps = c.prepareStatement("UPDATE users SET email = ?, phone = ? WHERE id = ?")) {
@@ -168,5 +175,6 @@ public class ProfileClaimService {
             audit.append(c, who, "PROFILE_CLAIMED", "e-mail and phone set by the account's person");
             return null;
         });
+        afterClaim.accept(userId); // the phone is confirmed on Telegram, not by the e-mail code
     }
 }
