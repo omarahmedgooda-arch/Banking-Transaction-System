@@ -72,6 +72,9 @@ public final class Api {
                 bank.guard.requireEmailCheck(user.getId());
                 body.put("step", bank.guard.start(user, "VERIFY_EMAIL"));
             }
+            if (!com.ershak.service.LoginGuard.exempt(user)) {
+                bank.telegram.requirePhoneCheck(user.getId()); // only when the bot is set up on this server
+            }
             ctx.status(201).json(body);
         });
         app.post("/api/auth/login", ctx -> {
@@ -190,6 +193,10 @@ public final class Api {
         app.get("/api/accounts", ctx -> ctx.json(
                 bank.accounts.listForUser(session(ctx).userId()).stream().map(AccountDto::of).toList()));
         app.post("/api/accounts", ctx -> {
+            if (bank.telegram.phoneCheckPending(session(ctx).userId())) {
+                throw new ValidationException("PHONE_NOT_VERIFIED",
+                        "Confirm your mobile number on Telegram before opening an account.");
+            }
             AccountType type = parseType(ctx.str("type"));
             ctx.status(201).json(AccountDto.of(
                     bank.accounts.open(session(ctx).userId(), type, ctx.decimal("initialDeposit"))));

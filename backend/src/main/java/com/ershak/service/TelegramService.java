@@ -47,6 +47,11 @@ public class TelegramService {
             } catch (java.sql.SQLException exists) {
                 // already there
             }
+            // Sign-ups that still have to prove the mobile number is theirs (REG-1, NTF-3).
+            try (var st = c.createStatement()) {
+                st.execute("CREATE TABLE IF NOT EXISTS phone_checks (user_id INTEGER PRIMARY KEY REFERENCES users (id), "
+                        + "verified INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL)");
+            }
             return null;
         });
         if (enabled()) {
@@ -65,7 +70,35 @@ public class TelegramService {
 
     public Map<String, Object> status(long userId) {
         return Map.of("enabled", enabled(), "linked", chatId(userId) != null, "phoneVerified", phoneVerified(userId),
-                "bot", botName() == null ? "" : botName());
+                "bot", botName() == null ? "" : botName(), "phoneCheck", phoneCheckPending(userId));
+    }
+
+    /** A new customer must confirm on Telegram that the mobile number is theirs before opening an account. */
+    public void requirePhoneCheck(long userId) {
+        if (!enabled()) {
+            return; // no bot on this server: nothing to check with
+        }
+        db.inTransaction(c -> {
+            try (PreparedStatement ps = c.prepareStatement(
+                    "INSERT OR REPLACE INTO phone_checks (user_id, verified, created_at) VALUES (?, 0, ?)")) {
+                ps.setLong(1, userId);
+                ps.setLong(2, System.currentTimeMillis());
+                ps.executeUpdate();
+            }
+            return null;
+        });
+    }
+
+    /** True while a new customer has not confirmed the number yet. Accounts from before this check have no row. */
+    public boolean phoneCheckPending(long userId) {
+        return db.read(c -> {
+            try (PreparedStatement ps = c.prepareStatement("SELECT verified FROM phone_checks WHERE user_id = ?")) {
+                ps.setLong(1, userId);
+                try (ResultSet rs = ps.executeQuery()) {
+                    return rs.next() && rs.getInt(1) == 0;
+                }
+            }
+        });
     }
 
     /** One-time link for the customer to open in Telegram. */
@@ -194,6 +227,10 @@ public class TelegramService {
                     try (PreparedStatement ps = c.prepareStatement("UPDATE telegram_links SET phone_verified_at = ? WHERE user_id = ?")) {
                         ps.setLong(1, System.currentTimeMillis());
                         ps.setLong(2, linked);
+                        ps.executeUpdate();
+                    }
+                    try (PreparedStatement ps = c.prepareStatement("UPDATE phone_checks SET verified = 1 WHERE user_id = ?")) {
+                        ps.setLong(1, linked);
                         ps.executeUpdate();
                     }
                     return null;

@@ -16,6 +16,7 @@ const EXACT = {
   // registration and profile
   'An account with this email already exists.': 'فيه حساب بالإيميل ده قبل كده.',
   'An account with this phone number already exists.': 'فيه حساب برقم الموبايل ده قبل كده.',
+  'Confirm your mobile number on Telegram before opening an account.': 'أكّد رقم موبايلك على تليجرام الأول، وبعدين افتح الحساب.',
   'That username is already taken. Try another.': 'اسم المستخدم ده محجوز. جرّب اسم تاني.',
   'Username must be 3-30 letters, numbers, dots or underscores.': 'اسم المستخدم من 3 لـ 30 حرف أو رقم أو نقطة أو _.',
   'Enter a valid Egyptian mobile number, like 01012345678.': 'اكتب رقم موبايل مصري صحيح، زي 01012345678.',
