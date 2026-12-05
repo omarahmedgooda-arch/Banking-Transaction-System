@@ -64,6 +64,7 @@ export default function CompleteProfile() {
             <form className="stack" onSubmit={verify}>
               <p className="small">{L(`We sent a 6-digit code to ${step.emailHint}.`, `بعتنالك كود 6 أرقام على ${step.emailHint}.`)}</p>
               <input className="input num" dir="ltr" inputMode="numeric" maxLength={6} autoFocus placeholder="••••••" aria-label={L('Code', 'الكود')} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} />
+              <p className="tiny muted">{L("Can't find it? Check your Spam or Promotions folder.", 'مش لاقيه؟ بص في الـ Spam أو Promotions.')}</p>
               {step.devCode && <p className="tiny muted">Test mode: {step.devCode}</p>}
               {error && <p className="error-text" role="alert">{error}</p>}
               <button type="submit" className="btn primary block" disabled={busy || code.length !== 6}>{L('Confirm', 'تأكيد')}</button>
