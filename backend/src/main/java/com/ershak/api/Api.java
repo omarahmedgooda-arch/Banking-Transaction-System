@@ -32,7 +32,8 @@ public final class Api {
 
     private static final String SESSION = "session";
     private static final Set<String> PUBLIC = Set.of("/api/health", "/api/config", "/api/auth/login", "/api/auth/register",
-            "/api/atm/withdraw", "/api/auth/step/verify", "/api/auth/step/resend", "/api/auth/step/passkey-options", "/api/auth/step/passkey");
+            "/api/atm/withdraw", "/api/auth/step/verify", "/api/auth/step/resend", "/api/auth/step/passkey-options", "/api/auth/step/passkey",
+            "/api/auth/passkey/start");
 
     private final Bank bank;
     // ERSHAK_TEST_MODE=true (local automation runs only) raises the limits so a test suite can log in many times.
@@ -66,14 +67,14 @@ public final class Api {
             com.ershak.security.HumanCheck.check(ctx.str("website"), ctx.str("captcha"), ctx.ip());
             var user = bank.auth.register(ctx.str("fullName"), ctx.str("email"), ctx.str("phone"),
                     ctx.str("username"), ctx.str("password"));
+            if (!com.ershak.service.LoginGuard.exempt(user)) {
+                bank.telegram.requirePhoneCheck(user.getId()); // only when the bot is set up on this server
+            }
             Map<String, Object> body = new LinkedHashMap<>();
             body.put("user", UserDto.of(user));
             if (bank.guard.active() && !com.ershak.service.LoginGuard.exempt(user)) {
                 bank.guard.requireEmailCheck(user.getId());
                 body.put("step", bank.guard.start(user, "VERIFY_EMAIL"));
-            }
-            if (!com.ershak.service.LoginGuard.exempt(user)) {
-                bank.telegram.requirePhoneCheck(user.getId()); // only when the bot is set up on this server
             }
             ctx.status(201).json(body);
         });
@@ -99,6 +100,11 @@ public final class Api {
             ctx.json(loggedIn(user, ctx));
         });
         app.post("/api/auth/step/resend", ctx -> ctx.json(bank.guard.resend(ctx.str("challengeId"))));
+        // Login with Face ID / fingerprint only, on a device that already has a passkey (no password).
+        app.post("/api/auth/passkey/start", ctx -> {
+            loginLimiter.check(ctx.ip(), BankClock.nowMillis());
+            ctx.json(bank.guard.passkeyLoginStart(ctx.str("username"), rpId(ctx)));
+        });
         app.post("/api/auth/step/passkey-options", ctx -> ctx.json(bank.guard.passkeyOptions(ctx.str("challengeId"), rpId(ctx))));
         app.post("/api/auth/step/passkey", ctx -> {
             loginLimiter.check(ctx.ip(), BankClock.nowMillis());
@@ -165,6 +171,7 @@ public final class Api {
 
         // ----- transfer PIN
         Dto.claimCheck = bank.claims::needed;
+        Dto.phoneCheck = bank.telegram::phoneCheckPending;
         // A ready-made account: its person types their own e-mail and phone at first login.
         app.post("/api/me/claim", ctx -> ctx.json(bank.claims.start(session(ctx).userId(), ctx.str("email"), ctx.str("phone"))));
         app.post("/api/me/claim/verify", ctx -> {

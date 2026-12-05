@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
-import { get } from '../api';
+import { get, post } from '../api';
+import { Fingerprint } from 'lucide-react';
+import { bioUser, forgetBio, platformAvailable, rememberBio, usePasskey } from '../passkey';
+import { isNative } from '../native';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth';
 import Icon from '../components/Icon';
@@ -10,7 +13,7 @@ import { useL } from '../prefs';
 
 export default function Login() {
   const L = useL();
-  const { login, user, ready } = useAuth();
+  const { login, complete, user, ready } = useAuth();
   const navigate = useNavigate();
   const [form, setForm] = useState({ username: '', password: '' });
   const [error, setError] = useState(null);
@@ -19,6 +22,40 @@ export default function Login() {
   const [demoLogin, setDemoLogin] = useState(false);
   const [step, setStep] = useState(null);
   useEffect(() => { get('/api/config').then((c) => setDemoLogin(!!c.demoLogin)).catch(() => {}); }, []);
+  // This device logs in with Face ID / fingerprint: offer it first, and open it at once unless the person just logged out.
+  const [bio, setBio] = useState(null); // the remembered username
+  useEffect(() => {
+    if (!ready || user) return;
+    const who = bioUser();
+    if (!who || isNative()) return;
+    platformAvailable().then((ok) => {
+      if (!ok) return;
+      setBio(who);
+      let skip = false;
+      try { skip = sessionStorage.getItem('ershak.noAutoBio') === '1'; sessionStorage.removeItem('ershak.noAutoBio'); } catch { /* private mode */ }
+      if (!skip) bioLogin(who, true);
+    });
+  }, [ready]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const go = (u) => navigate(u.mustChangePassword ? '/change-password' : u.completeProfile ? '/complete-profile' : u.role === 'ADMIN' ? '/admin' : '/');
+  const bioLogin = async (who, auto = false) => {
+    setBusy(true);
+    setError(null);
+    try {
+      const o = await post('/api/auth/passkey/start', { username: who });
+      const a = await usePasskey(o);
+      const res = await post('/api/auth/step/passkey', { challengeId: o.challengeId, ...a, remember: true });
+      const u = complete(res);
+      rememberBio(u.username);
+      go(u);
+    } catch (err) {
+      if (err?.code === 'NO_PASSKEY') { forgetBio(); setBio(null); }
+      // Closing the fingerprint window (or a browser that needs a tap first) is not an error worth showing.
+      if (!(err?.name === 'NotAllowedError' || err?.name === 'AbortError') && !(auto && err?.code === 'NO_PASSKEY')) setError(err);
+    } finally {
+      setBusy(false);
+    }
+  };
 
   if (ready && user) return <Navigate to={user.role === 'ADMIN' ? '/admin' : '/'} replace />;
 
@@ -44,7 +81,6 @@ export default function Login() {
 
   const locked = error?.code === 'USER_LOCKED';
   const byBank = locked && error.body?.byBank === true;
-  const go = (u) => navigate(u.mustChangePassword ? '/change-password' : u.completeProfile ? '/complete-profile' : u.role === 'ADMIN' ? '/admin' : '/');
 
   if (step) {
     return <div className="auth"><SecondStep step={step} onDone={go} onCancel={() => { setStep(null); setForm((f) => ({ ...f, password: '' })); }} /></div>;
@@ -70,6 +106,16 @@ export default function Login() {
                 : error.message}
             </p>
           </div>
+        </div>
+      )}
+
+      {bio && (
+        <div className="stack" style={{ alignItems: 'center', gap: 10 }} data-testid="bio-login">
+          <button type="button" className="btn primary block" disabled={busy} onClick={() => bioLogin(bio)} style={{ gap: 10 }}>
+            <Fingerprint size={22} /> {L(`Log in with fingerprint · ${bio}`, `ادخل بالبصمة · ${bio}`)}
+          </button>
+          <button type="button" className="btn ghost sm" onClick={() => { forgetBio(); setBio(null); }}>{L('Use another account', 'ادخل بحساب تاني')}</button>
+          <p className="tiny muted">{L('or with your password', 'أو بالباسورد')}</p>
         </div>
       )}
 

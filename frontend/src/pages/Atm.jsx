@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Banknote } from 'lucide-react';
 import { post } from '../api';
-import { egp } from '../format';
+import { egp, onlyDigits } from '../format';
 import { useL } from '../prefs';
 
 /** A simulated Ershak ATM (public, no login): "Cardless withdrawal" with mobile number + 6-digit code. */
@@ -38,7 +38,7 @@ export default function Atm() {
           <div className="field"><label htmlFor="atm-phone" style={{ color: '#cfd8ea' }}>{L('Mobile number', 'رقم الموبايل')}</label>
             <input id="atm-phone" className="input num" dir="ltr" inputMode="tel" placeholder="01012345678" value={phone} onChange={(e) => setPhone(e.target.value)} /></div>
           <div className="field"><label htmlFor="atm-code" style={{ color: '#cfd8ea' }}>{L('6-digit code from the app', 'الكود (6 أرقام) من التطبيق')}</label>
-            <input id="atm-code" className="input num" dir="ltr" inputMode="numeric" maxLength={6} type="password" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} /></div>
+            <input id="atm-code" className="input num" dir="ltr" inputMode="numeric" type="password" value={code} onChange={(e) => setCode(onlyDigits(e.target.value, 6))} /></div>
           {error && <div role="alert" className="alert bad small">{error}</div>}
           <button className="btn primary block" disabled={busy}>{busy ? L('Checking…', 'بيتأكد…') : L('Withdraw', 'اسحب')}</button>
         </form>

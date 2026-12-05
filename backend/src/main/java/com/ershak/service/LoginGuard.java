@@ -219,6 +219,9 @@ public class LoginGuard {
 
     public Map<String, Object> resend(String challengeId) {
         Challenge ch = find(challengeId);
+        if (PASSKEY_LOGIN.equals(ch.purpose)) {
+            throw new ValidationException("PASSKEY_ONLY", "Use your fingerprint or Face ID for this step.");
+        }
         if (BankClock.nowMillis() - ch.sentAt < 30_000) {
             throw new ValidationException("WAIT", "Wait 30 seconds before asking for a new code.");
         }
@@ -253,6 +256,10 @@ public class LoginGuard {
     /** Checks an e-mail or authenticator code. Returns the user on success. */
     public User verifyCode(String challengeId, String method, String code) {
         Challenge ch = find(challengeId);
+        if (PASSKEY_LOGIN.equals(ch.purpose)) {
+            // No password was typed for this one, so only the passkey itself may finish it.
+            throw new ValidationException("PASSKEY_ONLY", "Use your fingerprint or Face ID for this step.");
+        }
         if (ch.tries >= MAX_TRIES) {
             challenges.remove(ch.id);
             throw new AuthenticationException("CODE_LOCKED", "Too many wrong codes. Log in again.");
@@ -265,7 +272,8 @@ public class LoginGuard {
             if (BankClock.nowMillis() > ch.expiresAt) {
                 throw new AuthenticationException("CODE_EXPIRED", "The code expired. Ask for a new one.");
             }
-            ok = code != null && Hashing.sha256(ch.id + ":" + code.trim()).equals(ch.codeHash);
+            String clean = Totp.asciiDigits(code);
+            ok = clean != null && ch.codeHash != null && Hashing.sha256(ch.id + ":" + clean).equals(ch.codeHash);
         }
         if (!ok) {
             ch.tries++;
@@ -274,6 +282,38 @@ public class LoginGuard {
         }
         challenges.remove(ch.id);
         return finish(ch);
+    }
+
+    static final String PASSKEY_LOGIN = "PASSKEY_LOGIN";
+
+    /**
+     * Login without the password: Face ID / fingerprint on a device that already holds a passkey for this user.
+     * One answer for an unknown user and for a user with no passkey, so nobody learns which usernames exist.
+     */
+    public Map<String, Object> passkeyLoginStart(String username, String rpId) {
+        String clean = username == null ? "" : username.trim().toLowerCase();
+        User u = clean.isEmpty() ? null : db.read(c -> repos.users().findByUsername(c, clean)).orElse(null);
+        List<String> ids = u == null ? List.of() : passkeyIds(u.getId());
+        if (u == null || ids.isEmpty()) {
+            throw new ValidationException("NO_PASSKEY", "No fingerprint is set up for this account. Log in with your password.");
+        }
+        if (u.isLocked(BankClock.nowMillis())) {
+            throw new com.ershak.exception.AccountLockedException(u.getLockedUntil());
+        }
+        if (active() && !exempt(u) && !emailVerified(u.getId())) {
+            throw new ValidationException("NO_PASSKEY", "Log in with your password first to confirm your e-mail.");
+        }
+        Challenge ch = new Challenge(WebAuthn.b64(randomBytes(18)), u.getId(), PASSKEY_LOGIN);
+        ch.expiresAt = BankClock.nowMillis();
+        ch.passkeyChallenge = WebAuthn.b64(randomBytes(32));
+        cleanup();
+        challenges.put(ch.id, ch);
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("challengeId", ch.id);
+        out.put("challenge", ch.passkeyChallenge);
+        out.put("rpId", rpId);
+        out.put("allowCredentials", ids);
+        return out;
     }
 
     public Map<String, Object> passkeyOptions(String challengeId, String rpId) {
@@ -363,6 +403,8 @@ public class LoginGuard {
                     ps.executeUpdate();
                 }
                 audit.append(c, u.getUsername(), "EMAIL_VERIFIED", u.getEmail());
+            } else if (PASSKEY_LOGIN.equals(ch.purpose)) {
+                audit.append(c, u.getUsername(), "LOGIN", "Logged in with Face ID / fingerprint");
             } else {
                 audit.append(c, u.getUsername(), "LOGIN_2FA", "Second step passed on a new device");
             }

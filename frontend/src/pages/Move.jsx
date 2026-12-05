@@ -7,7 +7,7 @@ import PinPad from '../components/PinPad';
 import SetPin from '../components/SetPin';
 import { useToast } from '../components/Toast';
 import { AmountInput, ErrorCard, Skeleton, TopBar, useLoader } from '../components/ui';
-import { dateTime, egp } from '../format';
+import { dateTime, egp, onlyDigits } from '../format';
 import { useL } from '../prefs';
 
 /**
@@ -150,7 +150,7 @@ export default function Move() {
           <p className="small muted">{L(`Your card bank sent a code to your phone to approve ${egp(pending3ds.amount)}.`, `بنك الكارت بعتلك كود على موبايلك علشان توافق على ${egp(pending3ds.amount)}.`)}
             {' '}<Link to="/messages" target="_blank">{L('Phone messages', 'رسايل الموبايل')}</Link></p>
           {error && <p className="error-text">{error}</p>}
-          <input id="card-otp" className="input num" inputMode="numeric" maxLength={6} dir="ltr" value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))} />
+          <input id="card-otp" className="input num" inputMode="numeric" dir="ltr" autoComplete="one-time-code" value={otp} onChange={(e) => setOtp(onlyDigits(e.target.value, 6))} />
           <button className="btn primary block" disabled={busy || otp.length !== 6}>{L('Approve', 'موافقة')}</button>
           <button type="button" className="btn ghost block" onClick={() => setPending3ds(null)}>{L('Cancel', 'إلغاء')}</button>
         </form>

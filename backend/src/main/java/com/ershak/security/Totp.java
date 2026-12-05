@@ -22,12 +22,31 @@ public final class Totp {
         return sb.toString();
     }
 
+    /** "١٢٣ ٤٥٦" -> "123456": Arabic or Persian digits from a phone keyboard, spaces from a copied code. */
+    public static String asciiDigits(String code) {
+        if (code == null) {
+            return null;
+        }
+        StringBuilder sb = new StringBuilder();
+        for (char ch : code.toCharArray()) {
+            if (ch >= '\u0660' && ch <= '\u0669') {
+                sb.append((char) ('0' + ch - '\u0660'));
+            } else if (ch >= '\u06F0' && ch <= '\u06F9') {
+                sb.append((char) ('0' + ch - '\u06F0'));
+            } else if (!Character.isWhitespace(ch)) {
+                sb.append(ch);
+            }
+        }
+        return sb.toString();
+    }
+
     public static String uri(String secret, String account) {
         return "otpauth://totp/Ershak:" + account + "?secret=" + secret + "&issuer=Ershak&digits=6&period=30";
     }
 
     /** Accepts the current code and one step either side (clock drift). */
     public static boolean verify(String secret, String code, long nowMillis) {
+        code = asciiDigits(code);
         if (code == null || !code.trim().matches("\\d{6}")) {
             return false;
         }
