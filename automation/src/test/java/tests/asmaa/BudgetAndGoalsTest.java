@@ -24,7 +24,11 @@ public class BudgetAndGoalsTest extends BaseTest {
         new BudgetPage(driver).openPage().setBudget("8000");
         HomePage home = new HomePage(driver);
         home.open("/");
-        Assert.assertTrue(home.budgetCardText().replace(",", "").contains("8000"), "The budget ring should use 8,000");
+        String card = home.wait.until(d -> {
+            String text = home.budgetCardText();
+            return text.replace(",", "").contains("8000") ? text : null;
+        });
+        Assert.assertTrue(card.replace(",", "").contains("8000"), "The budget ring should use 8,000");
     }
 
     @Test(description = "AUTO-COACH-05 | TC-COACH-11 | Verify the low budget alert")
