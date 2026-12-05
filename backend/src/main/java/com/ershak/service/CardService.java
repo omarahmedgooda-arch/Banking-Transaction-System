@@ -95,9 +95,11 @@ public class CardService {
             Map<String, Object> card = current(c, userId, false);
             update(c, (Long) card.get("id"), "status", frozen ? "FROZEN" : "ACTIVE");
             audit.append(c, username(c, userId), frozen ? "CARD_FROZEN" : "CARD_UNFROZEN", "Card •••• " + last4((String) card.get("number")));
-            notifications.notify(c, userId, "INFO", frozen ? "الكارت اتجمّد" : "الكارت اشتغل تاني",
+            notifications.notify(c, userId, "INFO", frozen ? "Card frozen" : "Card working again",
                     frozen ? "Your Ershak card is frozen. Every payment will be declined until you unfreeze it."
-                            : "Your Ershak card works again.");
+                            : "Your Ershak card works again.",
+                    frozen ? "الكارت اتجمّد" : "الكارت اشتغل تاني",
+                    frozen ? "كارت قرشك متجمّد. أي عملية دفع هتترفض لحد ما تفكّه." : "كارت قرشك اشتغل تاني.");
             return view(c, current(c, userId, false), false);
         });
     }
@@ -168,8 +170,10 @@ public class CardService {
             }
             audit.append(c, username(c, userId), "CARD_REPLACED", "•••• " + last4((String) old.get("number"))
                     + " → •••• " + last4((String) fresh.get("number")));
-            notifications.notify(c, userId, "INFO", "كارت جديد", "Your old card •••• " + last4((String) old.get("number"))
-                    + " is closed. The new one ends in " + last4((String) fresh.get("number")) + ".");
+            notifications.notify(c, userId, "INFO", "New card", "Your old card •••• " + last4((String) old.get("number"))
+                    + " is closed. The new one ends in " + last4((String) fresh.get("number")) + ".",
+                    "كارت جديد", "الكارت القديم •••• " + last4((String) old.get("number"))
+                    + " اتقفل. الجديد آخره " + last4((String) fresh.get("number")) + ".");
             return view(c, current(c, userId, false), false);
         });
     }
@@ -242,8 +246,10 @@ public class CardService {
             }
             if (decline != null) {
                 long id = insertPayment(c, cardId, userId, m, amount, "DECLINED", decline, null);
-                notifications.notify(c, userId, "INFO", "عملية اترفضت على الكارت",
-                        m + " tried to charge " + Money.format(amount) + " on card •••• " + last4(num) + ": declined (" + decline + ").");
+                notifications.notify(c, userId, "INFO", "Card payment declined",
+                        m + " tried to charge " + Money.format(amount) + " on card •••• " + last4(num) + ": declined (" + decline + ").",
+                        "عملية اترفضت على الكارت",
+                        m + " حاول يسحب " + Money.format(amount) + " من الكارت •••• " + last4(num) + "، واترفضت (" + declineAr(decline) + ").");
                 audit.append(c, "card", "CARD_DECLINED", "payment " + id + " " + decline);
                 return Map.<String, Object>of("declined", decline); // recorded; the error is thrown after commit
             }
@@ -290,9 +296,12 @@ public class CardService {
                 if (tries >= MAX_OTP_TRIES) {
                     transactions.releaseAtmHold(c, accountId, amount);
                     finish(c, paymentId, "DECLINED", "Wrong code 3 times", null);
-                    notifications.notify(c, userId, "HOLD", "محاولة دفع اتوقفت",
+                    notifications.notify(c, userId, "HOLD", "Card payment stopped",
                             "A payment of " + Money.format(amount) + " to " + p.get("merchant")
-                                    + " was stopped after 3 wrong codes. If it wasn't you, freeze your card.");
+                                    + " was stopped after 3 wrong codes. If it wasn't you, freeze your card.",
+                            "محاولة دفع اتوقفت",
+                            "عملية دفع بـ " + Money.format(amount) + " لـ " + p.get("merchant")
+                                    + " اتوقفت بعد 3 أكواد غلط. لو مش إنت، جمّد الكارت.");
                     return Map.<String, Object>of("status", "DECLINED", "message", "Wrong code 3 times. The payment was cancelled.");
                 }
                 try (PreparedStatement ps = c.prepareStatement("UPDATE card_payments SET tries = ? WHERE id = ?")) {
@@ -300,12 +309,14 @@ public class CardService {
                     ps.setLong(2, paymentId);
                     ps.executeUpdate();
                 }
-                return Map.<String, Object>of("status", "PENDING_3DS", "message", "Wrong code. " + (MAX_OTP_TRIES - tries) + " tries left.");
+                return Map.<String, Object>of("status", "PENDING_3DS", "message", "Wrong code. " + (MAX_OTP_TRIES - tries) + (MAX_OTP_TRIES - tries == 1 ? " try" : " tries") + " left.");
             }
             Transaction t = transactions.completeAtm(c, userId, accountId, amount, "Card payment · " + p.get("merchant"));
             finish(c, paymentId, "PAID", null, t.getId());
-            notifications.notify(c, userId, "INFO", "دفعت بالكارت", "You paid " + Money.format(amount) + " to " + p.get("merchant")
-                    + " with card •••• " + p.get("last4") + ".");
+            notifications.notify(c, userId, "INFO", "Card payment", "You paid " + Money.format(amount) + " to " + p.get("merchant")
+                    + " with card •••• " + p.get("last4") + ".",
+                    "دفعت بالكارت", "دفعت " + Money.format(amount) + " لـ " + p.get("merchant")
+                    + " بالكارت •••• " + p.get("last4") + ".");
             Map<String, Object> ok = new LinkedHashMap<>();
             ok.put("status", "PAID");
             ok.put("message", "Payment done.");
@@ -544,5 +555,17 @@ public class CardService {
         } catch (Exception e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    private static String declineAr(String reason) {
+        return switch (reason) {
+            case "Card closed" -> "الكارت مقفول";
+            case "Wrong expiry or CVV" -> "تاريخ الانتهاء أو الـ CVV غلط";
+            case "Card expired" -> "الكارت منتهي";
+            case "Card frozen" -> "الكارت متجمّد";
+            case "Online payments are off" -> "الدفع أونلاين مقفول";
+            case "Monthly card limit" -> "عدّى حد الكارت الشهري";
+            default -> reason;
+        };
     }
 }

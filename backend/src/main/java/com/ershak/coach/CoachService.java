@@ -148,7 +148,10 @@ public class CoachService {
     public void deleteCategory(long userId, long categoryId) {
         db.inTransaction(c -> {
             Category cat = dao.findCategory(c, categoryId).orElseThrow(() -> new NotFoundException("Category"));
-            if (cat.builtIn() || cat.userId() != userId) {
+            if (!cat.builtIn() && cat.userId() != userId) {
+                throw new NotFoundException("Category");
+            }
+            if (cat.builtIn()) {
                 throw new ForbiddenException();
             }
             if (dao.countExpensesInCategory(c, categoryId) > 0) {
@@ -358,7 +361,7 @@ public class CoachService {
         return db.read(c -> {
             SavingsGoal g = repos.goals().findById(c, goalId).orElseThrow(() -> new NotFoundException("Goal"));
             if (g.getUserId() != userId) {
-                throw new ForbiddenException();
+                throw new NotFoundException("Goal");
             }
             YearMonth now = YearMonth.from(BankClock.now());
             BigDecimal remaining = g.getTargetAmount().subtract(g.getSavedAmount()).max(BigDecimal.ZERO);
@@ -616,14 +619,20 @@ public class CoachService {
                 dao.markAlert(c, userId, month, "BUDGET_90");
                 dao.markAlert(c, userId, month, "BUDGET_75");
                 alerts.add(alert(c, userId, "عديت الميزانية", "صرفت " + CoachMessages.egp(spent) + " من "
-                        + CoachMessages.egp(budget.get()) + ". من النهارده الأساسي بس لحد أول الشهر."));
+                        + CoachMessages.egp(budget.get()) + ". من النهارده الأساسي بس لحد أول الشهر.",
+                        "Over budget", "You spent " + egpEn(spent) + " of " + egpEn(budget.get())
+                        + ". From today, essentials only until the 1st of the month."));
             } else if (used.compareTo(new BigDecimal("90")) >= 0 && dao.markAlert(c, userId, month, "BUDGET_90")) {
                 dao.markAlert(c, userId, month, "BUDGET_75");
                 alerts.add(alert(c, userId, "فاضل 10% بس", "فاضل " + CoachMessages.egp(budget.get().subtract(spent))
-                        + " لآخر الشهر. الحاجات اللي مش أساسية تستنى."));
+                        + " لآخر الشهر. الحاجات اللي مش أساسية تستنى.",
+                        "Only 10% left", egpEn(budget.get().subtract(spent))
+                        + " left until the end of the month. Things that aren't essential can wait."));
             } else if (used.compareTo(new BigDecimal("75")) >= 0 && dao.markAlert(c, userId, month, "BUDGET_75")) {
                 alerts.add(alert(c, userId, "صرفت 75% من الميزانية", "فاضل " + CoachMessages.egp(budget.get().subtract(spent))
-                        + ". خلّي بالك الأيام الجاية."));
+                        + ". خلّي بالك الأيام الجاية.",
+                        "75% of the budget spent", egpEn(budget.get().subtract(spent))
+                        + " left. Take care in the coming days."));
             }
         }
         // A category well above its usual level (average of the previous 3 months).
@@ -644,27 +653,35 @@ public class CoachService {
                     && thisMonth.subtract(usual).compareTo(new BigDecimal("300")) >= 0
                     && dao.markAlert(c, userId, month, "CATEGORY_" + cat.id())) {
                 alerts.add(alert(c, userId, cat.nameAr() + " أكتر من عادتك", "صرفت " + CoachMessages.egp(thisMonth)
-                        + " على " + cat.nameAr() + " الشهر ده، وعادتك " + CoachMessages.egp(usual) + "."));
+                        + " على " + cat.nameAr() + " الشهر ده، وعادتك " + CoachMessages.egp(usual) + ".",
+                        cat.nameEn() + " above your usual", "You spent " + egpEn(thisMonth) + " on " + cat.nameEn()
+                        + " this month; you usually spend " + egpEn(usual) + "."));
             }
         }
         return alerts;
     }
 
-    private String alert(Connection c, long userId, String title, String message) throws SQLException {
+    /** Saves the alert as a notification in both languages and returns the Arabic line the coach shows. */
+    private String alert(Connection c, long userId, String title, String message, String titleEn, String messageEn)
+            throws SQLException {
         if (title.contains("ميزانية") || title.contains("10%")) {
-            notifications.remind(c, userId, "budget", "قرشك: " + title, message);
+            notifications.remind(c, userId, "budget", "Ershak: " + titleEn, messageEn, "قرشك: " + title, message);
             return title + ": " + message;
         }
-        notifications.notify(c, userId, "COACH", "قرشك: " + title, message);
+        notifications.notify(c, userId, "COACH", "Ershak: " + titleEn, messageEn, "قرشك: " + title, message);
         return title + ": " + message;
     }
 
     // ----- helpers
 
+    private static String egpEn(BigDecimal amount) {
+        return "EGP " + String.format(java.util.Locale.ROOT, "%,d", amount.setScale(0, RoundingMode.HALF_UP).longValueExact());
+    }
+
     private Category usableCategory(Connection c, long userId, long categoryId) throws SQLException {
         Category cat = dao.findCategory(c, categoryId).orElseThrow(() -> new NotFoundException("Category"));
         if (!cat.builtIn() && cat.userId() != userId) {
-            throw new ForbiddenException();
+            throw new NotFoundException("Category");
         }
         return cat;
     }
@@ -672,7 +689,7 @@ public class CoachService {
     private Expense ownExpense(Connection c, long userId, long expenseId) throws SQLException {
         Expense e = dao.findExpense(c, expenseId).orElseThrow(() -> new NotFoundException("Expense"));
         if (e.userId() != userId) {
-            throw new ForbiddenException();
+            throw new NotFoundException("Expense"); // same answer as a missing id, so ids can't be probed
         }
         return e;
     }

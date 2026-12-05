@@ -38,7 +38,7 @@ public class BudgetAndGoalsTest extends BaseTest {
         Api.post(c.token(), "/api/coach/expenses", Map.of("categoryId", 3, "amount", "4300", "source", "MANUAL"));
         Api.post(c.token(), "/api/coach/expenses", Map.of("categoryId", 3, "amount", "400", "source", "MANUAL"));
         loginAs(c.username(), TestData.PASSWORD);
-        Assert.assertTrue(new NotificationsPage(driver).openPage().has("قرشك: فاضل 10% بس"), "Low budget notification should appear");
+        Assert.assertTrue(new NotificationsPage(driver).openPage().has("Ershak: Only 10% left"), "Low budget notification should appear");
     }
 
     @Test(description = "AUTO-COACH-06 | TC-COACH-14 | Verify that money can be added to and taken from a goal")

@@ -167,6 +167,15 @@ const EXACT = {
   'Large first transfer to a new account': 'أول تحويل كبير لحساب جديد',
   'Many outgoing transactions in a few minutes': 'عمليات خروج كتير في دقايق قليلة',
   "Amount is much bigger than the customer's 30-day average": 'المبلغ أكبر بكتير من متوسط العميل في آخر 30 يوم',
+  // card decline reasons
+  'Card closed': 'الكارت مقفول',
+  'Wrong expiry or CVV': 'تاريخ الانتهاء أو الـ CVV غلط',
+  'Card expired': 'الكارت منتهي',
+  'Card frozen': 'الكارت متجمّد',
+  'Online payments are off': 'الدفع أونلاين مقفول',
+  'Monthly card limit': 'عدّى حد الكارت الشهري',
+  'Wrong code 3 times': 'الكود غلط 3 مرات',
+  'Code expired': 'الكود انتهى',
   // Fraud Guard reasons
   'Empties almost your whole balance': 'بيفضّي رصيدك تقريبًا كله',
   'Close to your daily limit': 'قريب من حدك اليومي',

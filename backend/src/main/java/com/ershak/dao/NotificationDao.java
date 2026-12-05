@@ -17,13 +17,20 @@ public class NotificationDao {
 
     public void insert(Connection c, long userId, String kind, String title, String message, long now)
             throws SQLException {
+        insert(c, userId, kind, title, message, null, null, now);
+    }
+
+    public void insert(Connection c, long userId, String kind, String title, String message, String titleAr,
+                       String messageAr, long now) throws SQLException {
         try (PreparedStatement ps = c.prepareStatement("INSERT INTO notifications "
-                + "(user_id, kind, title, message, is_read, created_at) VALUES (?,?,?,?,0,?)")) {
+                + "(user_id, kind, title, message, is_read, created_at, title_ar, message_ar) VALUES (?,?,?,?,0,?,?,?)")) {
             ps.setLong(1, userId);
             ps.setString(2, kind);
             ps.setString(3, title);
             ps.setString(4, message);
             ps.setLong(5, now);
+            ps.setString(6, titleAr);
+            ps.setString(7, messageAr);
             ps.executeUpdate();
         }
     }
@@ -38,7 +45,7 @@ public class NotificationDao {
                 while (rs.next()) {
                     out.add(new Notification(rs.getLong("id"), rs.getLong("user_id"), rs.getString("kind"),
                             rs.getString("title"), rs.getString("message"), rs.getInt("is_read") == 1,
-                            rs.getLong("created_at")));
+                            rs.getLong("created_at"), rs.getString("title_ar"), rs.getString("message_ar")));
                 }
             }
         }

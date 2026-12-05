@@ -65,6 +65,7 @@ export default function SecondStep({ step, onDone, onCancel }) {
           ? L('We sent a 6-digit code to', 'بعتنالك كود 6 أرقام على')
           : L("This device is new for your account. Prove it's you:", 'الجهاز ده جديد على حسابك. أكّد إنه إنت:')}</p>
         {(verifyEmail || method === 'email') && <p className="num" dir="ltr" style={{ fontWeight: 600 }}>{step.emailHint}</p>}
+        {(verifyEmail || method === 'email') && <p className="tiny muted">{L("Can't find it? Check your Spam or Promotions folder.", 'مش لاقيه؟ بص في الـ Spam أو Promotions.')}</p>}
       </div>
 
       {tabs.length > 1 && (

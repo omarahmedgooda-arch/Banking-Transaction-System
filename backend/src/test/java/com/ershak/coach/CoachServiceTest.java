@@ -1,7 +1,7 @@
 package com.ershak.coach;
 
 import com.ershak.db.Database;
-import com.ershak.exception.ForbiddenException;
+import com.ershak.exception.NotFoundException;
 import com.ershak.exception.InvalidAmountException;
 import com.ershak.exception.ValidationException;
 import com.ershak.model.User;
@@ -106,7 +106,7 @@ class CoachServiceTest {
     @DisplayName("Nobody can edit or delete another person's expense")
     void ownership() {
         var e = bank.coach.addExpense(ali.getId(), cat("bills"), BigDecimal.TEN, null, null, null, null).expense();
-        assertThrows(ForbiddenException.class, () -> bank.coach.deleteExpense(sara.getId(), e.id()));
+        assertThrows(NotFoundException.class, () -> bank.coach.deleteExpense(sara.getId(), e.id()));
         bank.coach.deleteExpense(ali.getId(), e.id());
         assertFalse(bank.coach.expenses(ali.getId(), "2026-11").stream().anyMatch(x -> x.id() == e.id()));
     }

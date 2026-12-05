@@ -107,8 +107,10 @@ public class BudgetTopUpService {
                 ps.setLong(6, BankClock.nowMillis());
                 ps.executeUpdate();
             }
-            notifications.notify(c, userId, "COACH", "زوّدت الميزانية",
-                    "+" + Money.format(amount) + " (" + label + "). This month's budget is now " + Money.format(newBudget) + ".");
+            notifications.notify(c, userId, "COACH", "Budget raised",
+                    "+" + Money.format(amount) + " (" + label + "). This month's budget is now " + Money.format(newBudget) + ".",
+                    "زوّدت الميزانية",
+                    "+" + Money.format(amount) + " (" + label + "). ميزانية الشهر بقت " + Money.format(newBudget) + ".");
             return null;
         });
         Map<String, Object> out = new LinkedHashMap<>();

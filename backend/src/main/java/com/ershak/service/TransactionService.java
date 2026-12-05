@@ -464,17 +464,26 @@ public class TransactionService {
     public List<TransactionView> recentForUser(long userId, int limit) {
         BankSettings s = settings.current();
         return db.read(c -> {
-            List<Account> mine = repos.accounts().findByUser(c, userId, s);
-            List<Long> ids = mine.stream().map(Account::getId).toList();
+            // Closed accounts count too: money sent from an account that was closed later is still money sent.
+            Map<Long, Boolean> mine = new HashMap<>();
             Map<Long, String> names = new HashMap<>();
             List<TransactionView> out = new ArrayList<>();
             for (Transaction t : repos.transactions().findRecentForUser(c, userId, limit)) {
-                long perspective = t.getFromAccountId() != null && ids.contains(t.getFromAccountId())
-                        ? t.getFromAccountId() : t.getToAccountId();
+                Long from = t.getFromAccountId();
+                boolean sentByMe = from != null && mine.computeIfAbsent(from, id -> ownedBy(c, s, id, userId));
+                long perspective = sentByMe ? from : t.getToAccountId();
                 out.add(view(c, s, t, perspective, names));
             }
             return out;
         });
+    }
+
+    private boolean ownedBy(java.sql.Connection c, BankSettings s, long accountId, long userId) {
+        try {
+            return repos.accounts().findById(c, accountId, s).map(a -> a.getUserId() == userId).orElse(false);
+        } catch (java.sql.SQLException e) {
+            throw new com.ershak.db.DataAccessException(e);
+        }
     }
 
     public TransactionDetail detail(long userId, long transactionId) {

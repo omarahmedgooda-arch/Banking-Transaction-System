@@ -231,7 +231,10 @@ public final class WebServer {
         h.set("Content-Security-Policy", "default-src 'self'; img-src 'self' data:; "
                 + "script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; "
                 + "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
-                + "font-src 'self' https://fonts.gstatic.com; connect-src 'self' *; frame-ancestors 'none'");
+                + "font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://challenges.cloudflare.com; "
+                + "frame-ancestors 'none'");
+        // Browsers only take this from an HTTPS answer (the live site); on http://localhost they ignore it.
+        h.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
     }
 
     /**

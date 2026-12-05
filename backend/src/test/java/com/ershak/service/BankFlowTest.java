@@ -156,8 +156,9 @@ class BankFlowTest {
     void validation() {
         assertThrows(InsufficientFundsException.class, () -> bank.transactions.withdraw(sara.getId(),
                 saraCurrent.getId(), new BigDecimal("3000.01")));
+        BigDecimal overDailyLimit = bank.settings.current().dailyWithdrawLimit().add(new BigDecimal("0.01"));
         assertThrows(LimitExceededException.class, () -> bank.transactions.withdraw(ali.getId(),
-                aliSavings.getId(), new BigDecimal("10000.01")));
+                aliSavings.getId(), overDailyLimit));
         assertEquals(Money.of("1000"), balance(sara, saraCurrent));
     }
 
