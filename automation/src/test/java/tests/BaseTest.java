@@ -113,6 +113,7 @@ public class BaseTest {
             o.addArguments("--headless=new");
         }
         o.addArguments("--window-size=1280,900", "--lang=en");
+        o.addArguments(Config.chromeArgs());
         WebDriver d = new ChromeDriver(o);
         d.manage().timeouts().pageLoadTimeout(Duration.ofSeconds(30));
         return d;

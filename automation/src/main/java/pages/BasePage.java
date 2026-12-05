@@ -105,10 +105,20 @@ public class BasePage {
     }
 
     /** The red message under a field or at the top of a form. */
-    public static final By ERROR = By.cssSelector(".error-text:not(:empty), [role='alert']");
+    public static final By ERROR = By.cssSelector(".error-text:not(:empty), [role='alert']:not(:empty)");
 
+    /** Waits for the first red message that has text and returns it. */
     public String errorText() {
-        return getText(ERROR);
+        return wait.ignoring(org.openqa.selenium.StaleElementReferenceException.class).until(d -> d.findElements(ERROR).stream()
+                .filter(e -> {
+                    try {
+                        return e.isDisplayed() && !e.getText().isBlank();
+                    } catch (org.openqa.selenium.StaleElementReferenceException gone) {
+                        return false;
+                    }
+                })
+                .map(e -> e.getText().trim())
+                .findFirst().orElse(null));
     }
 
     /** The small message that pops up at the bottom after an action. */

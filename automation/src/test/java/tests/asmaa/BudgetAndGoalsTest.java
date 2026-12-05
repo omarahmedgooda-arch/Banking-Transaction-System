@@ -5,52 +5,55 @@ import org.testng.annotations.Test;
 import pages.BudgetPage;
 import pages.GoalsPage;
 import pages.HomePage;
+import pages.NotificationsPage;
 import tests.BaseTest;
 import utils.Api;
+import utils.Setup;
 import utils.TestData;
 
+import java.time.YearMonth;
 import java.util.Map;
 
-/** Module: Budget and savings goals (Asmaa). */
+/** Asmaa - Budget and goals (automates TC-COACH-09, 11, 14). */
 public class BudgetAndGoalsTest extends BaseTest {
 
-    @Test(priority = 1, description = "BUD: setting a budget shows it on the home card")
-    public void verifySetBudget() {
-        loginAs(Api.newCustomer("bud"), TestData.PASSWORD);
-        new BudgetPage(driver).openPage().setBudget("4000");
+    @Test(description = "AUTO-COACH-04 | TC-COACH-09 | Verify that the monthly budget can be saved")
+    public void verifyMonthlyBudgetCanBeSaved() {
+        Setup.Customer c = Setup.customer("bud", "CURRENT", "1000", false);
+        loginAs(c.username(), TestData.PASSWORD);
+        new BudgetPage(driver).openPage().setBudget("8000");
         HomePage home = new HomePage(driver);
         home.open("/");
-        Assert.assertTrue(home.budgetCardText().contains("4,000"), "Home should show the 4,000 budget");
+        Assert.assertTrue(home.budgetCardText().replace(",", "").contains("8000"), "The budget ring should use 8,000");
     }
 
-    @Test(priority = 2, description = "BUD: the save button on the budget page says Save budget (not Save expense)")
-    public void verifyBudgetButtonText() {
-        loginAs(Api.newCustomer("bud"), TestData.PASSWORD);
-        Assert.assertEquals(new BudgetPage(driver).openPage().saveButtonText(), "Save budget");
+    @Test(description = "AUTO-COACH-05 | TC-COACH-11 | Verify the low budget alert")
+    public void verifyLowBudgetAlert() {
+        Setup.Customer c = Setup.customer("lowb", "CURRENT", "1000", false);
+        Api.call("PUT", c.token(), "/api/coach/budget", Map.of("month", YearMonth.now().toString(), "amount", "5000"));
+        Api.post(c.token(), "/api/coach/expenses", Map.of("categoryId", 3, "amount", "4300", "source", "MANUAL"));
+        Api.post(c.token(), "/api/coach/expenses", Map.of("categoryId", 3, "amount", "400", "source", "MANUAL"));
+        loginAs(c.username(), TestData.PASSWORD);
+        Assert.assertTrue(new NotificationsPage(driver).openPage().has("قرشك: فاضل 10% بس"), "Low budget notification should appear");
     }
 
-    @Test(priority = 3, description = "GOL: create a savings goal")
-    public void verifyCreateGoal() {
-        String user = Api.newCustomer("gol");
-        Api.openAccount(Api.login(user, TestData.PASSWORD), "SAVINGS", "5000");
-        loginAs(user, TestData.PASSWORD);
+    @Test(description = "AUTO-COACH-06 | TC-COACH-14 | Verify that money can be added to and taken from a goal")
+    public void verifyMoneyCanBeAddedAndTakenFromGoal() {
+        Setup.Customer c = Setup.customer("goal", "SAVINGS", "5000", false);
+        Api.post(c.token(), "/api/goals", Map.of("accountId", c.accountId(), "name", "Summer trip", "targetAmount", "20000"));
+        loginAs(c.username(), TestData.PASSWORD);
         GoalsPage goals = new GoalsPage(driver).openPage();
-        goals.createGoal("Laptop QA", "10000");
-        Assert.assertTrue(goals.hasGoal("Laptop QA"));
-    }
-
-    @Test(priority = 4, description = "GOL: adding money to a goal takes exactly that amount from the account (no interest)")
-    public void verifyAddMoneyToGoal() {
-        String user = Api.newCustomer("gol");
-        String token = Api.login(user, TestData.PASSWORD);
-        Map<String, Object> acc = Api.openAccount(token, "SAVINGS", "5000");
-        long id = ((Number) acc.get("id")).longValue();
-        loginAs(user, TestData.PASSWORD);
-        GoalsPage goals = new GoalsPage(driver).openPage();
-        goals.createGoal("Trip QA", "3000");
-        goals.addMoney("Trip QA", "1000");
+        goals.addMoney("Summer trip", "500");
         goals.isDisplayed(GoalsPage.TOAST);
-        Assert.assertEquals(Api.balance(token, id), 4000.0, 0.001, "Account balance should drop by 1,000");
-        Assert.assertTrue(goals.goalText("Trip QA").contains("33%"), "Goal should show 33%");
+        goals.myClick(org.openqa.selenium.By.xpath("(//main//*[contains(@class,'card')][.//*[normalize-space(.)='Summer trip']]//button[normalize-space(.)='Move to account'])[1]"));
+        goals.type(org.openqa.selenium.By.id("gamount"), "200");
+        goals.myClick(org.openqa.selenium.By.xpath("//*[contains(@class,'sheet')]//button[contains(@class,'primary')]"));
+        if (goals.isPresent(GoalsPage.button("Yes, move it"))) {
+            goals.myClick(GoalsPage.button("Yes, move it"));
+        }
+        goals.isDisplayed(GoalsPage.TOAST);
+        Map<String, Object> g = Api.get(c.token(), "/api/goals").list().get(0);
+        Assert.assertEquals(Double.parseDouble(String.valueOf(g.get("savedAmount"))), 300.0, 0.001, "Goal has 300 more");
+        Assert.assertEquals(Setup.balance(c), 4700.0, 0.001, "Savings has 300 less");
     }
 }

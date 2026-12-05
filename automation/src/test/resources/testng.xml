@@ -1,40 +1,40 @@
 <!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
-<!-- Ershak UI automation: one <test> per team member and module. Report: reports/ErshakReport.html -->
+<!-- Ershak automation: one <test> per team member. Report: reports/ErshakReport.html -->
 <suite name="Ershak - Status 404" verbose="1">
-    <test name="Omar Ahmed - Login, new device, password, settings">
+    <test name="Omar Ahmed - Registration, Login and PIN">
         <classes>
-            <class name="tests.omarahmed.LoginTest"/>
-            <class name="tests.omarahmed.AccountSettingsTest"/>
-            <class name="tests.omarahmed.NewDeviceTest"/>
+            <class name="tests.omarahmed.RegistrationTest"/>
+            <class name="tests.omarahmed.LoginSecurityTest"/>
+            <class name="tests.omarahmed.PinTest"/>
         </classes>
     </test>
-    <test name="Youel - Registration, quick add, expenses, home">
-        <classes>
-            <class name="tests.youel.RegistrationTest"/>
-            <class name="tests.youel.ExpensesTest"/>
-        </classes>
-    </test>
-    <test name="Asmaa - Budget, goals, plan, zakat, commitments">
-        <classes>
-            <class name="tests.asmaa.BudgetAndGoalsTest"/>
-            <class name="tests.asmaa.PlanAndZakatTest"/>
-            <class name="tests.asmaa.CommitmentsTest"/>
-        </classes>
-    </test>
-    <test name="Omar Mostafa - Accounts, cash, card, ATM, receipt">
+    <test name="Omar Mostafa - Accounts, Transfers and Fraud Guard">
         <classes>
             <class name="tests.omarmostafa.AccountsTest"/>
+            <class name="tests.omarmostafa.TransferTest"/>
+            <class name="tests.omarmostafa.FraudGuardTest"/>
         </classes>
     </test>
-    <test name="Mohamed Hany - Transfers, PIN, Fraud Guard">
+    <test name="Mohamed Shaaban - Card, Shop and Officer Console">
         <classes>
-            <class name="tests.mohamedhany.TransferTest"/>
-            <class name="tests.mohamedhany.FraudGuardTest"/>
-        </classes>
-    </test>
-    <test name="Mohamed Shaaban - Officer console and cash desk">
-        <classes>
+            <class name="tests.mohamedshaaban.CardTest"/>
             <class name="tests.mohamedshaaban.OfficerTest"/>
+        </classes>
+    </test>
+    <test name="Asmaa - Expenses, Budget and Goals">
+        <classes>
+            <class name="tests.asmaa.ExpensesTest"/>
+            <class name="tests.asmaa.BudgetAndGoalsTest"/>
+        </classes>
+    </test>
+    <test name="Mohamed Hany - Gam'eya and Debts">
+        <classes>
+            <class name="tests.mohamedhany.LifeTest"/>
+        </classes>
+    </test>
+    <test name="Youel - Chat and Profile">
+        <classes>
+            <class name="tests.youel.ProfileAndChatTest"/>
         </classes>
     </test>
 </suite>

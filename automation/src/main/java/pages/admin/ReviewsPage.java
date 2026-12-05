@@ -16,15 +16,27 @@ public class ReviewsPage extends BasePage {
         return this;
     }
 
+    /** One row of the queue, found by the transfer reference (TXN-...). */
+    private By row(String reference) {
+        return By.xpath("//main//table//tr[.//*[contains(normalize-space(.),'" + reference + "')]]");
+    }
+
     public boolean has(String reference) {
-        return isPresent(By.xpath("//main//*[contains(normalize-space(.),'" + reference + "')]"));
+        return isPresent(row(reference));
     }
 
     public void approve(String reference) {
-        myClick(By.xpath("(//main//*[contains(normalize-space(.),'" + reference + "')]/ancestor-or-self::*[.//button[normalize-space(.)='Approve']][1]//button[normalize-space(.)='Approve'])[1]"));
+        myClick(By.xpath("//main//table//tr[.//*[contains(normalize-space(.),'" + reference + "')]]//button[normalize-space(.)='Approve']"));
+        waitGone(reference);
     }
 
     public void reject(String reference) {
-        myClick(By.xpath("(//main//*[contains(normalize-space(.),'" + reference + "')]/ancestor-or-self::*[.//button[normalize-space(.)='Reject']][1]//button[normalize-space(.)='Reject'])[1]"));
+        myClick(By.xpath("//main//table//tr[.//*[contains(normalize-space(.),'" + reference + "')]]//button[normalize-space(.)='Reject']"));
+        waitGone(reference);
+    }
+
+    /** After a decision the row leaves the queue. */
+    private void waitGone(String reference) {
+        wait.until(d -> d.findElements(row(reference)).isEmpty());
     }
 }
