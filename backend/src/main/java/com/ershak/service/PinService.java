@@ -166,9 +166,42 @@ public class PinService {
                             + "AND email LIKE '%@example.com')");
                 }
             }
+            // Once: a real person must choose their own PIN. Anyone who is not a seeded test account
+            // (e-mail at example.com) but still has the seeded demo PIN gets it removed and creates their own.
+            try (var st = c.createStatement()) {
+                if (st.executeUpdate("INSERT OR IGNORE INTO migrations (name, ran_at) VALUES ('2026-12-own-pin', "
+                        + BankClock.nowMillis() + ")") == 1) {
+                    java.util.List<Long> drop = new java.util.ArrayList<>();
+                    try (ResultSet rs = st.executeQuery("SELECT p.user_id, p.pin_hash, p.salt FROM user_pins p JOIN users u ON u.id = p.user_id "
+                            + "WHERE u.role = 'CUSTOMER' AND u.email NOT LIKE '%@example.com'")) {
+                        while (rs.next()) {
+                            if (PasswordHasher.verify(demoPin(), rs.getString(3), rs.getString(2))) {
+                                drop.add(rs.getLong(1));
+                            }
+                        }
+                    }
+                    for (long id : drop) {
+                        st.executeUpdate("DELETE FROM user_pins WHERE user_id = " + id);
+                    }
+                    // Ready-made accounts not claimed yet: their person sets the PIN after the first login.
+                    try (ResultSet t = c.createStatement().executeQuery(
+                            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'profile_claims'")) {
+                        if (t.next()) {
+                            st.executeUpdate("DELETE FROM user_pins WHERE user_id IN (SELECT user_id FROM profile_claims WHERE done_at IS NULL)");
+                        }
+                    }
+                }
+            }
+            // Ready-made accounts still waiting for their person (profile claim) get no PIN: the person sets it.
+            boolean claims;
+            try (ResultSet rs = c.createStatement().executeQuery(
+                    "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'profile_claims'")) {
+                claims = rs.next();
+            }
             try (PreparedStatement ps = c.prepareStatement(
                     "SELECT id FROM users WHERE role = 'CUSTOMER' AND email LIKE '%@example.com' "
-                            + "AND id NOT IN (SELECT user_id FROM user_pins)");
+                            + "AND id NOT IN (SELECT user_id FROM user_pins)"
+                            + (claims ? " AND id NOT IN (SELECT user_id FROM profile_claims WHERE done_at IS NULL)" : ""));
                  ResultSet rs = ps.executeQuery()) {
                 java.util.List<Long> ids = new java.util.ArrayList<>();
                 while (rs.next()) {
@@ -185,6 +218,17 @@ public class PinService {
                         ins.executeUpdate();
                     }
                 }
+            }
+            return null;
+        });
+    }
+
+    /** A ready-made account was just claimed by its person: they choose their own PIN. */
+    public void clearForNewOwner(long userId) {
+        db.inTransaction(c -> {
+            try (PreparedStatement ps = c.prepareStatement("DELETE FROM user_pins WHERE user_id = ?")) {
+                ps.setLong(1, userId);
+                ps.executeUpdate();
             }
             return null;
         });

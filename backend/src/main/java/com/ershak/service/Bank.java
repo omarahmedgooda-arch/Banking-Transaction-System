@@ -77,7 +77,12 @@ public final class Bank {
         ai.extraContext(uid -> aiContext(uid));
         this.cards = new CardService(db, repos, settings, audit, notifications, transactions, coach);
         this.claims = new ProfileClaimService(db, repos, mail, audit);
-        this.claims.afterClaim(telegram::requirePhoneCheck);
+        // After the person claims a ready-made account: the phone is confirmed on Telegram, and the transfer PIN
+        // is theirs to choose (any PIN the account was seeded with is removed).
+        this.claims.afterClaim(id -> {
+            telegram.requirePhoneCheck(id);
+            pins.clearForNewOwner(id);
+        });
         push.alsoTelegram(telegram::send);
         push.upcoming(uid -> life.upcoming(uid, 7));
         notifications.listenReminders(push::remind);
