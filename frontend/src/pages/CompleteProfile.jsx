@@ -63,6 +63,7 @@ export default function CompleteProfile() {
           ) : (
             <form className="stack" onSubmit={verify}>
               <p className="small">{L(`We sent a 6-digit code to ${step.emailHint}.`, `بعتنالك كود 6 أرقام على ${step.emailHint}.`)}</p>
+              <p className="tiny muted">{L('This code confirms your e-mail. Your phone number is confirmed on Telegram from your profile.', 'الكود ده بيأكد الإيميل. رقم الموبايل بتأكّده على تليجرام من صفحة البروفايل.')}</p>
               <input className="input num" dir="ltr" inputMode="numeric" maxLength={6} autoFocus placeholder="••••••" aria-label={L('Code', 'الكود')} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} />
               <p className="tiny muted">{L("Can't find it? Check your Spam or Promotions folder.", 'مش لاقيه؟ بص في الـ Spam أو Promotions.')}</p>
               {step.devCode && <p className="tiny muted">Test mode: {step.devCode}</p>}
