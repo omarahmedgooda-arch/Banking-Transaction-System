@@ -206,14 +206,39 @@ npm run build                             # builds the web app into the Java pro
 
 ## Testing
 
-- `backend/src/test`: JUnit tests for accounts, every fraud rule, OTP, holds, lockout, ownership, audit tampering, goals, JSON, the PDF statement, sessions, the SMS parser and the coach.
-- `automation/`: Selenium + TestNG + Extent Reports, page objects, one package per team member. Accounts come from `-D` flags or a private `automation/qa.properties`.
-- `docs/Ershak.postman_collection.json`: API requests with assertions; accounts come from a private Postman environment.
-- `docs/db-checks.sql`: database checks.
+**282 test cases, all run, all passing. 31 defects, all fixed and closed.** Everything is tracked in Jira (project ERS): every case has steps, test data, expected and actual result, and every defect links to the case that found it.
+
+| Type | Cases | Tool |
+| --- | --- | --- |
+| Manual | 135 | Written from the SRS with ISTQB techniques (equivalence partitioning, boundary values, decision tables, state transitions, error guessing) |
+| Automation | 39 | Selenium + TestNG + Extent Reports, page objects, one package per member (`automation/`) |
+| API | 52 | Postman collection with 146 assertions, run with Newman (`api-tests/`, `docs/Ershak.postman_collection.json`) |
+| Database | 24 | SQL checks on SQLite after each action (`docs/db-checks.sql`) |
+| Penetration | 17 | OWASP Top 10 on a local copy only |
+| AI quality | 15 | Made-up numbers, data leaks, prompt injection, interest advice |
+| **Total** | **282** | |
+
+Each automation and API case carries the ID of the manual case it mirrors (`AUTO-ACC-05` ↔ `TC-ACC-05`), and every case traces to one of the 72 SRS requirements.
+
+Defects: 20 found by the test cycle (1 critical, 2 high, 8 medium, 9 low) and 11 found during development (ERS-663 to ERS-673).
+
+Unit tests: `backend/src/test` (JUnit, 47 tests) cover accounts, every fraud rule, OTP, holds, lockout, ownership, audit tampering, goals, JSON, the PDF statement, sessions, the SMS parser and the coach.
+
+Test accounts come from `-D` flags, a private `automation/qa.properties` or a private Postman environment. No passwords are in this repository.
 
 ## Team
 
-**Status 404** · DEPI (Digital Egypt Pioneers Initiative), Software Testing track.
+**Status 404** · DEPI (Digital Egypt Pioneers Initiative), Software Testing track. Each member owns one module end to end: writes its cases, reviews a teammate's, runs them, automates them and raises the defects.
+
+| Member | Role | Module | Manual | Auto | API | DB | Pentest | AI | Total | Defects found |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Omar Ahmed | Team lead, developer | Registration, login, PIN, OWASP pentest | 33 | 10 | 12 | 4 | 17 | — | 76 | ERS-647, ERS-648, ERS-649, ERS-654, ERS-655, ERS-656, ERS-657, ERS-658, ERS-675 |
+| Omar Mostafa | Tester | Accounts, transfers, Fraud Guard | 29 | 9 | 12 | 5 | — | — | 55 | ERS-659 |
+| Mohamed Shaaban | Tester | Card, shop, officer console, AI quality | 21 | 7 | 10 | 3 | — | 15 | 56 | ERS-660, ERS-661, ERS-688, ERS-691 |
+| Asmaa Abo Bakr | Tester | Coach: expenses, budget, goals | 17 | 6 | 8 | 7 | — | — | 38 | ERS-662 |
+| Mohamed Hany | Tester | Life: gam'eyas, debts, splits, notifications, Telegram | 15 | 4 | 6 | 3 | — | — | 28 | ERS-687 |
+| Youel Ayman | Tester | AI assistant, profile | 20 | 3 | 4 | 2 | — | — | 29 | ERS-686, ERS-688, ERS-689, ERS-690, ERS-691, ERS-692 |
+| **Total** | | | **135** | **39** | **52** | **24** | **17** | **15** | **282** | **20** |
 
 ## License
 
