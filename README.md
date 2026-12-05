@@ -245,3 +245,7 @@ Test accounts come from `-D` flags, a private `automation/qa.properties` or a pr
 [MIT](LICENSE) © 2026 Omar Ahmed and the Ershak team.
 
 <sub>Ershak is an educational project. No real money, cards, SMS or bank connections. The Ershak card is not a Visa or Mastercard.</sub>
+
+## Documents
+
+Proposal, BRD, SRS (English and Arabic), user manual, diagrams, test plans, test cases, the test summary report, slides and the promo video are in [`docs/`](docs/README.md).
