@@ -100,6 +100,8 @@ export function AuthProvider({ children }) {
     }
     tokenStore.clear();
     setUser(null);
+    // Right after "log out", don't pop the fingerprint window by itself (the button is still there).
+    try { sessionStorage.setItem('ershak.noAutoBio', '1'); } catch { /* private mode */ }
     navigate('/login');
   };
 

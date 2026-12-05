@@ -18,13 +18,16 @@ public final class Dto {
 
     /** Set once at start-up: true when the account still waits for its person's own e-mail and phone. */
     static volatile java.util.function.LongPredicate claimCheck = id -> false;
+    /** Set once at start-up: true while a new customer has not confirmed the mobile number on Telegram. */
+    static volatile java.util.function.LongPredicate phoneCheck = id -> false;
 
     public record UserDto(long id, String fullName, String username, String email, String phone, String role,
-                          boolean mustChangePassword, boolean completeProfile) {
+                          boolean mustChangePassword, boolean completeProfile, boolean phoneCheck) {
         static UserDto of(User u) {
             boolean claim = claimCheck.test(u.getId());
+            // phoneCheck: a new customer still has to confirm the mobile number on Telegram (this also links the bot).
             return new UserDto(u.getId(), u.getFullName(), u.getUsername(), claim ? "" : u.getEmail(), claim ? "" : u.getPhone(),
-                    u.getRole().name(), u.isMustChangePassword(), claim);
+                    u.getRole().name(), u.isMustChangePassword(), claim, !claim && !u.isAdmin() && Dto.phoneCheck.test(u.getId()));
         }
     }
 

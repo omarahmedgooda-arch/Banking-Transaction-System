@@ -16,7 +16,7 @@ import { useQuickAdd } from './coach';
 import { usePrefs } from './prefs';
 import { Home as HomeI, MessageCircle, Plus, ReceiptText, Target } from 'lucide-react';
 import { useEffect } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { enablePush, permission, savePushPrefs } from './push';
 import { isNative, onReminderTap } from './native';
 import { useNavigate } from 'react-router-dom';
@@ -43,6 +43,8 @@ import Rules from './pages/admin/Rules';
 import CashDesk from './pages/admin/CashDesk';
 import Atm from './pages/Atm';
 import CompleteProfile from './pages/CompleteProfile';
+import ConfirmPhone from './pages/ConfirmPhone';
+import BioPrompt from './components/BioPrompt';
 
 function Splash() {
   return (
@@ -55,11 +57,13 @@ function Splash() {
 /** Guards a group of routes: must be logged in, must have changed a forced password, right role. */
 function Guard({ role }) {
   const { user, ready } = useAuth();
+  const location = useLocation();
   const { prefs } = usePrefs();
   if (!ready) return <Splash />;
   if (!user) return <Navigate to={prefs.onboarded ? '/login' : '/welcome'} replace />;
   if (user.mustChangePassword) return <Navigate to="/change-password" replace />;
   if (user.completeProfile) return <Navigate to="/complete-profile" replace />;
+  if (user.phoneCheck && user.role !== 'ADMIN') return <Navigate to="/confirm-phone" replace state={{ from: location.pathname + location.search }} />;
   if (role === 'ADMIN' && user.role !== 'ADMIN') return <Navigate to="/" replace />;
   if (role === 'CUSTOMER' && user.role === 'ADMIN') return <Navigate to="/admin" replace />;
   return <Outlet />;
@@ -123,12 +127,15 @@ function SetupGate() {
 
 export default function App() {
   return (
+    <>
+    <BioPrompt />
     <Routes>
       <Route path="/welcome" element={<Onboarding />} />
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
       <Route path="/change-password" element={<ChangePassword />} />
       <Route path="/complete-profile" element={<CompleteProfile />} />
+      <Route path="/confirm-phone" element={<ConfirmPhone />} />
       <Route path="/atm" element={<Atm />} />
 
       <Route element={<Guard role="CUSTOMER" />}>
@@ -175,5 +182,6 @@ export default function App() {
 
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    </>
   );
 }

@@ -3,6 +3,7 @@ import { Fingerprint, KeyRound, Mail, Send, Smartphone } from 'lucide-react';
 import { post } from '../api';
 import { useAuth } from '../auth';
 import { passkeysSupported, usePasskey } from '../passkey';
+import { onlyDigits } from '../format';
 import { useL } from '../prefs';
 
 /**
@@ -88,8 +89,8 @@ export default function SecondStep({ step, onDone, onCancel }) {
       ) : (
         <form className="stack" onSubmit={submit}>
           <label htmlFor="step-code" className="label">{method === 'totp' ? L('Code from your authenticator app', 'الكود اللي في تطبيق Authenticator') : method === 'telegram' ? L('Code we sent you on Telegram', 'الكود اللي بعتناهولك على تليجرام') : L('Code from your e-mail', 'الكود اللي في الإيميل')}</label>
-          <input id="step-code" className="input num" inputMode="numeric" autoComplete="one-time-code" maxLength={6} dir="ltr"
-            style={{ fontSize: 24, letterSpacing: 8, textAlign: 'center' }} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} />
+          <input id="step-code" className="input num" inputMode="numeric" autoComplete="one-time-code" dir="ltr"
+            style={{ fontSize: 24, letterSpacing: 8, textAlign: 'center' }} value={code} onChange={(e) => setCode(onlyDigits(e.target.value, 6))} />
           <button className="btn primary block" disabled={busy}>{busy ? L('Checking…', 'بيتأكد…') : L('Confirm', 'تأكيد')}</button>
           {(method === 'email' || method === 'telegram') && <button type="button" className="link-btn small" onClick={resend}>{L("Didn't get it? Send again", 'موصلش؟ ابعت تاني')}</button>}
         </form>

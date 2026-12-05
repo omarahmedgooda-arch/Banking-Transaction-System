@@ -62,3 +62,10 @@ export const groupByDay = (items) => {
   }
   return groups;
 };
+
+/** Keeps digits only, turning Arabic (٠-٩) and Persian (۰-۹) digits into 0-9, so a phone in Arabic works too. */
+export const onlyDigits = (v, max) => {
+  const d = String(v ?? '').replace(/[\u0660-\u0669]/g, (c) => c.charCodeAt(0) - 0x0660)
+    .replace(/[\u06F0-\u06F9]/g, (c) => c.charCodeAt(0) - 0x06F0).replace(/\D/g, '');
+  return max ? d.slice(0, max) : d;
+};

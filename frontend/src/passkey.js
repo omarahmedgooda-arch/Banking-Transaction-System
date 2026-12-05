@@ -43,3 +43,37 @@ export async function usePasskey(o) {
     signature: b64u(cred.response.signature),
   };
 }
+
+// ----- "this device logs in with Face ID / fingerprint"
+// Remembers which user has a passkey on this device, so the login page can offer it first
+// and the app knows when to ask for it.
+const BIO_KEY = 'ershak.bioUser';
+const ASKED_KEY = 'ershak.bioAsked.';
+const ls = {
+  get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
+  set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } },
+  del: (k) => { try { localStorage.removeItem(k); } catch { /* private mode */ } },
+};
+export const bioUser = () => ls.get(BIO_KEY);
+export const rememberBio = (username) => ls.set(BIO_KEY, String(username).toLowerCase());
+export const forgetBio = () => ls.del(BIO_KEY);
+/** "Later" hides the question on this device for 3 days. */
+export const bioAskedRecently = (username) => Date.now() - Number(ls.get(ASKED_KEY + String(username).toLowerCase()) || 0) < 3 * 86_400_000;
+export const bioAskLater = (username) => ls.set(ASKED_KEY + String(username).toLowerCase(), String(Date.now()));
+
+/** Adds this device's Face ID / fingerprint to the logged-in user. "Already added" counts as done. */
+export async function addDevicePasskey(post, username) {
+  const o = await post('/api/me/passkeys/options');
+  let c;
+  try {
+    c = await createPasskey(o);
+  } catch (e) {
+    if (e?.name === 'InvalidStateError') { rememberBio(username); return 'exists'; } // this device already has one
+    throw e;
+  }
+  const ua = navigator.userAgent;
+  const label = /iPhone|iPad/.test(ua) ? 'Face ID / Touch ID' : /Android/.test(ua) ? 'Android fingerprint' : /Windows/.test(ua) ? 'Windows Hello' : /Mac/.test(ua) ? 'Touch ID' : 'Passkey';
+  await post('/api/me/passkeys', { ...c, label });
+  rememberBio(username);
+  return 'added';
+}

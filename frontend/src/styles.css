@@ -37,6 +37,10 @@
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body, #root { height: 100%; }
+/* Nothing may make the page wider than the phone (no sideways scroll), and in the installed app (PWA)
+   nothing hides under the notch / status bar or the rounded corners. */
+html, body { overflow-x: hidden; overflow-x: clip; }
+body { padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); }
 body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font); font-size: 14px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
 a { color: var(--primary-text); text-decoration: none; }
 h1, h2, h3, p { margin: 0; }
@@ -212,7 +216,7 @@ textarea.input { height: auto; min-height: 96px; padding: 12px 14px; resize: ver
 
 /* ---------- sheet / modal */
 .overlay { position: fixed; inset: 0; background: var(--overlay); display: flex; align-items: flex-end; justify-content: center; z-index: 30; animation: fade .15s; }
-.sheet { width: 100%; max-width: 480px; background: var(--surface); border: 1px solid var(--border); border-bottom: 0; border-radius: 26px 26px 0 0; padding: 10px 16px calc(20px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px; max-height: 92vh; overflow-y: auto; animation: up .2s ease-out; }
+.sheet { width: 100%; max-width: 480px; background: var(--surface); border: 1px solid var(--border); border-bottom: 0; border-radius: 26px 26px 0 0; padding: 10px 16px calc(20px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px; max-height: 92vh; max-height: calc(92dvh - env(safe-area-inset-top)); overflow-y: auto; animation: up .2s ease-out; }
 .sheet::before { content: ''; display: block; width: 40px; height: 4px; border-radius: 99px; background: var(--border); margin: 0 auto 4px; }
 @media (min-width: 720px) {
   .overlay { align-items: center; }
@@ -223,7 +227,7 @@ textarea.input { height: auto; min-height: 96px; padding: 12px 14px; resize: ver
 @keyframes up { from { transform: translateY(30px); opacity: 0; } }
 
 /* ---------- toast */
-.toasts { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 8px; z-index: 50; width: calc(100% - 32px); max-width: 420px; }
+.toasts { position: fixed; top: calc(14px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 8px; z-index: 50; width: calc(100% - 32px); max-width: 420px; }
 .toast { background: var(--text); color: var(--bg); border-radius: 14px; padding: 11px 14px; font-size: 13.5px; font-weight: 600; box-shadow: 0 10px 30px rgba(0,0,0,.25); animation: up .2s; display: flex; align-items: center; gap: 10px; }
 .toast.bad { background: var(--danger); color: #fff; }
 .toast button { margin-inline-start: auto; background: none; border: 0; color: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }

@@ -4,14 +4,17 @@ import { Fingerprint, Laptop, Send, ShieldCheck, Smartphone, Trash2 } from 'luci
 import { del, get, post } from '../api';
 import { ErrorCard, Skeleton, TopBar, useLoader } from '../components/ui';
 import { useToast } from '../components/Toast';
-import { dateTime } from '../format';
-import { createPasskey, platformAvailable } from '../passkey';
+import { dateTime, onlyDigits } from '../format';
+import { addDevicePasskey, platformAvailable } from '../passkey';
+import { useAuth } from '../auth';
+import { openTelegram } from '../telegram';
 import { useL } from '../prefs';
 
 /** Login security: remembered devices, authenticator app, passkeys (Face ID / fingerprint / Windows Hello). */
 export default function Security() {
   const L = useL();
   const toast = useToast();
+  const { user } = useAuth();
   const sec = useLoader(() => get('/api/me/security'));
   const tg = useLoader(() => get('/api/me/telegram'));
   const [canPasskey, setCanPasskey] = useState(false);
@@ -26,12 +29,8 @@ export default function Security() {
   };
 
   const addPasskey = () => run(async () => {
-    const o = await post('/api/me/passkeys/options');
-    const c = await createPasskey(o);
-    const ua = navigator.userAgent;
-    const label = /iPhone|iPad/.test(ua) ? 'Face ID / Touch ID' : /Android/.test(ua) ? 'Android fingerprint' : /Windows/.test(ua) ? 'Windows Hello' : /Mac/.test(ua) ? 'Touch ID' : 'Passkey';
-    await post('/api/me/passkeys', { ...c, label });
-  }, L('Passkey added', 'البصمة اتضافت'));
+    await addDevicePasskey(post, user.username);
+  }, L('Done. Next time you log in with your fingerprint / face.', 'تمام. المرة الجاية هتدخل ببصمتك / وشك.'));
 
   const startTotp = () => run(async () => {
     const t = await post('/api/me/totp/setup');
@@ -74,6 +73,8 @@ export default function Security() {
 
           <section className="card stack" data-testid="totp">
             <div className="row" style={{ gap: 8 }}><Smartphone size={20} color="var(--copper)" /><h2 style={{ margin: 0 }}>{L('Authenticator app', 'تطبيق Authenticator')}</h2></div>
+            <p className="tiny muted">{L('After it is on, a login from a new device can ask for its 6-digit code (it changes every 30 seconds). Your phone time must be set to automatic.',
+              'بعد ما يشتغل، الدخول من جهاز جديد يقدر يطلب الكود اللي فيه (6 أرقام وبيتغير كل 30 ثانية). خلي وقت الموبايل أوتوماتيك.')}</p>
             {d.totp ? (
               <div className="between small"><span className="badge ok">{L('On', 'شغال')}</span><button type="button" className="btn sm" onClick={disableTotp}>{L('Remove', 'شيله')}</button></div>
             ) : totp ? (
@@ -81,7 +82,7 @@ export default function Security() {
                 <img src={totp.qr} alt="QR" width="200" height="200" style={{ borderRadius: 12, background: '#fff', padding: 6 }} />
                 <p className="tiny muted" style={{ textAlign: 'center' }}>{L('Scan with Google or Microsoft Authenticator, or type this key:', 'امسحه بـ Google أو Microsoft Authenticator، أو اكتب المفتاح ده:')}</p>
                 <code dir="ltr" className="small" style={{ wordBreak: 'break-all' }}>{totp.secret}</code>
-                <input className="input num" inputMode="numeric" maxLength={6} dir="ltr" placeholder="123456" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} />
+                <input className="input num" inputMode="numeric" autoComplete="one-time-code" dir="ltr" placeholder="123456" value={code} onChange={(e) => setCode(onlyDigits(e.target.value, 6))} />
                 <button type="button" className="btn primary block" disabled={busy || code.length !== 6} onClick={enableTotp}>{L('Confirm', 'تأكيد')}</button>
               </div>
             ) : (
@@ -98,7 +99,7 @@ export default function Security() {
                 : <p className="small warn" data-testid="phone-unverified">{L('Last step: open the bot and tap “Share my number”.', 'آخر خطوة: افتح البوت ودوس «شارك رقمي».')}</p>)}
               {tg.data.linked
                 ? <div className="between small"><span className="badge ok">{L('Linked', 'متربط')}</span><button type="button" className="btn sm" onClick={() => run(() => del('/api/me/telegram'), L('Unlinked', 'اتفك')).then(tg.reload)}>{L('Unlink', 'فك الربط')}</button></div>
-                : <button type="button" className="btn" onClick={async () => { const r = await post('/api/me/telegram/link'); window.open(r.url, '_blank'); setTimeout(tg.reload, 8000); }}>{L('Link Telegram', 'اربط تليجرام')}</button>}
+                : <button type="button" className="btn" onClick={() => openTelegram().then(() => setTimeout(tg.reload, 8000)).catch((e) => toast(e.message, 'bad'))}>{L('Link Telegram', 'اربط تليجرام')}</button>}
             </section>
           )}
 

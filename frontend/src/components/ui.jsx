@@ -1,18 +1,29 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import Icon from './Icon';
 import { ArrowLeft } from 'lucide-react';
 import { amount, statusLabel, statusTone, time } from '../format';
 import { localize } from '../serverText';
 
-export function TopBar({ title, onBack, right }) {
+/**
+ * Back inside the app. The installed app (PWA) has no browser back button, and a page opened straight from a
+ * notification or a shortcut has nothing in the app to go back to, so then it goes home instead of leaving the app.
+ */
+export function BackButton({ onBack, to = '/' }) {
   const navigate = useNavigate();
+  const location = useLocation();
+  return (
+    <button type="button" className="icon-btn" aria-label="Back"
+      onClick={() => (onBack ? onBack() : location.key !== 'default' ? navigate(-1) : navigate(to, { replace: true }))}>
+      <ArrowLeft size={20} className="flip" />
+    </button>
+  );
+}
+
+export function TopBar({ title, onBack, right }) {
   return (
     <div className="topbar">
-      <button type="button" className="icon-btn" aria-label="Back"
-        onClick={() => (onBack ? onBack() : window.history.length > 1 ? navigate(-1) : navigate('/'))}>
-        <ArrowLeft size={20} className="flip" />
-      </button>
+      <BackButton onBack={onBack} />
       <h1>{title}</h1>
       <div className="spacer" />
       {right}

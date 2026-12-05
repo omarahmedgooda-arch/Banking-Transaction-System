@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { CheckCircle2, CreditCard, GraduationCap, Headphones, Lock, ShoppingBasket, Zap } from 'lucide-react';
 import { post } from '../api';
 import { TopBar } from '../components/ui';
-import { egp } from '../format';
+import { egp, onlyDigits } from '../format';
 import { useL } from '../prefs';
 
 /**
@@ -102,7 +102,7 @@ export default function Shop() {
         <form className="card stack" onSubmit={confirm} data-testid="shop-3ds">
           <div className="row" style={{ gap: 8 }}><Lock size={18} color="var(--copper)" /><h2 style={{ margin: 0 }}>{L('Confirm it is you', 'أكّد إنه إنت')}</h2></div>
           <p className="small muted">{L('Your bank sent a 6-digit code to your messages, Telegram and e-mail.', 'البنك بعتلك كود 6 أرقام في الرسايل وعلى تليجرام والإيميل.')}</p>
-          <input className="input num" dir="ltr" inputMode="numeric" maxLength={6} autoFocus placeholder="••••••" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} aria-label={L('Code', 'الكود')} />
+          <input className="input num" dir="ltr" inputMode="numeric" autoComplete="one-time-code" autoFocus placeholder="••••••" value={code} onChange={(e) => setCode(onlyDigits(e.target.value, 6))} aria-label={L('Code', 'الكود')} />
           {pay.devCode && <p className="tiny muted" data-testid="shop-devcode">Test mode: {pay.devCode}</p>}
           {error && <p className="error-text" role="alert" data-testid="shop-error">{error}</p>}
           <button type="submit" className="btn primary block" disabled={busy || code.length !== 6}>{L('Confirm payment', 'أكّد الدفع')}</button>

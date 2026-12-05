@@ -120,7 +120,7 @@ export default function Register() {
           {errors.password && <p className="error-text">{errors.password}</p>}
         </div>
         <input type="text" name="website" tabIndex={-1} autoComplete="off" value={hp} onChange={(e) => setHp(e.target.value)}
-          aria-hidden="true" style={{ position: 'absolute', left: '-9999px', width: 1, height: 1, opacity: 0 }} />
+          aria-hidden="true" className="sr-only" style={{ opacity: 0 }} />
         {siteKey && <div id="captcha-box" style={{ alignSelf: 'center', minHeight: 65 }} />}
         <button className="btn primary block" disabled={busy}>{busy ? L('Creating…', 'بنعمل الحساب…') : L('Create account', 'اعمل الحساب')}</button>
       </form>

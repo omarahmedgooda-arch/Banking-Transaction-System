@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { KeyRound, X } from 'lucide-react';
 import { post } from '../api';
 import { useL } from '../prefs';
+import { onlyDigits } from '../format';
 import { useToast } from './Toast';
 
 /** Create or change the 6-digit transfer PIN. Needs the login password. */
@@ -11,7 +12,7 @@ export default function SetPin({ onClose, onDone, change = false }) {
   const [f, setF] = useState({ password: '', pin: '', pin2: '' });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const digits = (v) => v.replace(/\D/g, '').slice(0, 6);
+  const digits = (v) => onlyDigits(v, 6);
 
   const save = async (e) => {
     e.preventDefault();
