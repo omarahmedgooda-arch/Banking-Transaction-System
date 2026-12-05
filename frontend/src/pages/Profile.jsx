@@ -5,7 +5,7 @@ import { useAuth } from '../auth';
 import Icon from '../components/Icon';
 import SetPin from '../components/SetPin';
 import { useToast } from '../components/Toast';
-import { AmountInput, ErrorCard, Proverb, Sheet, Skeleton, useLoader } from '../components/ui';
+import { AmountInput, BackButton, ErrorCard, Proverb, Sheet, Skeleton, useLoader } from '../components/ui';
 import { dateTime, egp, typeLabel } from '../format';
 import { play, setSoundOn, soundOn } from '../sound';
 import { useL } from '../prefs';
@@ -46,6 +46,7 @@ export default function Profile() {
 
   return (
     <main className="page">
+      <BackButton />
       <div className="row">
         <div className="tx-icon" style={{ width: 56, height: 56, borderRadius: '50%', background: 'var(--line)', fontWeight: 600, fontSize: 18 }}>
           {user?.fullName?.split(' ').map((p) => p[0]).slice(0, 2).join('')}

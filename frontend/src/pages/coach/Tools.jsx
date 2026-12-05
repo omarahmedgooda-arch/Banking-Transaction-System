@@ -37,7 +37,7 @@ export function Budget() {
     setBusy(true);
     try {
       await put('/api/coach/budget', { month: monthKey(), amount: value });
-      toast(t('budgetSaved')); changed(); navigate(-1);
+      toast(t('budgetSaved')); changed(); if (window.history.state?.key && window.history.state.idx > 0) navigate(-1); else navigate('/', { replace: true });
     } catch (e) { toast(e.message, 'bad'); } finally { setBusy(false); }
   };
 

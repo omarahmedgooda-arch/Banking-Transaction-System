@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { download, get } from '../api';
 import Icon from '../components/Icon';
-import { ErrorCard, Proverb, Skeleton, TxRow, useLoader } from '../components/ui';
+import { BackButton, ErrorCard, Proverb, Skeleton, TxRow, useLoader } from '../components/ui';
 import { groupByDay, statusLabel, typeLabel } from '../format';
 import { useToast } from '../components/Toast';
 import { useL } from '../prefs';
@@ -50,9 +50,12 @@ export default function Activity() {
   return (
     <main className="page">
       <div className="between">
-        <div>
+        <div className="row" style={{ gap: 10 }}>
+          <BackButton />
+          <div>
           <h1>{L('Statement', 'كشف الحساب')}</h1>
           <p className="small muted">{L('Everything in and out', 'اللي ليك واللي عليك')}</p>
+          </div>
         </div>
         <div className="row" style={{ gap: 8 }}>
           <button type="button" className="btn sm" onClick={() => exportStatement('pdf')} disabled={!accountId}>

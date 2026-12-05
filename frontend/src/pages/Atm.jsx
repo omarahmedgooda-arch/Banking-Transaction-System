@@ -3,6 +3,7 @@ import { Banknote } from 'lucide-react';
 import { post } from '../api';
 import { egp, onlyDigits } from '../format';
 import { useL } from '../prefs';
+import { BackButton } from '../components/ui';
 
 /** A simulated Ershak ATM (public, no login): "Cardless withdrawal" with mobile number + 6-digit code. */
 export default function Atm() {
@@ -21,6 +22,7 @@ export default function Atm() {
 
   return (
     <div className="auth" style={{ background: '#0B0E15', color: '#F2EDE7', minHeight: '100vh' }} data-testid="atm">
+      <BackButton />
       <div className="stack" style={{ alignItems: 'center', gap: 4 }}>
         <img src="/ershak-logo2-dark.png" alt="Ershak" style={{ width: 150 }} />
         <p className="small" style={{ opacity: 0.7 }}>ATM · {L('Cardless withdrawal (demo)', 'سحب بدون كارت (تجريبي)')}</p>
