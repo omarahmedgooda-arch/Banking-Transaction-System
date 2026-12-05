@@ -243,10 +243,15 @@ public class AiService {
                   الخطوات (3 لـ 6) فيها منين هيوفر بالظبط: أي بند يقل وبكام، بناءً على صرفه الفعلي تحت. لو المبلغ مش واقعي قوله بصراحة واقترح تاريخ أبعد.
                   في الـ reply اشرح الخطة في سطرين، والتفاصيل في steps.
                 رد دايمًا بـ JSON بس بالشكل ده: {"reply":"ردك","actions":[...]} والـ actions فاضية لو مفيش.
-                """.formatted(o.moodLabel(), o.month(), o.budget().toPlainString(), o.spent().toPlainString(),
-                o.left().toPlainString(), o.leftPercent().setScale(0, RoundingMode.HALF_UP).toPlainString(), o.daysLeft(),
-                o.essential().toPlainString(), o.nonEssential().toPlainString(),
+                """.formatted(o.moodLabel(), o.month(), plain(o.budget(), "مش متحددة لسه"), plain(o.spent(), "0"),
+                plain(o.left(), "-"), o.leftPercent() == null ? "-" : o.leftPercent().setScale(0, RoundingMode.HALF_UP).toPlainString(),
+                o.daysLeft(), plain(o.essential(), "0"), plain(o.nonEssential(), "0"),
                 cats.isEmpty() ? "(مفيش مصاريف لسه)\n" : cats, g.isEmpty() ? "(مفيش أهداف)\n" : g, codes, safeExtra(userId));
+    }
+
+    /** A customer with no budget yet has no budget, left or percent: the prompt says so instead of failing. */
+    private static String plain(BigDecimal v, String none) {
+        return v == null ? none : v.toPlainString();
     }
 
     private String safeExtra(long userId) {
