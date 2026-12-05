@@ -8,8 +8,40 @@ public final class Config {
     private Config() {
     }
 
+    private static String found;
+
+    /**
+     * -DbaseUrl=... if given. Otherwise finds Ershak on this laptop: it starts on 7070, but if another
+     * program already uses 7070 it moves to 7071, 7072... (the black window says which one).
+     */
     public static String baseUrl() {
-        return System.getProperty("baseUrl", "http://localhost:7070").replaceAll("/$", "");
+        String set = System.getProperty("baseUrl");
+        if (set != null && !set.isBlank()) {
+            return set.replaceAll("/$", "");
+        }
+        if (found == null) {
+            found = findLocalApp();
+        }
+        return found;
+    }
+
+    private static String findLocalApp() {
+        java.net.http.HttpClient http = java.net.http.HttpClient.newBuilder()
+                .connectTimeout(java.time.Duration.ofMillis(800)).build();
+        for (int port = 7070; port < 7090; port++) {
+            String url = "http://localhost:" + port;
+            try {
+                java.net.http.HttpResponse<String> r = http.send(java.net.http.HttpRequest.newBuilder(
+                        java.net.URI.create(url + "/api/config")).timeout(java.time.Duration.ofSeconds(2)).build(),
+                        java.net.http.HttpResponse.BodyHandlers.ofString());
+                if (r.statusCode() == 200 && r.body().contains("demoLogin")) {
+                    return url; // this is Ershak
+                }
+            } catch (Exception notErshak) {
+                // nothing here or another program: try the next port
+            }
+        }
+        return "http://localhost:7070";
     }
 
     public static boolean headless() {
