@@ -1,0 +1,11 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="3 - Mohamed Shaaban" type="TestNG">
+    <module name="ershak-automation" />
+    <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$" />
+    <option name="TEST_OBJECT" value="PACKAGE" />
+    <option name="PACKAGE_NAME" value="tests.mohamedshaaban" />
+    <method v="2">
+      <option name="Make" enabled="true" />
+    </method>
+  </configuration>
+</component>
