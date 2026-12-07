@@ -1,4 +1,4 @@
-/* Ershak design system — ivory + copper (light), ink + copper (dark). IBM Plex Sans Arabic body, Noto Kufi Arabic for headings and money. */
+/* Ershak design system — ivory + peach (light), ink + peach (dark). IBM Plex Sans Arabic body, Noto Kufi Arabic for headings and money. */
 @import '@fontsource/ibm-plex-sans-arabic/400.css';
 @import '@fontsource/ibm-plex-sans-arabic/600.css';
 @import '@fontsource/ibm-plex-sans-arabic/700.css';
@@ -7,8 +7,10 @@
 
 :root, [data-theme='light'] {
   --bg: #F5F1EB; --surface: #FFFFFF; --surface-2: #FAF7F2; --text: #161B28; --muted: #6B6259; --border: #E6DED3;
-  --primary: #B0632D; --primary-text: #9A5424; --on-primary: #FFFFFF;
-  --copper: #B0632D; --copper-text: #9A5424; --coin-text: #2A1606;
+  /* Peach brand colour, the same as the app icon and dark mode. Fills are peach with dark text on them;
+     text in the brand colour uses a deeper shade of the same peach so it stays readable on ivory. */
+  --primary: #E9A877; --primary-text: #A8632F; --on-primary: #1A0F07;
+  --copper: #E9A877; --copper-text: #A8632F; --coin-text: #2A1606;
   --good: #1F7A55; --good-bg: #E7F4EC; --danger: #B42318; --danger-bg: #FCEFED; --warn: #A15C07; --warn-bg: #FDF3E1;
   --hero: linear-gradient(140deg, #1B2133 0%, #141823 60%, #2A1F18 100%); --hero-text: #F2EDE7; --hero-muted: #B5ADA3;
   --shadow: 0 1px 2px rgba(22, 27, 40, .04), 0 8px 24px rgba(22, 27, 40, .06);
