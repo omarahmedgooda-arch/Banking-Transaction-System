@@ -138,7 +138,7 @@ export default function Login() {
       <div className="stack" style={{ alignItems: 'center', gap: 14 }}>
         <p className="small muted">{L('New here?', 'أول مرة؟')} <Link to="/register" style={{ fontWeight: 600 }}>{L('Open an account', 'اعمل حساب')}</Link></p>
         <p className="row tiny muted" style={{ gap: 6 }}>
-          <Icon name="shield" size={14} /> {L('Passwords are hashed with PBKDF2. Only you see your data.', 'الباسورد متشفّر بـ PBKDF2، ومحدش يشوف بياناتك غيرك.')}
+          <Icon name="shield" size={14} /> {L('Your password is stored safely and no one can read it, not even us.', 'الباسورد محفوظ بأمان ومحدش يقدر يقراه، حتى احنا.')}
         </p>
       </div>
     </div>
