@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { HandCoins } from 'lucide-react';
 import { get, post, put } from '../../api';
-import { money, monthKey, useQuickAdd } from '../../coach';
+import { money, useQuickAdd } from '../../coach';
 import { TopBar } from '../../components/ui';
 import { useToast } from '../../components/Toast';
 import { useL, usePrefs } from '../../prefs';
@@ -36,7 +36,7 @@ export function Budget() {
     if (!(Number(value) > 0)) return;
     setBusy(true);
     try {
-      await put('/api/coach/budget', { month: monthKey(), amount: value });
+      await put('/api/coach/budget', { amount: value });
       toast(t('budgetSaved')); changed(); if (window.history.state?.key && window.history.state.idx > 0) navigate(-1); else navigate('/', { replace: true });
     } catch (e) { toast(e.message, 'bad'); } finally { setBusy(false); }
   };

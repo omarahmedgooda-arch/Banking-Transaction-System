@@ -59,7 +59,7 @@ public class BudgetTopUpService {
         if (!SOURCES.contains(src)) {
             throw new ValidationException("Pick where the money comes from: a goal, your savings account, or somewhere else.");
         }
-        String month = YearMonth.from(BankClock.now()).toString();
+        String month = coach.current(userId).toString();
         CoachService.Overview ov = coach.overview(userId, month);
         if (ov.budget() == null) {
             throw new ValidationException("NO_BUDGET", "Set this month's budget first.");
@@ -121,7 +121,7 @@ public class BudgetTopUpService {
     }
 
     public List<Map<String, Object>> list(long userId, String month) {
-        String m = month == null || month.isBlank() ? YearMonth.from(BankClock.now()).toString() : month;
+        String m = month == null || month.isBlank() ? coach.current(userId).toString() : month;
         return db.read(c -> {
             List<Map<String, Object>> out = new ArrayList<>();
             try (PreparedStatement ps = c.prepareStatement("SELECT amount, source, label, created_at FROM budget_topups "

@@ -40,6 +40,7 @@ public final class Api {
     private static final boolean TEST_MODE = "true".equalsIgnoreCase(System.getenv("ERSHAK_TEST_MODE"));
     private final RateLimiter loginLimiter = new RateLimiter(TEST_MODE ? 1000 : 10, 60_000);
     private final RateLimiter atmLimiter = new RateLimiter(TEST_MODE ? 1000 : 10, 60_000);
+    private final RateLimiter houseLimiter = new RateLimiter(TEST_MODE ? 1000 : 10, 60_000);
     private final RateLimiter registerLimiter = new RateLimiter(TEST_MODE ? 1000 : 5, 60_000);
 
     public Api(Bank bank) {
@@ -384,7 +385,56 @@ public final class Api {
                 ctx.queryParam("month"))));
         app.post("/api/coach/expenses", ctx -> ctx.status(201).json(bank.coach.addExpense(session(ctx).userId(),
                 ctx.lng("categoryId"), ctx.decimal("amount"), ctx.str("note"), ctx.str("merchant"),
-                expenseSource(ctx.str("source")), ctx.str("date"))));
+                expenseSource(ctx.str("source")), ctx.str("date"), Boolean.TRUE.equals(ctx.json().get("shared")))));
+        app.put("/api/coach/expenses/{id}/shared", ctx -> {
+            bank.coach.setShared(session(ctx).userId(), ctx.pathId(), ctx.bool("shared"));
+            ctx.status(204);
+        });
+        // ----- money profile (first-run questions), payday, fixed bills, "can I spend this?", free today
+        app.get("/api/coach/profile", ctx -> ctx.json(bank.profiles.profile(session(ctx).userId())));
+        app.put("/api/coach/profile", ctx -> {
+            Map<String, Object> j = ctx.json();
+            @SuppressWarnings("unchecked")
+            List<Map<String, Object>> bills = j.get("bills") instanceof List<?> l
+                    ? l.stream().filter(Map.class::isInstance).map(m -> (Map<String, Object>) m).toList() : List.of();
+            ctx.json(bank.profiles.save(session(ctx).userId(), ctx.decimal("income"), intOf(j.get("payday")), ctx.str("living"),
+                    intOf(j.get("dependents")), ctx.str("goal"), bills));
+        });
+        app.put("/api/coach/payday", ctx -> ctx.json(bank.profiles.setPayday(session(ctx).userId(), intOf(ctx.json().get("payday")) == null ? 0 : intOf(ctx.json().get("payday")))));
+        app.get("/api/coach/bills", ctx -> ctx.json(bank.profiles.bills(session(ctx).userId())));
+        app.post("/api/coach/bills", ctx -> ctx.status(201).json(bank.profiles.addBill(session(ctx).userId(), ctx.str("name"),
+                ctx.decimal("amount"), ctx.str("categoryCode"), intOf(ctx.json().get("day")) == null ? 0 : intOf(ctx.json().get("day")),
+                ctx.bool("shared"))));
+        app.delete("/api/coach/bills/{id}", ctx -> {
+            bank.profiles.deleteBill(session(ctx).userId(), ctx.pathId());
+            ctx.status(204);
+        });
+        app.post("/api/coach/verdict", ctx -> {
+            Object ess = ctx.json().get("essential");
+            ctx.json(bank.verdicts.check(session(ctx).userId(), ctx.decimal("amount"), ctx.str("categoryCode"),
+                    ess instanceof Boolean b ? b : null, ctx.str("what")));
+        });
+        app.get("/api/coach/today", ctx -> ctx.json(bank.verdicts.today(session(ctx).userId())));
+        app.post("/api/coach/parse", ctx -> ctx.json(bank.ai.parseExpenses(session(ctx).userId(), ctx.str("text"),
+                ctx.str("audio"), ctx.str("mimeType"))));
+        // ----- household (family) sharing and shopping list
+        app.get("/api/house", ctx -> ctx.json(bank.households.view(session(ctx).userId(), ctx.queryParam("month"))));
+        app.post("/api/house", ctx -> ctx.status(201).json(bank.households.create(session(ctx).userId(), ctx.str("name"))));
+        app.post("/api/house/join", ctx -> {
+            houseLimiter.check(ctx.ip(), BankClock.nowMillis());
+            ctx.json(bank.households.join(session(ctx).userId(), ctx.str("code")));
+        });
+        app.post("/api/house/leave", ctx -> {
+            bank.households.leave(session(ctx).userId());
+            ctx.status(204);
+        });
+        app.delete("/api/house/members/{id}", ctx -> ctx.json(bank.households.remove(session(ctx).userId(), ctx.pathId())));
+        app.put("/api/house/name", ctx -> ctx.json(bank.households.rename(session(ctx).userId(), ctx.str("name"))));
+        app.put("/api/house/budget", ctx -> ctx.json(bank.households.setBudget(session(ctx).userId(), ctx.decimal("amount"))));
+        app.get("/api/house/shopping", ctx -> ctx.json(bank.households.shopping(session(ctx).userId())));
+        app.post("/api/house/shopping", ctx -> ctx.json(bank.households.addItem(session(ctx).userId(), ctx.str("text"))));
+        app.post("/api/house/shopping/{id}/toggle", ctx -> ctx.json(bank.households.toggleItem(session(ctx).userId(), ctx.pathId())));
+        app.delete("/api/house/shopping/{id}", ctx -> ctx.json(bank.households.deleteItem(session(ctx).userId(), ctx.pathId())));
         app.put("/api/coach/expenses/{id}", ctx -> ctx.json(bank.coach.updateExpense(session(ctx).userId(),
                 ctx.pathId(), ctx.lng("categoryId"), ctx.decimal("amount"), ctx.str("note"), ctx.str("merchant"),
                 ctx.str("date"))));
@@ -681,4 +731,16 @@ public final class Api {
             throw new ValidationException("source must be MANUAL, RECEIPT, SMS or BANK.");
         }
     }
+
+    private static Integer intOf(Object o) {
+        if (o == null) {
+            return null;
+        }
+        try {
+            return (int) Double.parseDouble(o.toString().trim());
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
 }

@@ -8,7 +8,9 @@ import Accounts from './pages/Accounts';
 import CoachHome from './pages/coach/CoachHome';
 import Expenses from './pages/coach/Expenses';
 import Chat from './pages/coach/Chat';
-import Settings, { Setup } from './pages/coach/Settings';
+import Settings from './pages/coach/Settings';
+import Setup from './pages/coach/Setup';
+import House from './pages/House';
 import Onboarding from './pages/coach/Onboarding';
 import { Budget, Zakat } from './pages/coach/Tools';
 import QuickAdd from './components/QuickAdd';
@@ -166,6 +168,7 @@ export default function App() {
           <Route path="life" element={<Life />} />
           <Route path="card" element={<Card />} />
           <Route path="shop" element={<Shop />} />
+          <Route path="house" element={<House />} />
         </Route>
       </Route>
 

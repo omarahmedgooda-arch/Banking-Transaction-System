@@ -14,6 +14,8 @@ import com.ershak.util.Money;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -59,7 +61,7 @@ public class CoachService {
     // ----- results returned to the API (records serialize straight to JSON)
 
     public record ExpenseView(long id, BigDecimal amount, String note, String merchant, ExpenseSource source,
-                              long spentAt, Category category) {
+                              long spentAt, Category category, boolean shared) {
     }
 
     public record AddResult(ExpenseView expense, List<String> alerts) {
@@ -70,7 +72,7 @@ public class CoachService {
 
     public record Overview(String month, BigDecimal budget, BigDecimal spent, BigDecimal left, BigDecimal leftPercent,
                            Mood mood, String moodLabel, String message, BigDecimal essential, BigDecimal nonEssential,
-                           int daysLeft, List<CategoryTotal> categories) {
+                           int daysLeft, List<CategoryTotal> categories, int payday) {
     }
 
     public record WeekTotal(String label, BigDecimal total) {
@@ -104,6 +106,21 @@ public class CoachService {
         this.repos = repos;
         this.notifications = notifications;
         ensureDefaultCategories();
+        db.inTransaction(c -> {
+            boolean has = false;
+            try (var st = c.createStatement(); ResultSet rs = st.executeQuery("PRAGMA table_info(expenses)")) {
+                while (rs.next()) {
+                    has |= "shared".equals(rs.getString("name"));
+                }
+            }
+            if (!has) {
+                try (var st = c.createStatement()) {
+                    // 1 = also counted in the customer's household (family) spending.
+                    st.execute("ALTER TABLE expenses ADD COLUMN shared INTEGER NOT NULL DEFAULT 0");
+                }
+            }
+            return null;
+        });
     }
 
     private void ensureDefaultCategories() {
@@ -166,6 +183,12 @@ public class CoachService {
 
     public AddResult addExpense(long userId, long categoryId, BigDecimal amount, String note, String merchant,
                                 ExpenseSource source, String date) {
+        return addExpense(userId, categoryId, amount, note, merchant, source, date, false);
+    }
+
+    /** shared = also part of the household's (family's) spending. */
+    public AddResult addExpense(long userId, long categoryId, BigDecimal amount, String note, String merchant,
+                                ExpenseSource source, String date, boolean shared) {
         BigDecimal value = checkAmount(amount);
         String cleanNote = clip(note, 80, "note");
         String cleanMerchant = clip(merchant, 40, "merchant");
@@ -176,8 +199,11 @@ public class CoachService {
             long now = BankClock.nowMillis();
             Expense e = new Expense(0, userId, cat.id(), value, cleanNote, cleanMerchant, src, spentAt, now);
             long id = dao.insertExpense(c, e);
-            List<String> alerts = checkAlerts(c, userId, cat, YearMonth.from(BankClock.toZoned(spentAt)));
-            return new AddResult(new ExpenseView(id, value, cleanNote, cleanMerchant, src, spentAt, cat), alerts);
+            if (shared) {
+                setShared(c, id, true);
+            }
+            List<String> alerts = checkAlerts(c, userId, cat, cycleOf(userId, BankClock.toZoned(spentAt).toLocalDate()));
+            return new AddResult(new ExpenseView(id, value, cleanNote, cleanMerchant, src, spentAt, cat, shared), alerts);
         });
     }
 
@@ -193,7 +219,7 @@ public class CoachService {
             Expense e = new Expense(old.id(), userId, cat.id(), value, cleanNote, cleanMerchant, old.source(), when,
                     old.createdAt());
             dao.updateExpense(c, e);
-            return new ExpenseView(e.id(), value, cleanNote, cleanMerchant, e.source(), when, cat);
+            return new ExpenseView(e.id(), value, cleanNote, cleanMerchant, e.source(), when, cat, isShared(c, e.id()));
         });
     }
 
@@ -206,13 +232,14 @@ public class CoachService {
     }
 
     public List<ExpenseView> expenses(long userId, String month) {
-        YearMonth ym = month(month);
+        YearMonth ym = month(userId, month);
         return db.read(c -> {
             Map<Long, Category> cats = categoryMap(c, userId);
             List<ExpenseView> out = new ArrayList<>();
-            for (Expense e : dao.expensesBetween(c, userId, start(ym), start(ym.plusMonths(1)))) {
+            java.util.Set<Long> shared = sharedIds(c, userId);
+            for (Expense e : dao.expensesBetween(c, userId, start(userId, ym), start(userId, ym.plusMonths(1)))) {
                 out.add(new ExpenseView(e.id(), e.amount(), e.note(), e.merchant(), e.source(), e.spentAt(),
-                        cats.get(e.categoryId())));
+                        cats.get(e.categoryId()), shared.contains(e.id())));
             }
             return out;
         });
@@ -225,7 +252,7 @@ public class CoachService {
         if (Money.greaterThan(value, MAX_EXPENSE)) {
             throw new InvalidAmountException("That budget is too large.");
         }
-        YearMonth ym = month(month);
+        YearMonth ym = month(userId, month);
         db.inTransaction(c -> {
             dao.putBudget(c, userId, ym.toString(), value);
             return null;
@@ -234,13 +261,13 @@ public class CoachService {
     }
 
     public Overview overview(long userId, String month) {
-        YearMonth ym = month(month);
+        YearMonth ym = month(userId, month);
         return db.read(c -> overview(c, userId, ym));
     }
 
     private Overview overview(Connection c, long userId, YearMonth ym) throws SQLException {
         Map<Long, Category> cats = categoryMap(c, userId);
-        Map<Long, BigDecimal> totals = dao.totalsByCategory(c, userId, start(ym), start(ym.plusMonths(1)));
+        Map<Long, BigDecimal> totals = dao.totalsByCategory(c, userId, start(userId, ym), start(userId, ym.plusMonths(1)));
         BigDecimal spent = Money.ZERO;
         BigDecimal essential = Money.ZERO;
         BigDecimal nonEssential = Money.ZERO;
@@ -269,23 +296,23 @@ public class CoachService {
         CategoryTotal topWant = byCategory.stream().filter(t -> !t.category().essential()).findFirst().orElse(null);
         String message = CoachMessages.forMood(mood, budget, spent, left, leftPercent, topWant);
         return new Overview(ym.toString(), budget, Money.of(spent), left, leftPercent, mood, mood.labelAr(), message,
-                Money.of(essential), Money.of(nonEssential), daysLeft(ym), byCategory);
+                Money.of(essential), Money.of(nonEssential), daysLeft(userId, ym), byCategory, payday(userId));
     }
 
     public Insights insights(long userId, String month) {
-        YearMonth ym = month(month);
+        YearMonth ym = month(userId, month);
         return db.read(c -> {
             Overview ov = overview(c, userId, ym);
             Map<Long, Category> cats = categoryMap(c, userId);
-            List<Expense> list = dao.expensesBetween(c, userId, start(ym), start(ym.plusMonths(1)));
+            List<Expense> list = dao.expensesBetween(c, userId, start(userId, ym), start(userId, ym.plusMonths(1)));
 
             BigDecimal[] weeks = new BigDecimal[5];
             java.util.Arrays.fill(weeks, BigDecimal.ZERO);
             BigDecimal wantsWeekend = BigDecimal.ZERO;
             for (Expense e : list) {
                 ZonedDateTime when = BankClock.toZoned(e.spentAt());
-                weeks[Math.min(4, (when.getDayOfMonth() - 1) / 7)] = weeks[Math.min(4, (when.getDayOfMonth() - 1) / 7)]
-                        .add(e.amount());
+                int w = (int) Math.min(4, Math.max(0, ChronoUnit.DAYS.between(firstDay(userId, ym), when.toLocalDate()) / 7));
+                weeks[w] = weeks[w].add(e.amount());
                 Category cat = cats.get(e.categoryId());
                 DayOfWeek d = when.getDayOfWeek();
                 if (cat != null && !cat.essential() && (d == DayOfWeek.THURSDAY || d == DayOfWeek.FRIDAY)) {
@@ -293,14 +320,14 @@ public class CoachService {
                 }
             }
             List<WeekTotal> weekTotals = new ArrayList<>();
-            int weekCount = ym.lengthOfMonth() > 28 ? 5 : 4;
+            int weekCount = ChronoUnit.DAYS.between(firstDay(userId, ym), firstDay(userId, ym.plusMonths(1))) > 28 ? 5 : 4;
             for (int i = 0; i < weekCount; i++) {
                 weekTotals.add(new WeekTotal("أسبوع " + (i + 1), Money.of(weeks[i])));
             }
 
             Personality personality = personality(ov, wantsWeekend);
 
-            Map<Long, BigDecimal> prev = dao.totalsByCategory(c, userId, start(ym.minusMonths(1)), start(ym));
+            Map<Long, BigDecimal> prev = dao.totalsByCategory(c, userId, start(userId, ym.minusMonths(1)), start(userId, ym));
             BigDecimal prevSpent = Money.ZERO;
             for (BigDecimal v : prev.values()) {
                 prevSpent = prevSpent.add(v);
@@ -363,7 +390,7 @@ public class CoachService {
             if (g.getUserId() != userId) {
                 throw new NotFoundException("Goal");
             }
-            YearMonth now = YearMonth.from(BankClock.now());
+            YearMonth now = current(userId);
             BigDecimal remaining = g.getTargetAmount().subtract(g.getSavedAmount()).max(BigDecimal.ZERO);
             int months = 6;
             if (g.getTargetDate() != null && !g.getTargetDate().isBlank()) {
@@ -378,7 +405,7 @@ public class CoachService {
             Map<Long, BigDecimal> wantsTotals = new HashMap<>();
             for (int i = 1; i <= 3; i++) {
                 YearMonth m = now.minusMonths(i);
-                Map<Long, BigDecimal> totals = dao.totalsByCategory(c, userId, start(m), start(m.plusMonths(1)));
+                Map<Long, BigDecimal> totals = dao.totalsByCategory(c, userId, start(userId, m), start(userId, m.plusMonths(1)));
                 if (totals.isEmpty()) {
                     continue;
                 }
@@ -466,13 +493,13 @@ public class CoachService {
      */
     public MonthPlan monthPlan(long userId, BigDecimal typedIncome) {
         return db.read(c -> {
-            YearMonth now = YearMonth.from(BankClock.now());
+            YearMonth now = current(userId);
             Map<Long, Category> cats = categoryMap(c, userId);
             Map<Long, BigDecimal> sums = new HashMap<>();
             int months = 0;
             for (int i = 1; i <= 3; i++) {
                 YearMonth m = now.minusMonths(i);
-                Map<Long, BigDecimal> t = dao.totalsByCategory(c, userId, start(m), start(m.plusMonths(1)));
+                Map<Long, BigDecimal> t = dao.totalsByCategory(c, userId, start(userId, m), start(userId, m.plusMonths(1)));
                 if (!t.isEmpty()) {
                     months++;
                     t.forEach((k, v) -> sums.merge(k, v, BigDecimal::add));
@@ -480,9 +507,10 @@ public class CoachService {
             }
             if (months == 0) {
                 // No full month yet: stretch this month so far to a whole month.
-                Map<Long, BigDecimal> t = dao.totalsByCategory(c, userId, start(now), start(now.plusMonths(1)));
-                int day = Math.max(1, BankClock.now().getDayOfMonth());
-                BigDecimal factor = BigDecimal.valueOf(now.lengthOfMonth()).divide(BigDecimal.valueOf(day), 4, RoundingMode.HALF_UP);
+                Map<Long, BigDecimal> t = dao.totalsByCategory(c, userId, start(userId, now), start(userId, now.plusMonths(1)));
+                int len = (int) ChronoUnit.DAYS.between(firstDay(userId, now), firstDay(userId, now.plusMonths(1)));
+                int day = Math.max(1, len - daysLeft(userId, now) + 1);
+                BigDecimal factor = BigDecimal.valueOf(len).divide(BigDecimal.valueOf(day), 4, RoundingMode.HALF_UP);
                 if (day < 7) {
                     factor = BigDecimal.ONE; // too early to stretch
                 }
@@ -610,7 +638,7 @@ public class CoachService {
     private List<String> checkAlerts(Connection c, long userId, Category cat, YearMonth ym) throws SQLException {
         List<String> alerts = new ArrayList<>();
         String month = ym.toString();
-        Map<Long, BigDecimal> totals = dao.totalsByCategory(c, userId, start(ym), start(ym.plusMonths(1)));
+        Map<Long, BigDecimal> totals = dao.totalsByCategory(c, userId, start(userId, ym), start(userId, ym.plusMonths(1)));
         BigDecimal spent = totals.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add);
         Optional<BigDecimal> budget = dao.latestBudget(c, userId, month);
         if (budget.isPresent() && budget.get().signum() > 0) {
@@ -641,7 +669,7 @@ public class CoachService {
         int months = 0;
         for (int i = 1; i <= 3; i++) {
             YearMonth m = ym.minusMonths(i);
-            Map<Long, BigDecimal> t = dao.totalsByCategory(c, userId, start(m), start(m.plusMonths(1)));
+            Map<Long, BigDecimal> t = dao.totalsByCategory(c, userId, start(userId, m), start(userId, m.plusMonths(1)));
             if (!t.isEmpty()) {
                 history = history.add(t.getOrDefault(cat.id(), BigDecimal.ZERO));
                 months++;
@@ -752,16 +780,96 @@ public class CoachService {
         }
     }
 
-    private static long start(YearMonth ym) {
-        return ym.atDay(1).atStartOfDay(BankClock.ZONE).toInstant().toEpochMilli();
+    // ----- household (family) sharing flag on expenses
+
+    public void setShared(long userId, long expenseId, boolean shared) {
+        db.inTransaction(c -> {
+            ownExpense(c, userId, expenseId);
+            setShared(c, expenseId, shared);
+            return null;
+        });
     }
 
-    private static int daysLeft(YearMonth ym) {
-        LocalDate today = BankClock.now().toLocalDate();
-        if (!YearMonth.from(today).equals(ym)) {
-            return YearMonth.from(today).isAfter(ym) ? 0 : ym.lengthOfMonth();
+    private static void setShared(Connection c, long expenseId, boolean shared) throws SQLException {
+        try (PreparedStatement ps = c.prepareStatement("UPDATE expenses SET shared = ? WHERE id = ?")) {
+            ps.setInt(1, shared ? 1 : 0);
+            ps.setLong(2, expenseId);
+            ps.executeUpdate();
         }
-        return ym.lengthOfMonth() - today.getDayOfMonth() + 1;
+    }
+
+    private static boolean isShared(Connection c, long expenseId) throws SQLException {
+        try (PreparedStatement ps = c.prepareStatement("SELECT shared FROM expenses WHERE id = ?")) {
+            ps.setLong(1, expenseId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() && rs.getInt(1) == 1;
+            }
+        }
+    }
+
+    private static java.util.Set<Long> sharedIds(Connection c, long userId) throws SQLException {
+        java.util.Set<Long> out = new java.util.HashSet<>();
+        try (PreparedStatement ps = c.prepareStatement("SELECT id FROM expenses WHERE user_id = ? AND shared = 1")) {
+            ps.setLong(1, userId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    out.add(rs.getLong(1));
+                }
+            }
+        }
+        return out;
+    }
+
+    /** Epoch-millis range [from, to) of a customer's money month. */
+    public long[] range(long userId, YearMonth ym) {
+        return new long[] {start(userId, ym), start(userId, ym.plusMonths(1))};
+    }
+
+    // ----- the money month: from payday to the day before the next payday (1 = the calendar month)
+
+    /** Day of the month each customer's money month starts (their payday), 1 to 28. Set by the bank. */
+    private volatile java.util.function.LongToIntFunction paydayOf = u -> 1;
+
+    public void paydayOf(java.util.function.LongToIntFunction f) {
+        this.paydayOf = f;
+    }
+
+    public int payday(long userId) {
+        int d = paydayOf.applyAsInt(userId);
+        return d < 1 || d > 28 ? 1 : d;
+    }
+
+    /** The money month a date falls in: labelled by the calendar month it starts in. */
+    public YearMonth cycleOf(long userId, LocalDate d) {
+        YearMonth ym = YearMonth.from(d);
+        return d.getDayOfMonth() >= payday(userId) ? ym : ym.minusMonths(1);
+    }
+
+    public YearMonth current(long userId) {
+        return cycleOf(userId, BankClock.now().toLocalDate());
+    }
+
+    public LocalDate firstDay(long userId, YearMonth ym) {
+        return ym.atDay(payday(userId));
+    }
+
+    YearMonth month(long userId, String month) {
+        return month == null || month.isBlank() ? current(userId) : month(month);
+    }
+
+    private long start(long userId, YearMonth ym) {
+        return firstDay(userId, ym).atStartOfDay(BankClock.ZONE).toInstant().toEpochMilli();
+    }
+
+    /** Days left in the money month, today included. */
+    public int daysLeft(long userId, YearMonth ym) {
+        LocalDate today = BankClock.now().toLocalDate();
+        LocalDate from = firstDay(userId, ym);
+        LocalDate to = firstDay(userId, ym.plusMonths(1));
+        if (today.isBefore(from)) {
+            return (int) ChronoUnit.DAYS.between(from, to);
+        }
+        return today.isBefore(to) ? (int) ChronoUnit.DAYS.between(today, to) : 0;
     }
 
     /** part / whole * 100, two decimals; zero when whole is zero. */

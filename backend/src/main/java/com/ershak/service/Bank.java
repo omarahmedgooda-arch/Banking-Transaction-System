@@ -34,6 +34,9 @@ public final class Bank {
     public final ProfileClaimService claims;
     public final AdminAlertService alerts;
     public final BudgetTopUpService budgetTopUps;
+    public final com.ershak.coach.MoneyProfileService profiles;
+    public final com.ershak.coach.VerdictService verdicts;
+    public final HouseholdService households;
 
     public Bank(Database db) {
         this.db = db;
@@ -49,6 +52,10 @@ public final class Bank {
         this.goals = new GoalService(db, repos, settings, audit, notifications);
         this.coach = new CoachService(db, repos, notifications);
         this.ai = new AiService(coach, goals::list, java.time.Clock.system(java.time.ZoneId.of("Africa/Cairo")));
+        this.profiles = new com.ershak.coach.MoneyProfileService(db, coach, notifications);
+        this.verdicts = new com.ershak.coach.VerdictService(coach, profiles, goals::list);
+        ai.verdicts(verdicts);
+        this.households = new HouseholdService(db, coach, notifications);
         this.push = new PushService(db, coach);
         notifications.listen(push::onNotification);
         this.pins = new PinService(db, repos, audit, notifications);
@@ -104,7 +111,13 @@ public final class Bank {
     /** What the AI coach should also know: the last months, commitments, card spending and budget raises. */
     private String aiContext(long uid) {
         StringBuilder b = new StringBuilder();
-        java.time.YearMonth now = java.time.YearMonth.from(com.ershak.util.BankClock.now());
+        b.append(profiles.describe(uid));
+        b.append(households.describe(uid));
+        java.math.BigDecimal upcoming = profiles.upcomingThisMonth(uid);
+        if (upcoming.signum() > 0) {
+            b.append("فواتير ثابتة لسه جاية الشهر ده: ").append(upcoming.toPlainString()).append(" (محجوزة من الفاضل)\n");
+        }
+        java.time.YearMonth now = coach.current(uid);
         b.append("صرفه آخر 3 شهور: ");
         for (int i = 3; i >= 1; i--) {
             String m = now.minusMonths(i).toString();

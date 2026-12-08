@@ -23,15 +23,15 @@ public final class CoachMessages {
             return "حط ميزانية للشهر ده عشان أعرف أنصحك صح.";
         }
         if (left.signum() < 0) {
-            return "عديت الميزانية بـ " + egp(left.negate()) + ". من النهارده الأساسي بس لحد أول الشهر.";
+            return "عديت الميزانية بـ " + egp(left.negate()) + ". الأفضل الأساسي بس لحد أول الشهر.";
         }
         String want = topWant == null ? null : topWant.category().nameAr();
         return switch (mood) {
             case PLAYFUL -> spent.signum() == 0
-                    ? "الشهر لسه بادئ وإنت ملك. سجّل مصاريفك أول بأول عشان أعرف أساعدك."
+                    ? "الشهر لسه بادئ. سجّل مصاريفك أول بأول عشان الأرقام تبقى مظبوطة."
                     : want == null
-                    ? "لسه بدري والدنيا فل. كمّل كده يا معلم."
-                    : "لسه بدري والدنيا فل. بس " + want + " واخد " + egp(topWant.total()) + " لحد دلوقتي، خف شوية يا معلم.";
+                    ? "ماشي كويس، الميزانية مريحة."
+                    : "ماشي كويس. أكبر بند مش أساسي لحد دلوقتي " + want + " بـ " + egp(topWant.total()) + ".";
             case CALM -> {
                 BigDecimal used = new BigDecimal("100").subtract(leftPercent).setScale(0, RoundingMode.HALF_UP);
                 yield want == null
