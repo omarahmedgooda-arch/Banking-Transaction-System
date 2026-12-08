@@ -6,7 +6,7 @@ import { localize } from './serverText';
 import { useToast } from './components/Toast';
 
 const AuthContext = createContext(null);
-const DEVICE_KEY = 'ershak.device';
+const DEVICE_KEY = 'ershein.device';
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
@@ -101,7 +101,7 @@ export function AuthProvider({ children }) {
     tokenStore.clear();
     setUser(null);
     // Right after "log out", don't pop the fingerprint window by itself (the button is still there).
-    try { sessionStorage.setItem('ershak.noAutoBio', '1'); } catch { /* private mode */ }
+    try { sessionStorage.setItem('ershein.noAutoBio', '1'); } catch { /* private mode */ }
     navigate('/login');
   };
 

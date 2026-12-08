@@ -180,7 +180,7 @@ export default function Setup() {
 
       {at === 'budget' && (
         <div className="stack-lg">
-          <img src="/ershak-coin2.png" alt="" className="coin" style={{ width: 64, height: 64 }} />
+          <img src="/ershein-coin.png" alt="" className="coin" style={{ width: 64, height: 64 }} />
           <h1>{L('Your monthly budget', 'ميزانية الشهر')}</h1>
           <p className="small muted">{Number(income) > 0
             ? L(`Suggested: your income minus 10% to save. Change it if you like.`, 'المقترح: دخلك ناقص 10% تحويش. غيّره لو حابب.')

@@ -1,21 +1,21 @@
 {
-  "appId": "com.ershak.app",
-  "appName": "قرشك",
+  "appId": "com.ershein.app",
+  "appName": "قرشين",
   "webDir": "dist-mobile",
   "android": {
-    "backgroundColor": "#0B0E15"
+    "backgroundColor": "#08121C"
   },
   "plugins": {
     "LocalNotifications": {
-      "smallIcon": "ic_stat_ershak",
-      "iconColor": "#E9A877"
+      "smallIcon": "ic_stat_ershein",
+      "iconColor": "#3AA6E0"
     }
   },
   "server": {
-    "url": "https://banking-transaction-system-production.up.railway.app",
+    "url": "https://ershein-production.up.railway.app",
     "androidScheme": "https",
     "allowNavigation": [
-      "banking-transaction-system-production.up.railway.app"
+      "ershein-production.up.railway.app"
     ]
   }
 }

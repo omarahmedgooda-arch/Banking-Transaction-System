@@ -6,7 +6,7 @@ import { useAuth } from '../auth';
 import { onlyDigits } from '../format';
 import { useL } from '../prefs';
 
-const DEVICE_KEY = 'ershak.device';
+const DEVICE_KEY = 'ershein.device';
 
 /** First login on a ready-made account: the person types their own e-mail and phone, then the code sent to that e-mail. */
 export default function CompleteProfile() {
@@ -47,7 +47,7 @@ export default function CompleteProfile() {
   return (
     <div className="auth">
       <div className="stack" style={{ width: '100%', gap: 16 }}>
-        <img src={document.documentElement.dataset.theme === 'dark' ? '/ershak-logo2-dark.png' : '/ershak-logo2.png'} alt="قِرشك Ershak" className="logo-img" style={{ alignSelf: 'center' }} />
+        <img src={document.documentElement.dataset.theme === 'dark' ? '/ershein-logo-dark.png' : '/ershein-logo.png'} alt="قِرشين Ershein" className="logo-img" style={{ alignSelf: 'center' }} />
         <section className="card stack" data-testid="complete-profile">
           <div className="row" style={{ gap: 8 }}><ShieldCheck size={22} color="var(--copper)" /><h1 style={{ margin: 0 }}>{L(`Welcome, ${user?.fullName || ''}`, `أهلًا ${user?.fullName || ''}`)}</h1></div>
           <p className="small muted">{L('This account is ready with a few months of activity. Add your own e-mail and phone so codes and alerts reach you.',

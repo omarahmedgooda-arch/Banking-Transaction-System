@@ -20,7 +20,7 @@ public final class TestData {
     }
 
     public static String email(String username) {
-        return username.replace('.', '_') + "@qa.ershak.test";
+        return username.replace('.', '_') + "@qa.ershein.test";
     }
 
     /** A valid Egyptian mobile: 010 + 8 random digits. */

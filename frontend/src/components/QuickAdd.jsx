@@ -5,7 +5,7 @@ import { CatIcon, money, todayIso, useCatName, useQuickAdd } from '../coach';
 import { usePrefs } from '../prefs';
 import { useToast } from './Toast';
 
-const RECENT_KEY = 'ershak.recentCats';
+const RECENT_KEY = 'ershein.recentCats';
 const readRecent = () => { try { return JSON.parse(localStorage.getItem(RECENT_KEY) || '[]'); } catch { return []; } };
 const pushRecent = (id) => { try { localStorage.setItem(RECENT_KEY, JSON.stringify([id, ...readRecent().filter((x) => x !== id)].slice(0, 8))); } catch { /* ignore */ } };
 

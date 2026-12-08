@@ -11,7 +11,7 @@ import utils.TestData;
 
 import java.util.Map;
 
-/** Mohamed Shaaban - Ershak card and shop (automates TC-CARD-02, 04, 07). */
+/** Mohamed Shaaban - Ershein card and shop (automates TC-CARD-02, 04, 07). */
 public class CardTest extends BaseTest {
 
     @Test(description = "AUTO-CARD-01 | TC-CARD-02 | Verify that the full card details show only after the PIN")

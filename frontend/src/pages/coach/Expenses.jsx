@@ -106,7 +106,7 @@ function ExpenseList({ month, initialCat }) {
       )}
       {list.data && items.length === 0 && (
         <div className="card stack" style={{ alignItems: 'center', textAlign: 'center', padding: 28 }}>
-          <img src="/ershak-coin2.png" alt="" className="coin" style={{ width: 52, height: 52 }} />
+          <img src="/ershein-coin.png" alt="" className="coin" style={{ width: 52, height: 52 }} />
           <h3>{t('noExpenses')}</h3>
           <button type="button" className="btn primary sm" onClick={() => show()}>{t('add')}</button>
         </div>

@@ -99,7 +99,7 @@ export default function Settings() {
         <section className="card row">
           <span className="tx-icon"><Download size={19} color="var(--copper)" /></span>
           <div className="tx-main">
-            <p className="small" style={{ fontWeight: 700 }}>{ar ? 'سطّب قرشك على موبايلك' : 'Install Ershak'}</p>
+            <p className="small" style={{ fontWeight: 700 }}>{ar ? 'سطّب قرشين على موبايلك' : 'Install Ershein'}</p>
             <p className="tiny muted">
               {installable ? (ar ? 'يفتح زي أي تطبيق، من غير المتصفح.' : 'Opens like an app, without the browser.')
                 : (ar ? 'في Safari دوس زرار المشاركة، وبعدين «أضف إلى الشاشة الرئيسية».' : 'In Safari tap Share, then “Add to Home Screen”.')}

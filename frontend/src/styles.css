@@ -1,4 +1,4 @@
-/* Ershak design system — ivory + copper (light), ink + copper (dark). IBM Plex Sans Arabic body, Noto Kufi Arabic for headings and money. */
+/* Ershein design system — ivory + copper (light), ink + copper (dark). IBM Plex Sans Arabic body, Noto Kufi Arabic for headings and money. */
 @import '@fontsource/ibm-plex-sans-arabic/400.css';
 @import '@fontsource/ibm-plex-sans-arabic/600.css';
 @import '@fontsource/ibm-plex-sans-arabic/700.css';
@@ -363,7 +363,7 @@ table.data td { padding: 12px 10px; border-top: 1px solid var(--border); vertica
 .print-only { display: none; }
 @media print { .print-only { display: inline !important; } }
 
-/* ===== Ershak card (virtual debit card) ===== */
+/* ===== Ershein card (virtual debit card) ===== */
 .vcard-wrap { perspective: 1200px; width: 100%; max-width: 400px; margin: 4px auto 0; aspect-ratio: 1.586; position: relative; }
 .vcard { position: absolute; inset: 0; border-radius: 20px; padding: 20px 22px; color: #F7EDE4; overflow: hidden;
   backface-visibility: hidden; transition: transform .6s cubic-bezier(.2,.7,.2,1); cursor: pointer;
@@ -438,7 +438,6 @@ table.data td { padding: 12px 10px; border-top: 1px solid var(--border); vertica
 
 /* Balance card as a banknote: wave print, a dashed security thread and a ق watermark. */
 .card.navy { position: relative; overflow: hidden; border-radius: 22px; box-shadow: 0 14px 30px rgba(10, 16, 26, .25); }
-.card.navy::before { content: ''; position: absolute; top: 0; bottom: 0; left: 28%; width: 2px; background: repeating-linear-gradient(180deg, #8FD3FF 0 9px, transparent 9px 15px); opacity: .6; pointer-events: none; }
 .card.navy::after { content: "ق"; position: absolute; left: 7%; bottom: -30px; font-family: var(--font-display); font-weight: 800; font-size: 140px; line-height: 1; color: #fff; opacity: .05; pointer-events: none; }
 .card.navy > * { position: relative; z-index: 1; }
 .card.navy a { color: #8FD3FF; }

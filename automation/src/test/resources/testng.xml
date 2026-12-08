@@ -1,6 +1,6 @@
 <!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
-<!-- Ershak automation: one <test> per team member. Report: reports/ErshakReport.html -->
-<suite name="Ershak - Status 404" verbose="1">
+<!-- Ershein automation: one <test> per team member. Report: reports/ErsheinReport.html -->
+<suite name="Ershein - Status 404" verbose="1">
     <test name="Omar Ahmed - Registration, Login and PIN">
         <classes>
             <class name="tests.omarahmed.RegistrationTest"/>

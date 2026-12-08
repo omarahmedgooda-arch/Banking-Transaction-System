@@ -7,7 +7,7 @@ import { Sparkles, Target, Wallet } from 'lucide-react';
 import { usePrefs } from '../../prefs';
 import { VerdictCard } from '../../components/Verdict';
 
-// Built-in Ershak replies. The AI agent (Gemini) plugs in behind the same screen later;
+// Built-in Ershein replies. The AI agent (Gemini) plugs in behind the same screen later;
 // until then these rules answer the common questions and never move money.
 const digits = (s) => s.replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
 const KEYWORDS = [
@@ -56,7 +56,7 @@ export default function Chat() {
     get('/api/coach/overview').then((o) => {
       setOv(o);
       setMsgs([{ who: 'bot', text: o.message }]);
-    }).catch(() => setMsgs([{ who: 'bot', text: 'أهلًا! أنا قرشك. اسألني صرفت كام، أو قولي صرفت إيه وأنا أسجّله.' }]));
+    }).catch(() => setMsgs([{ who: 'bot', text: 'أهلًا! أنا قرشين. اسألني صرفت كام، أو قولي صرفت إيه وأنا أسجّله.' }]));
   }, []);
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }); }, [msgs, typing]);
 
@@ -179,7 +179,7 @@ export default function Chat() {
   return (
     <main className="page" style={{ gap: 12 }}>
       <div className="row">
-        <img src="/ershak-coin2.png" alt="" className="coin" />
+        <img src="/ershein-coin.png" alt="" className="coin" />
         <div>
           <h1 style={{ fontSize: 17 }}>{t('chatTitle')}</h1>
           <div className="row" style={{ gap: 6 }}>

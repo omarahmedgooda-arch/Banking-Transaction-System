@@ -54,7 +54,7 @@ export function Budget() {
         </div>
         {suggest && (
           <button type="button" className="coach" style={{ background: 'none', border: 0, padding: 0, textAlign: 'start', cursor: 'pointer' }} onClick={() => setValue(String(suggest))}>
-            <img src="/ershak-coin2.png" alt="" className="coin" />
+            <img src="/ershein-coin.png" alt="" className="coin" />
             <span className="bubble" dir="rtl">الشهر اللي فات صرفت قريب من ده، فأنا شايف {money(suggest)} ميزانية واقعية. دوس هنا لو موافق.</span>
           </button>
         )}

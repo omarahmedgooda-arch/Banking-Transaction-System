@@ -11,7 +11,7 @@ public final class Config {
     private static String found;
 
     /**
-     * -DbaseUrl=... if given. Otherwise finds Ershak on this laptop: it starts on 7070, but if another
+     * -DbaseUrl=... if given. Otherwise finds Ershein on this laptop: it starts on 7070, but if another
      * program already uses 7070 it moves to 7071, 7072... (the black window says which one).
      */
     public static String baseUrl() {
@@ -35,9 +35,9 @@ public final class Config {
                         java.net.URI.create(url + "/api/config")).timeout(java.time.Duration.ofSeconds(2)).build(),
                         java.net.http.HttpResponse.BodyHandlers.ofString());
                 if (r.statusCode() == 200 && r.body().contains("demoLogin")) {
-                    return url; // this is Ershak
+                    return url; // this is Ershein
                 }
-            } catch (Exception notErshak) {
+            } catch (Exception notErshein) {
                 // nothing here or another program: try the next port
             }
         }
@@ -84,7 +84,7 @@ public final class Config {
             v = fromAppFile(key);
         }
         if (v == null || v.isBlank()) {
-            throw new IllegalStateException("Start the app with run-for-automation.bat first (it makes ershak-local.properties), or set " + key + " in automation/qa.properties");
+            throw new IllegalStateException("Start the app with run-for-automation.bat first (it makes ershein-local.properties), or set " + key + " in automation/qa.properties");
         }
         return v;
     }
@@ -92,8 +92,8 @@ public final class Config {
     private static java.util.Properties app;
 
     /**
-     * No qa.properties? Read the passwords the app made on this laptop (ershak-local.properties,
-     * next to ershak-test.db when you start it with run-for-automation.bat). Nothing is typed by hand.
+     * No qa.properties? Read the passwords the app made on this laptop (ershein-local.properties,
+     * next to ershein-test.db when you start it with run-for-automation.bat). Nothing is typed by hand.
      */
     private static String fromAppFile(String key) {
         if ("officerUser".equals(key)) {
@@ -110,7 +110,7 @@ public final class Config {
         }
         if (app == null) {
             app = new java.util.Properties();
-            for (String f : new String[] {"../ershak-local.properties", "ershak-local.properties", "../data/ershak-local.properties"}) {
+            for (String f : new String[] {"../ershein-local.properties", "ershein-local.properties", "../data/ershein-local.properties"}) {
                 java.nio.file.Path path = java.nio.file.Path.of(f);
                 if (java.nio.file.Files.exists(path)) {
                     try (var r = java.nio.file.Files.newBufferedReader(path)) {

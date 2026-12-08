@@ -1,4 +1,4 @@
-# Ershak UI automation (Status 404)
+# Ershein UI automation (Status 404)
 
 Same structure as the course project: **Selenium Java + TestNG + ExtentReports**, Page Object Model.
 
@@ -23,16 +23,16 @@ Every member has a README.md (Arabic) inside their package with their tests and 
 
 ## Run (on your laptop)
 
-1. Double-click **run-for-automation.bat** in the project root. It starts Ershak on http://localhost:7070
+1. Double-click **run-for-automation.bat** in the project root. It starts Ershein on http://localhost:7070
    in test mode with a fresh test database every time.
 2. In IntelliJ open the `automation` folder as a Maven project, then right-click `testng.xml` → Run
    (or one class / one method from its green arrow).
-3. Open **reports/ErshakReport.html**: PASS / FAIL per test, author = team member, screenshot on every FAIL.
+3. Open **reports/ErsheinReport.html**: PASS / FAIL per test, author = team member, screenshot on every FAIL.
 
-Passwords are never typed or committed: the tests read them from `ershak-local.properties`, the file the app
-makes on your laptop next to `ershak-test.db`. `automation/qa.properties` can override them (it is gitignored).
+Passwords are never typed or committed: the tests read them from `ershein-local.properties`, the file the app
+makes on your laptop next to `ershein-test.db`. `automation/qa.properties` can override them (it is gitignored).
 
-Test mode (`ERSHAK_TEST_MODE=true`) only exists on your laptop: it shows the e-mail code on screen
+Test mode (`ERSHEIN_TEST_MODE=true`) only exists on your laptop: it shows the e-mail code on screen
 (no real e-mail is sent) and relaxes the login rate limit so the whole suite can run. Never on the live site.
 
 Optional flags: `-DbaseUrl=http://localhost:7070 -Dheadless=true -DchromeArgs=--no-sandbox`.

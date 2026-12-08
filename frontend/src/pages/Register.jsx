@@ -94,10 +94,10 @@ export default function Register() {
     <div className="auth">
       <div className="topbar">
         <Link to="/login" className="icon-btn" aria-label="Back"><Icon name="back" style={{ transform: L('none', 'scaleX(-1)') }} /></Link>
-        <img src="/ershak-coin2.png" alt="" width="36" height="36" className="coin" style={{ width: 36, height: 36 }} />
+        <img src="/ershein-coin.png" alt="" width="36" height="36" className="coin" style={{ width: 36, height: 36 }} />
       </div>
       <div className="stack" style={{ gap: 6 }}>
-        <h1>{L('Open your Ershak account', 'اعمل حسابك في قرشك')}</h1>
+        <h1>{L('Open your Ershein account', 'اعمل حسابك في قرشين')}</h1>
         <p className="small muted">{L('Takes a minute. No fees, no interest.', 'دقيقة واحدة. من غير رسوم ولا فوايد.')}</p>
       </div>
       {serverError && <div role="alert" className="alert bad small">{serverError}</div>}

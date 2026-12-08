@@ -8,8 +8,8 @@ const SmsReader = registerPlugin('SmsReader');
 
 // ----- bank SMS
 
-const SEEN_KEY = 'ershak.smsSeen';
-const SINCE_KEY = 'ershak.smsSince';
+const SEEN_KEY = 'ershein.smsSeen';
+const SINCE_KEY = 'ershein.smsSince';
 const store = {
   get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
   set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* ignore */ } },
@@ -63,7 +63,7 @@ export async function scheduleLocalReminders(r) {
   const list = [];
   if (r.daily) {
     list.push({
-      id: 1, title: 'قرشك', body: 'صرفت كام النهارده؟ سجّلهم في ثانية.',
+      id: 1, title: 'قرشين', body: 'صرفت كام النهارده؟ سجّلهم في ثانية.',
       schedule: { on: { hour, minute }, repeats: true, allowWhileIdle: true }, extra: { url: '/?add=1' },
     });
   }
@@ -79,7 +79,7 @@ export async function scheduleLocalReminders(r) {
 
 export async function testLocalReminder() {
   await LocalNotifications.schedule({
-    notifications: [{ id: 99, title: 'قرشك', body: 'الإشعارات شغالة 👌', schedule: { at: new Date(Date.now() + 3000) } }],
+    notifications: [{ id: 99, title: 'قرشين', body: 'الإشعارات شغالة 👌', schedule: { at: new Date(Date.now() + 3000) } }],
   });
 }
 

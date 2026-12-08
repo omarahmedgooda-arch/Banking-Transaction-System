@@ -1,5 +1,5 @@
--- Ershak · Database tests (Status 404)
--- Open ershak.db in "DB Browser for SQLite" → Execute SQL → paste ONE query → Run.
+-- Ershein · Database tests (Status 404)
+-- Open ershein.db in "DB Browser for SQLite" → Execute SQL → paste ONE query → Run.
 -- Every query below should return the EXPECTED result written above it. Anything else = a bug.
 
 -- [OAH-DB-01] Passwords are never stored in plain text (PBKDF2 hash + salt).  EXPECTED: 0 rows

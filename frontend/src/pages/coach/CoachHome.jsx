@@ -72,7 +72,7 @@ export default function CoachHome() {
       {verdict && <VerdictSheet onClose={() => setVerdict(false)} />}
       {raise && <RaiseBudget left={o?.left} onClose={() => setRaise(false)} onDone={() => { setRaise(false); ov.reload(); }} />}
       <div className="between">
-        <span className="brand-word">قِرشك<small>ERSHAK</small></span>
+        <span className="brand-word">قِرشين<small>ERSHEIN</small></span>
         <div className="row" style={{ gap: 8 }}>
           <button type="button" className="icon-btn" aria-label={L2('جولة سريعة', 'Quick tour')} onClick={() => setTour(true)} data-testid="tour-btn">
             <CircleHelp size={20} />
@@ -187,9 +187,9 @@ export default function CoachHome() {
 
           {o && (
             <button type="button" className="coach" style={{ background: 'none', border: 0, padding: 0, textAlign: 'start', cursor: 'pointer' }} onClick={() => navigate('/chat')}>
-              <img src="/ershak-coin2.png" alt="" className="coin" />
+              <img src="/ershein-coin.png" alt="" className="coin" />
               <div className="bubble stack" style={{ gap: 4 }}>
-                <span className={`mood ${o.mood}`}>{t('ershak')} · {o.moodLabel}</span>
+                <span className={`mood ${o.mood}`}>{t('ershein')} · {o.moodLabel}</span>
                 <span dir="rtl">{o.message}</span>
               </div>
             </button>
@@ -232,7 +232,7 @@ export default function CoachHome() {
           )}
           {o && !o.categories?.length && (
             <section className="card stack" style={{ alignItems: 'center', textAlign: 'center' }}>
-              <img src="/ershak-coin2.png" alt="" className="coin" style={{ width: 56, height: 56 }} />
+              <img src="/ershein-coin.png" alt="" className="coin" style={{ width: 56, height: 56 }} />
               <h2>{t('welcomeTitle')}</h2>
               <p className="small muted">{t('welcomeBody')}</p>
               <button type="button" className="btn primary" onClick={() => show()}>{t('firstExpense')}</button>

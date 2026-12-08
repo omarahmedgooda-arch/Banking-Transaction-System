@@ -3,7 +3,7 @@ package pages;
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
 
-/** The customer home ("Ershak" coach home). */
+/** The customer home ("Ershein" coach home). */
 public class HomePage extends BasePage {
 
     public HomePage(WebDriver driver) {

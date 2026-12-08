@@ -32,7 +32,7 @@ export default function Login() {
       if (!ok) return;
       setBio(who);
       let skip = false;
-      try { skip = sessionStorage.getItem('ershak.noAutoBio') === '1'; sessionStorage.removeItem('ershak.noAutoBio'); } catch { /* private mode */ }
+      try { skip = sessionStorage.getItem('ershein.noAutoBio') === '1'; sessionStorage.removeItem('ershein.noAutoBio'); } catch { /* private mode */ }
       if (!skip) bioLogin(who, true);
     });
   }, [ready]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -89,7 +89,7 @@ export default function Login() {
   return (
     <div className="auth">
       <div className="brand" style={{ paddingTop: 12 }}>
-        <img src={document.documentElement.dataset.theme === 'dark' ? '/ershak-logo2-dark.png' : '/ershak-logo2.png'} alt="قرشك Ershak" className="logo-img" style={{ marginBottom: 6 }} />
+        <img src={document.documentElement.dataset.theme === 'dark' ? '/ershein-logo-dark.png' : '/ershein-logo.png'} alt="قرشين Ershein" className="logo-img" style={{ marginBottom: 6 }} />
         <p className="small muted">صوت ضميرك في فلوسك · Your money’s conscience</p>
       </div>
 
@@ -100,7 +100,7 @@ export default function Login() {
             {locked && !byBank && <Proverb lg style={{ textAlign: 'left' }}>التالتة تابتة</Proverb>}
             <p className="small" style={{ color: locked && !byBank ? 'var(--muted)' : 'var(--text)' }}>
               {byBank
-                ? L('The bank has locked your login. Contact Ershak to get it opened.', 'البنك قفل الدخول لحسابك. كلّم قرشك علشان يفتحوه.')
+                ? L('The bank has locked your login. Contact Ershein to get it opened.', 'البنك قفل الدخول لحسابك. كلّم قرشين علشان يفتحوه.')
                 : locked
                 ? L(`Too many wrong passwords. We locked your login to keep it safe. Try again at ${time(error.body.lockedUntil)}.`, `باسورد غلط كذا مرة، فقفلنا الدخول علشان أمانك. جرّب تاني الساعة ${time(error.body.lockedUntil)}.`)
                 : error.message}
@@ -138,7 +138,7 @@ export default function Login() {
       <div className="stack" style={{ alignItems: 'center', gap: 14 }}>
         <p className="small muted">{L('New here?', 'أول مرة؟')} <Link to="/register" style={{ fontWeight: 600 }}>{L('Open an account', 'اعمل حساب')}</Link></p>
         <p className="row tiny muted" style={{ gap: 6 }}>
-          <Icon name="shield" size={14} /> {L('Passwords are hashed with PBKDF2. Only you see your data.', 'الباسورد متشفّر بـ PBKDF2، ومحدش يشوف بياناتك غيرك.')}
+          <Icon name="shield" size={14} /> {L('Secure connection · Your data is protected', 'اتصال آمن · بياناتك محمية')}
         </p>
       </div>
     </div>

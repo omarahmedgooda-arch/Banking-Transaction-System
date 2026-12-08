@@ -1,0 +1,3613 @@
+{
+  "info": {
+    "_postman_id": "6c35f372-6319-5dbd-8c3b-5eab74d4a202",
+    "name": "Ershein API Tests - Status 404",
+    "description": "52 API test cases (API-XXX-NN, same keys as Jira). One folder per team member. Requests named \"Setup - ...\" log in or clean up; they are not test cases. Run on the local copy only. Fill teamPassword, officerPassword and pin in the environment from ershein-local.properties (team.password, officer.password, demo.pin).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Omar Ahmed - AUTH",
+      "item": [
+        {
+          "name": "Setup - make a fresh run number",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"run\", String(Date.now()).slice(-6));",
+                  "pm.collectionVariables.set(\"phone1\", \"0105\" + String(Date.now()).slice(-7));",
+                  "pm.collectionVariables.set(\"phone2\", \"0106\" + String(Date.now()).slice(-7));",
+                  "pm.collectionVariables.set(\"phone3\", \"0107\" + String(Date.now()).slice(-7));",
+                  "pm.test(\"App is running\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "health"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Setup - log in as demo.admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Logged in as demo.admin\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"officerToken\", pm.response.json().token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"demo.admin\",\n  \"password\": \"{{officerPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Setup - unlock sc.low (so the folder can run again)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const u = pm.response.json().find(x => x.username === \"sc.low\");",
+                  "pm.sendRequest({url: pm.variables.get(\"baseUrl\") + \"/api/admin/users/\" + u.id + \"/unlock\", method: \"POST\",",
+                  "  header: {\"Authorization\": \"Bearer \" + pm.collectionVariables.get(\"officerToken\")}}, () => {});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/customers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "customers"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{officerToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "API-AUTH-01 | Verify that register creates a new user",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"user.username = api.user + run number\", () => pm.expect(pm.response.json().user.username).to.eql(\"api.user\" + pm.collectionVariables.get(\"run\")));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Api Test User\",\n  \"email\": \"api.user{{run}}@example.com\",\n  \"phone\": \"{{phone1}}\",\n  \"username\": \"api.user{{run}}\",\n  \"password\": \"Strong123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "**API-AUTH-01** - Verify that register creates a new user\n\n**Precondition:** Local copy is running. Postman environment has baseUrl = http://localhost:7070.\n\n**Expected:** Status 201. The response has user.username = api.user1."
+          }
+        },
+        {
+          "name": "API-AUTH-02 | Verify that register refuses an email that is already used",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));pm.test(\"code is EMAIL_TAKEN\", () => pm.expect(pm.response.json().code).to.eql(\"EMAIL_TAKEN\"));pm.test(\"message: An account with this email already exists.\", () => pm.expect(pm.response.json().message).to.eql(\"An account with this email already exists.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Api Test User\",\n  \"email\": \"demo@example.com\",\n  \"phone\": \"{{phone2}}\",\n  \"username\": \"api.dup{{run}}\",\n  \"password\": \"Strong123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "**API-AUTH-02** - Verify that register refuses an email that is already used\n\n**Precondition:** Local copy is running. Postman environment has baseUrl = http://localhost:7070.\n\n**Expected:** Status 400 with code EMAIL_TAKEN and message \"An account with this email already exists.\""
+          }
+        },
+        {
+          "name": "API-AUTH-03 | Verify that register refuses a weak password",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));pm.test(\"code is WEAK_PASSWORD\", () => pm.expect(pm.response.json().code).to.eql(\"WEAK_PASSWORD\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Api Test User\",\n  \"email\": \"api.weak{{run}}@example.com\",\n  \"phone\": \"{{phone3}}\",\n  \"username\": \"api.weak{{run}}\",\n  \"password\": \"abc\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "**API-AUTH-03** - Verify that register refuses a weak password\n\n**Precondition:** Local copy is running. Postman environment has baseUrl = http://localhost:7070.\n\n**Expected:** Status 400 with code WEAK_PASSWORD."
+          }
+        },
+        {
+          "name": "API-AUTH-04 | Verify login with the correct password",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Has a token\", () => pm.expect(pm.response.json().token).to.be.a(\"string\").and.not.empty);",
+                  "pm.test(\"user.username = sc.low\", () => pm.expect(pm.response.json().user.username).to.eql(\"sc.low\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"sc.low\",\n  \"password\": \"{{teamPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "**API-AUTH-04** - Verify login with the correct password\n\n**Precondition:** Local copy is running. Postman environment has baseUrl = http://localhost:7070, teamPassword and pin from Ershein-Accounts.pdf.\n\n**Expected:** Status 200. The response has a token and user.username = sc.low."
+          }
+        },
+        {
+          "name": "API-AUTH-05 | Verify login with a wrong password",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 401\", () => pm.response.to.have.status(401));pm.test(\"code is INVALID_CREDENTIALS\", () => pm.expect(pm.response.json().code).to.eql(\"INVALID_CREDENTIALS\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"sc.budget\",\n  \"password\": \"Wrong1234\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "**API-AUTH-05** - Verify login with a wrong password\n\n**Precondition:** Local copy is running. Postman environment has baseUrl = http://localhost:7070.\n\n**Expected:** Status 401 with code INVALID_CREDENTIALS."
+          }
+        },
+        {
+          "name": "API-AUTH-06 | Verify that login is locked after 3 wrong passwords",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// 3 wrong passwords first",
+                  "const wrong = (n) => { if (n === 0) return;",
+                  "  pm.sendRequest({url: pm.variables.get(\"baseUrl\") + \"/api/auth/login\", method: \"POST\", header: {\"Content-Type\": \"application/json\"},",
+                  "    body: {mode: \"raw\", raw: JSON.stringify({username: \"sc.low\", password: \"Wrong1234\"})}}, () => wrong(n - 1)); };",
+                  "wrong(3);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 423\", () => pm.response.to.have.status(423));pm.test(\"code is USER_LOCKED\", () => pm.expect(pm.response.json().code).to.eql(\"USER_LOCKED\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"sc.low\",\n  \"password\": \"{{teamPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "**API-AUTH-06** - Verify that login is locked after 3 wrong passwords\n\n**Precondition:** Local copy is running. Postman environment has baseUrl = http://localhost:7070, teamPassword and pin from Ershein-Accounts.pdf.\n\n**Expected:** Status 423 with code USER_LOCKED, even with the correct password. sc.low stays locked for 15 minutes."
+          }
+        },
+        {
+          "name": "API-AUTH-07 | Verify that a wrong second-step code is refused",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function loginAs(username, password, done) {",
+                  "  pm.sendRequest({",
+                  "    url: pm.variables.get(\"baseUrl\") + \"/api/auth/login\", method: \"POST\",",
+                  "    header: {\"Content-Type\": \"application/json\"},",
+                  "    body: {mode: \"raw\", raw: JSON.stringify({username: username, password: password})}",
+                  "  }, (err, res) => done(res.json()));",
+                  "}",
+                  "loginAs(\"qa.youel\", pm.variables.get(\"teamPassword\"), (r) => pm.collectionVariables.set(\"challengeId\", r.step ? r.step.challengeId : \"NO_SECOND_STEP\"));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 401\", () => pm.response.to.have.status(401));pm.test(\"code is WRONG_CODE\", () => pm.expect(pm.response.json().code).to.eql(\"WRONG_CODE\"));pm.test(\"message: Wrong code. 4 tries left.\", () => pm.expect(pm.response.json().message).to.eql(\"Wrong code. 4 tries left.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/step/verify",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "step",
+                "verify"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"challengeId\": \"{{challengeId}}\",\n  \"method\": \"email\",\n  \"code\": \"000000\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "**API-AUTH-07** - Verify that a wrong second-step code is refused\n\n**Precondition:** Local copy is running. Postman environment has baseUrl = http://localhost:7070.\n\n**Expected:** Status 401 with code WRONG_CODE and message \"Wrong code. 4 tries left.\""
+          }
+        },
+        {
+          "name": "Setup - log in as demo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Logged in as demo\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"token\", pm.response.json().token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"demo\",\n  \"password\": \"{{teamPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "API-AUTH-08 | Verify that /api/me returns the logged-in user",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"user.username = demo\", () => pm.expect(pm.response.json().user.username).to.eql(\"demo\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "**API-AUTH-08** - Verify that /api/me returns the logged-in user\n\n**Precondition:** Local copy is running. Postman environment has baseUrl = http://localhost:7070. Logged in as demo and the token is saved in {{token}}.\n\n**Expected:** Status 200. user.username = demo."
+          }
+        },
+        {
+          "name": "API-AUTH-09 | Verify that /api/me needs a token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 401\", () => pm.response.to.have.status(401));pm.test(\"code is NOT_LOGGED_IN\", () => pm.expect(pm.response.json().code).to.eql(\"NOT_LOGGED_IN\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "**API-AUTH-09** - Verify that /api/me needs a token\n\n**Precondition:** Local copy is running. Postman environment has baseUrl = http://localhost:7070.\n\n**Expected:** Status 401 with code NOT_LOGGED_IN."
+          }
+        },
+        {
+          "name": "API-AUTH-10 | Verify that the token stops working after logout",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function loginAs(username, password, done) {",
+                  "  pm.sendRequest({",
+                  "    url: pm.variables.get(\"baseUrl\") + \"/api/auth/login\", method: \"POST\",",
+                  "    header: {\"Content-Type\": \"application/json\"},",
+                  "    body: {mode: \"raw\", raw: JSON.stringify({username: username, password: password})}",
+                  "  }, (err, res) => done(res.json()));",
+                  "}",
+                  "// a separate demo token, so {{token}} keeps working for the next requests",
+                  "loginAs(\"demo\", pm.variables.get(\"teamPassword\"), (r) => {",
+                  "  pm.collectionVariables.set(\"logoutToken\", r.token);",
+                  "  pm.sendRequest({url: pm.variables.get(\"baseUrl\") + \"/api/auth/logout\", method: \"POST\", header: {\"Authorization\": \"Bearer \" + r.token}},",
+                  "    (e, res) => pm.collectionVariables.set(\"logoutStatus\", res.code));",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Logout returned 204\", () => pm.expect(Number(pm.collectionVariables.get(\"logoutStatus\"))).to.eql(204));",
+                  "pm.test(\"Status is 401\", () => pm.response.to.have.status(401));pm.test(\"code is NOT_LOGGED_IN\", () => pm.expect(pm.response.json().code).to.eql(\"NOT_LOGGED_IN\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{logoutToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "**API-AUTH-10** - Verify that the token stops working after logout\n\n**Precondition:** Local copy is running. Postman environment has baseUrl = http://localhost:7070. Logged in as demo and the token is saved in {{token}}.\n\n**Expected:** Logout returns 204. Then /api/me returns 401 with code NOT_LOGGED_IN."
+          }
+        },
+        {
+          "name": "Setup - log in as sc.new",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Logged in as sc.new\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"token\", pm.response.json().token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"sc.new\",\n  \"password\": \"{{teamPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "API-AUTH-11 | Verify that a weak PIN is refused",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));pm.test(\"code is PIN_WEAK\", () => pm.expect(pm.response.json().code).to.eql(\"PIN_WEAK\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/pin",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "pin"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"password\": \"{{teamPassword}}\",\n  \"pin\": \"123456\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "**API-AUTH-11** - Verify that a weak PIN is refused\n\n**Precondition:** Local copy is running. Postman environment has baseUrl = http://localhost:7070, teamPassword and pin from Ershein-Accounts.pdf. Logged in as sc.new and the token is saved in {{token}}.\n\n**Expected:** Status 400 with code PIN_WEAK."
+          }
+        },
+        {
+          "name": "API-AUTH-12 | Verify that a valid PIN is saved",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));pm.test(\"message: PIN saved.\", () => pm.expect(pm.response.json().message).to.eql(\"PIN saved.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/pin",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "pin"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"password\": \"{{teamPassword}}\",\n  \"pin\": \"482913\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "**API-AUTH-12** - Verify that a valid PIN is saved\n\n**Precondition:** Local copy is running. Postman environment has baseUrl = http://localhost:7070, teamPassword and pin from Ershein-Accounts.pdf. Logged in as sc.new and the token is saved in {{token}}.\n\n**Expected:** Status 200 with message \"PIN saved.\""
+          }
+        }
+      ]
+    },
+    {
+      "name": "Omar Mostafa - ACC",
+      "item": [
+        {
+          "name": "Setup - log in as sc.budget",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Logged in as sc.budget\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"token\", pm.response.json().token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"sc.budget\",\n  \"password\": \"{{teamPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "API-ACC-01 | Verify that the customer's accounts are returned",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const list = pm.response.json();",
+                  "pm.test(\"A list of accounts\", () => pm.expect(list).to.be.an(\"array\").and.not.empty);",
+                  "pm.test(\"Each account has id, accountNumber, type and balance\", () => list.forEach(a => pm.expect(a).to.include.keys(\"id\", \"accountNumber\", \"type\", \"balance\")));",
+                  "pm.collectionVariables.set(\"currentId\", list.find(a => a.type === \"CURRENT\").id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/accounts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "accounts"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "**API-ACC-01** - Verify that the customer's accounts are returned\n\n**Precondition:** Local copy is running. Postman environment has baseUrl = http://localhost:7070. Logged in as sc.budget and the token is saved in {{token}}.\n\n**Expected:** Status 200. A list of accounts, each with id, accountNumber, type and balance."
+          }
+        },
+        {
+          "name": "API-ACC-04 | Verify the receiver look-up by username",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"name = Demo C.\", () => pm.expect(pm.response.json().name).to.eql(\"Demo C.\"));",
+                  "pm.test(\"maskedNumber shows only the last 4 digits\", () => pm.expect(pm.response.json().maskedNumber).to.match(/^\\D*\\d{4}$/));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/transactions/recipient",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "transactions",
+                "recipient"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"demo\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "**API-ACC-04** - Verify the receiver look-up by username\n\n**Precondition:** Local copy is running. Postman environment has baseUrl = http://localhost:7070. Logged in as sc.budget and the token is saved in {{token}}.\n\n**Expected:** Status 200. name = \"Demo C.\" and maskedNumber shows the last 4 digits."
+          }
+        },
+        {
+          "name": "API-ACC-05 | Verify a valid transfer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"transaction.status = COMPLETED\", () => pm.expect(pm.response.json().transaction.status).to.eql(\"COMPLETED\"));",
+                  "pm.test(\"transaction.fee = 2\", () => pm.expect(Number(pm.response.json().transaction.fee)).to.eql(2));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/transactions/transfer",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "transactions",
+                "transfer"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fromAccountId\": {{currentId}},\n  \"toUsername\": \"demo\",\n  \"amount\": 100,\n  \"note\": \"API test\",\n  \"pin\": \"{{pin}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "**API-ACC-05** - Verify a valid transfer\n\n**Precondition:** Local copy is running. Postman environment has baseUrl = http://localhost:7070, teamPassword and pin from Ershein-Accounts.pdf. Logged in as sc.budget and the token is saved in {{token}}.\n\n**Expected:** Status 200. transaction.status = COMPLETED and transaction.fee = 2."
+          }
+        },
+        {
+          "name": "API-ACC-06 | Verify that a transfer above the balance is refused",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));pm.test(\"code is INSUFFICIENT_FUNDS\", () => pm.expect(pm.response.json().code).to.eql(\"INSUFFICIENT_FUNDS\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/transactions/transfer",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "transactions",
+                "transfer"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fromAccountId\": {{currentId}},\n  \"toUsername\": \"demo\",\n  \"amount\": 50000,\n  \"note\": \"API test\",\n  \"pin\": \"{{pin}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "**API-ACC-06** - Verify that a transfer above the balance is refused\n\n**Precondition:** Local copy is running. Postman environment has baseUrl = http://localhost:7070, teamPassword and pin from Ershein-Accounts.pdf. Logged in as sc.budget and the token is saved in {{token}}.\n\n**Expected:** Status 400 with code INSUFFICIENT_FUNDS."
+          }
+        },
+        {
+          "name": "API-ACC-07 | Verify that a transfer of 0 is refused",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));pm.test(\"code is INVALID_AMOUNT\", () => pm.expect(pm.response.json().code).to.eql(\"INVALID_AMOUNT\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/transactions/transfer",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "transactions",
+                "transfer"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fromAccountId\": {{currentId}},\n  \"toUsername\": \"demo\",\n  \"amount\": 0,\n  \"pin\": \"{{pin}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "**API-ACC-07** - Verify that a transfer of 0 is refused\n\n**Precondition:** Local copy is running. Postman environment has baseUrl = http://localhost:7070, teamPassword and pin from Ershein-Accounts.pdf. Logged in as sc.budget and the token is saved in {{token}}.\n\n**Expected:** Status 400 with code INVALID_AMOUNT."
+          }
+        },
+        {
+          "name": "API-ACC-08 | Verify that a transfer to an unknown user is refused",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));pm.test(\"message: Recipient not found.\", () => pm.expect(pm.response.json().message).to.eql(\"Recipient not found.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/transactions/transfer",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "transactions",
+                "transfer"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fromAccountId\": {{currentId}},\n  \"toUsername\": \"nobody.here\",\n  \"amount\": 10,\n  \"pin\": \"{{pin}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "**API-ACC-08** - Verify that a transfer to an unknown user is refused\n\n**Precondition:** Local copy is running. Postman environment has baseUrl = http://localhost:7070, teamPassword and pin from Ershein-Accounts.pdf. Logged in as sc.budget and the token is saved in {{token}}.\n\n**Expected:** Status 404 with message \"Recipient not found.\""
+          }
+        },
+        {
+          "name": "API-ACC-09 | Verify the account history",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const items = pm.response.json().items;",
+                  "pm.test(\"items is a list\", () => pm.expect(items).to.be.an(\"array\").and.not.empty);",
+                  "pm.test(\"Newest transaction first\", () => { for (let i = 1; i < items.length; i++) pm.expect(items[i - 1].id).to.be.above(items[i].id); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/accounts/{{currentId}}/transactions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "accounts",
+                "{{currentId}}",
+                "transactions"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "**API-ACC-09** - Verify the account history\n\n**Precondition:** Local copy is running. Postman environment has baseUrl = http://localhost:7070. Logged in as sc.budget and the token is saved in {{token}}.\n\n**Expected:** Status 200. items is a list with the newest transaction first."
+          }
+        },
+        {
+          "name": "API-ACC-10 | Verify the CSV statement",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Content-Type is text/csv\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"text/csv\"));",
+                  "const first = pm.response.text().replace(/^\\uFEFF/, \"\").split(/\\r?\\n/)[0];",
+                  "pm.test(\"First line has Date, Reference, Type and Amount\", () => [\"Date\", \"Reference\", \"Type\", \"Amount\"].forEach(h => pm.expect(first).to.include(h)));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/accounts/{{currentId}}/statement.csv",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "accounts",
+                "{{currentId}}",
+                "statement.csv"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "**API-ACC-10** - Verify the CSV statement\n\n**Precondition:** Local copy is running. Postman environment has baseUrl = http://localhost:7070. Logged in as sc.budget and the token is saved in {{token}}.\n\n**Expected:** Status 200. Content-Type is text/csv and the first line has Date, Reference, Type and Amount."
+          }
+        },
+        {
+          "name": "Setup - log in as sc.new",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Logged in as sc.new\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"token\", pm.response.json().token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"sc.new\",\n  \"password\": \"{{teamPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "API-ACC-02 | Verify that a Savings account can be opened",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"type = SAVINGS\", () => pm.expect(pm.response.json().type).to.eql(\"SAVINGS\"));",
+                  "pm.test(\"balance = 1000\", () => pm.expect(Number(pm.response.json().balance)).to.eql(1000));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/accounts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "accounts"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"SAVINGS\",\n  \"initialDeposit\": 1000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "**API-ACC-02** - Verify that a Savings account can be opened\n\n**Precondition:** Local copy is running. Postman environment has baseUrl = http://localhost:7070. Logged in as sc.new and the token is saved in {{token}}.\n\n**Expected:** Status 201. type = SAVINGS and balance = 1000."
+          }
+        },
+        {
+          "name": "Setup - log in as demo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Logged in as demo\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"token\", pm.response.json().token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"demo\",\n  \"password\": \"{{teamPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "API-ACC-03 | Verify that an account with money cannot be closed",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.sendRequest({url: pm.variables.get(\"baseUrl\") + \"/api/accounts\", header: {\"Authorization\": \"Bearer \" + pm.collectionVariables.get(\"token\")}},",
+                  "  (e, res) => pm.collectionVariables.set(\"savingsId\", res.json().find(a => a.type === \"SAVINGS\").id));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));pm.test(\"code is ACCOUNT_NOT_EMPTY\", () => pm.expect(pm.response.json().code).to.eql(\"ACCOUNT_NOT_EMPTY\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/accounts/{{savingsId}}/close",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "accounts",
+                "{{savingsId}}",
+                "close"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "**API-ACC-03** - Verify that an account with money cannot be closed\n\n**Precondition:** Local copy is running. Postman environment has baseUrl = http://localhost:7070. Logged in as demo and the token is saved in {{token}}.\n\n**Expected:** Status 400 with code ACCOUNT_NOT_EMPTY."
+          }
+        },
+        {
+          "name": "API-ACC-11 | Verify a cash deposit request",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.sendRequest({url: pm.variables.get(\"baseUrl\") + \"/api/accounts\", header: {\"Authorization\": \"Bearer \" + pm.collectionVariables.get(\"token\")}},",
+                  "  (e, res) => pm.collectionVariables.set(\"currentId\", res.json().find(a => a.type === \"CURRENT\").id));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"status = PENDING\", () => pm.expect(pm.response.json().status).to.eql(\"PENDING\"));",
+                  "pm.test(\"A reference code is returned\", () => pm.expect(pm.response.json().reference).to.be.a(\"string\").and.not.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cash/deposit",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cash",
+                "deposit"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accountId\": {{currentId}},\n  \"amount\": 2000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "**API-ACC-11** - Verify a cash deposit request\n\n**Precondition:** Local copy is running. Postman environment has baseUrl = http://localhost:7070. Logged in as demo and the token is saved in {{token}}.\n\n**Expected:** Status 201. status = PENDING and a reference code is returned."
+          }
+        },
+        {
+          "name": "API-ACC-12 | Verify that an ATM code above 20,000 is refused",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));pm.test(\"code is INVALID_AMOUNT\", () => pm.expect(pm.response.json().code).to.eql(\"INVALID_AMOUNT\"));pm.test(\"message: The most you can do at once is EGP 20,000.00.\", () => pm.expect(pm.response.json().message).to.eql(\"The most you can do at once is EGP 20,000.00.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/cash/atm",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cash",
+                "atm"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accountId\": {{currentId}},\n  \"amount\": 20001,\n  \"pin\": \"{{pin}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "**API-ACC-12** - Verify that an ATM code above 20,000 is refused\n\n**Precondition:** Local copy is running. Postman environment has baseUrl = http://localhost:7070, teamPassword and pin from Ershein-Accounts.pdf. Logged in as demo and the token is saved in {{token}}.\n\n**Expected:** Status 400 with code INVALID_AMOUNT and message \"The most you can do at once is EGP 20,000.00.\""
+          }
+        }
+      ]
+    },
+    {
+      "name": "Mohamed Shaaban - CARD",
+      "item": [
+        {
+          "name": "Setup - log in as demo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Logged in as demo\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"token\", pm.response.json().token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"demo\",\n  \"password\": \"{{teamPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "API-CARD-01 | Verify that the card is returned hidden",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const c = pm.response.json();",
+                  "pm.test(\"number shows only the last 4 digits\", () => { pm.expect(c.number).to.match(/\\d{4}$/); pm.expect(c.number.replace(/\\D/g, \"\").length).to.eql(4); });",
+                  "pm.test(\"No cvv\", () => pm.expect(c).to.not.have.property(\"cvv\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/card",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "card"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "**API-CARD-01** - Verify that the card is returned hidden\n\n**Precondition:** Local copy is running. Postman environment has baseUrl = http://localhost:7070. Logged in as demo and the token is saved in {{token}}.\n\n**Expected:** Status 200. number shows only the last 4 digits and there is no cvv."
+          }
+        },
+        {
+          "name": "API-CARD-02 | Verify that the card details need the PIN",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));pm.test(\"code is PIN_WRONG\", () => pm.expect(pm.response.json().code).to.eql(\"PIN_WRONG\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/card/reveal",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "card",
+                "reveal"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pin\": \"000001\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "**API-CARD-02** - Verify that the card details need the PIN\n\n**Precondition:** Local copy is running. Postman environment has baseUrl = http://localhost:7070, teamPassword and pin from Ershein-Accounts.pdf. Logged in as demo and the token is saved in {{token}}.\n\n**Expected:** Status 400 with code PIN_WRONG."
+          }
+        },
+        {
+          "name": "API-CARD-03 | Verify that the card details show with the right PIN",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const c = pm.response.json();",
+                  "pm.test(\"Full 16-digit number\", () => pm.expect(c.number.replace(/\\s/g, \"\")).to.match(/^\\d{16}$/));",
+                  "pm.test(\"Expiry and cvv\", () => { pm.expect(c.expiry).to.be.a(\"string\").and.not.empty; pm.expect(String(c.cvv)).to.match(/^\\d{3}$/); });",
+                  "pm.collectionVariables.set(\"cardNumber\", c.number.replace(/\\s/g, \"\"));",
+                  "pm.collectionVariables.set(\"cardExpiry\", c.expiry);",
+                  "pm.collectionVariables.set(\"cardCvv\", String(c.cvv));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/card/reveal",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "card",
+                "reveal"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pin\": \"{{pin}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "**API-CARD-03** - Verify that the card details show with the right PIN\n\n**Precondition:** Local copy is running. Postman environment has baseUrl = http://localhost:7070, teamPassword and pin from Ershein-Accounts.pdf. Logged in as demo and the token is saved in {{token}}.\n\n**Expected:** Status 200. The full 16-digit number, expiry and cvv are returned."
+          }
+        },
+        {
+          "name": "API-CARD-04 | Verify that the card can be frozen",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"status = FROZEN\", () => pm.expect(pm.response.json().status).to.eql(\"FROZEN\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/card/freeze",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "card",
+                "freeze"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"frozen\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "**API-CARD-04** - Verify that the card can be frozen\n\n**Precondition:** Local copy is running. Postman environment has baseUrl = http://localhost:7070. Logged in as demo and the token is saved in {{token}}.\n\n**Expected:** Status 200. status = FROZEN."
+          }
+        },
+        {
+          "name": "API-CARD-05 | Verify that a frozen card is declined",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));pm.test(\"code is CARD_DECLINED\", () => pm.expect(pm.response.json().code).to.eql(\"CARD_DECLINED\"));pm.test(\"message: Card declined: Card frozen.\", () => pm.expect(pm.response.json().message).to.eql(\"Card declined: Card frozen.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/shop/pay",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "shop",
+                "pay"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"merchant\": \"Test Shop\",\n  \"number\": \"{{cardNumber}}\",\n  \"expiry\": \"{{cardExpiry}}\",\n  \"cvv\": \"{{cardCvv}}\",\n  \"amount\": 100\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "**API-CARD-05** - Verify that a frozen card is declined\n\n**Precondition:** Local copy is running. Postman environment has baseUrl = http://localhost:7070. Logged in as demo and the token is saved in {{token}}.\n\n**Expected:** Status 400 with code CARD_DECLINED and message \"Card declined: Card frozen.\" Unfreeze the card after the test."
+          }
+        },
+        {
+          "name": "Setup - unfreeze the card",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Card is active again\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/card/freeze",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "card",
+                "freeze"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"frozen\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "API-CARD-06 | Verify that the monthly card limit can be set",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"monthlyLimit = 1000\", () => pm.expect(Number(pm.response.json().monthlyLimit)).to.eql(1000));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/card/limits",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "card",
+                "limits"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"monthlyLimit\": 1000,\n  \"online\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "**API-CARD-06** - Verify that the monthly card limit can be set\n\n**Precondition:** Local copy is running. Postman environment has baseUrl = http://localhost:7070. Logged in as demo and the token is saved in {{token}}.\n\n**Expected:** Status 200. monthlyLimit = 1000. Set it back to null after the test."
+          }
+        },
+        {
+          "name": "Setup - set the card limit back to none",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Limit removed\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/card/limits",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "card",
+                "limits"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"monthlyLimit\": null,\n  \"online\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "API-CARD-07 | Verify that a wrong payment code is refused",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.sendRequest({url: pm.variables.get(\"baseUrl\") + \"/api/shop/pay\", method: \"POST\",",
+                  "  header: {\"Authorization\": \"Bearer \" + pm.collectionVariables.get(\"token\"), \"Content-Type\": \"application/json\"},",
+                  "  body: {mode: \"raw\", raw: JSON.stringify({merchant: \"Test Shop\", number: pm.collectionVariables.get(\"cardNumber\"),",
+                  "    expiry: pm.collectionVariables.get(\"cardExpiry\"), cvv: pm.collectionVariables.get(\"cardCvv\"), amount: 100})}},",
+                  "  (e, res) => pm.collectionVariables.set(\"paymentId\", res.json().paymentId));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"status = PENDING_3DS\", () => pm.expect(pm.response.json().status).to.eql(\"PENDING_3DS\"));",
+                  "pm.test(\"message: Wrong code. 2 tries left.\", () => pm.expect(pm.response.json().message).to.eql(\"Wrong code. 2 tries left.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/shop/pay/{{paymentId}}/confirm",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "shop",
+                "pay",
+                "{{paymentId}}",
+                "confirm"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"000000\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "**API-CARD-07** - Verify that a wrong payment code is refused\n\n**Precondition:** Local copy is running. Postman environment has baseUrl = http://localhost:7070. Logged in as demo and the token is saved in {{token}}.\n\n**Expected:** Status 200 with status = PENDING_3DS and message \"Wrong code. 2 tries left.\""
+          }
+        },
+        {
+          "name": "API-CARD-08 | Verify that a customer cannot list customers",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 403\", () => pm.response.to.have.status(403));pm.test(\"code is FORBIDDEN\", () => pm.expect(pm.response.json().code).to.eql(\"FORBIDDEN\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/customers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "customers"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "**API-CARD-08** - Verify that a customer cannot list customers\n\n**Precondition:** Local copy is running. Postman environment has baseUrl = http://localhost:7070. Logged in as demo and the token is saved in {{token}}.\n\n**Expected:** Status 403 with code FORBIDDEN."
+          }
+        },
+        {
+          "name": "Setup - log in as demo.admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Logged in as demo.admin\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"token\", pm.response.json().token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"demo.admin\",\n  \"password\": \"{{officerPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "API-CARD-09 | Verify that an officer can list customers",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const list = pm.response.json();",
+                  "pm.test(\"A list of customers\", () => pm.expect(list).to.be.an(\"array\").and.not.empty);",
+                  "pm.test(\"Each customer has username and accounts\", () => list.forEach(c => pm.expect(c).to.include.keys(\"username\", \"accounts\")));",
+                  "pm.collectionVariables.set(\"userId\", list.find(c => c.username === \"sc.locked\").id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/customers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "customers"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "**API-CARD-09** - Verify that an officer can list customers\n\n**Precondition:** Local copy is running. Postman environment has baseUrl = http://localhost:7070. Logged in as demo.admin and the token is saved in {{token}}.\n\n**Expected:** Status 200. A list of customers with username and accounts."
+          }
+        },
+        {
+          "name": "API-CARD-10 | Verify that an officer can lock a customer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));pm.test(\"message: Login locked.\", () => pm.expect(pm.response.json().message).to.eql(\"Login locked.\"));",
+                  "pm.sendRequest({url: pm.variables.get(\"baseUrl\") + \"/api/auth/login\", method: \"POST\", header: {\"Content-Type\": \"application/json\"},",
+                  "  body: {mode: \"raw\", raw: JSON.stringify({username: \"sc.locked\", password: pm.variables.get(\"teamPassword\")})}},",
+                  "  (e, res) => pm.test(\"sc.locked login now returns 423\", () => pm.expect(res.code).to.eql(423)));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/users/{{userId}}/lock",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "users",
+                "{{userId}}",
+                "lock"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "**API-CARD-10** - Verify that an officer can lock a customer\n\n**Precondition:** Local copy is running. Postman environment has baseUrl = http://localhost:7070. Logged in as demo.admin and the token is saved in {{token}}.\n\n**Expected:** Status 200 with message \"Login locked.\" Logging in as that customer then returns 423. Unlock after the test."
+          }
+        },
+        {
+          "name": "Setup - unlock sc.locked",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Unlocked\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/users/{{userId}}/unlock",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "users",
+                "{{userId}}",
+                "unlock"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Asmaa - COACH",
+      "item": [
+        {
+          "name": "Setup - log in as sc.budget",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Logged in as sc.budget\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"token\", pm.response.json().token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"sc.budget\",\n  \"password\": \"{{teamPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "API-COACH-01 | Verify that the built-in categories are returned",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const names = pm.response.json().map(c => (c.code || \"\").toLowerCase());",
+                  "pm.test(\"Has groceries and bills\", () => { pm.expect(names.join(\" \")).to.include(\"groceries\"); pm.expect(names.join(\" \")).to.include(\"bills\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/coach/categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "coach",
+                "categories"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "**API-COACH-01** - Verify that the built-in categories are returned\n\n**Precondition:** Local copy is running. Postman environment has baseUrl = http://localhost:7070. Logged in as sc.budget and the token is saved in {{token}}.\n\n**Expected:** Status 200. The list has built-in categories such as groceries and bills."
+          }
+        },
+        {
+          "name": "API-COACH-02 | Verify that an expense can be added",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+                  "const e = pm.response.json().expense;",
+                  "pm.test(\"expense.amount = 120\", () => pm.expect(Number(e.amount)).to.eql(120));",
+                  "pm.test(\"Category is Groceries\", () => pm.expect(JSON.stringify(e).toLowerCase()).to.include(\"groceries\"));",
+                  "pm.collectionVariables.set(\"expenseId\", e.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/coach/expenses",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "coach",
+                "expenses"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categoryId\": 3,\n  \"amount\": 120,\n  \"note\": \"Vegetables\",\n  \"source\": \"MANUAL\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "**API-COACH-02** - Verify that an expense can be added\n\n**Precondition:** Local copy is running. Postman environment has baseUrl = http://localhost:7070. Logged in as sc.budget and the token is saved in {{token}}.\n\n**Expected:** Status 201. expense.amount = 120 and the category is Groceries."
+          }
+        },
+        {
+          "name": "API-COACH-03 | Verify that an expense of 0 is refused",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));pm.test(\"code is INVALID_AMOUNT\", () => pm.expect(pm.response.json().code).to.eql(\"INVALID_AMOUNT\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/coach/expenses",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "coach",
+                "expenses"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categoryId\": 3,\n  \"amount\": 0,\n  \"note\": \"zero\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "**API-COACH-03** - Verify that an expense of 0 is refused\n\n**Precondition:** Local copy is running. Postman environment has baseUrl = http://localhost:7070. Logged in as sc.budget and the token is saved in {{token}}.\n\n**Expected:** Status 400 with code INVALID_AMOUNT."
+          }
+        },
+        {
+          "name": "API-COACH-04 | Verify that an expense can be edited",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json(); const e = b.expense || b;",
+                  "pm.test(\"amount = 150\", () => pm.expect(Number(e.amount)).to.eql(150));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/coach/expenses/{{expenseId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "coach",
+                "expenses",
+                "{{expenseId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categoryId\": 3,\n  \"amount\": 150,\n  \"note\": \"Vegetables\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "**API-COACH-04** - Verify that an expense can be edited\n\n**Precondition:** Local copy is running. Postman environment has baseUrl = http://localhost:7070. Logged in as sc.budget and the token is saved in {{token}}.\n\n**Expected:** Status 200. amount = 150."
+          }
+        },
+        {
+          "name": "API-COACH-05 | Verify that an expense can be deleted",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 204\", () => pm.response.to.have.status(204));",
+                  "pm.sendRequest({url: pm.variables.get(\"baseUrl\") + \"/api/coach/expenses\", header: {\"Authorization\": \"Bearer \" + pm.collectionVariables.get(\"token\")}},",
+                  "  (e, res) => pm.test(\"The expense is gone from GET /api/coach/expenses\", () =>",
+                  "    pm.expect(res.json().map(x => String(x.id))).to.not.include(String(pm.collectionVariables.get(\"expenseId\")))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/coach/expenses/{{expenseId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "coach",
+                "expenses",
+                "{{expenseId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "**API-COACH-05** - Verify that an expense can be deleted\n\n**Precondition:** Local copy is running. Postman environment has baseUrl = http://localhost:7070. Logged in as sc.budget and the token is saved in {{token}}.\n\n**Expected:** Status 204. The expense is no longer in GET /api/coach/expenses."
+          }
+        },
+        {
+          "name": "API-COACH-07 | Verify that the budget can be raised from savings",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.sendRequest({url: pm.variables.get(\"baseUrl\") + \"/api/coach/overview\", header: {\"Authorization\": \"Bearer \" + pm.collectionVariables.get(\"token\")}},",
+                  "  (e, res) => pm.collectionVariables.set(\"budgetBefore\", Number(res.json().budget)));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const before = Number(pm.collectionVariables.get(\"budgetBefore\"));",
+                  "pm.test(\"added = 1000\", () => pm.expect(Number(pm.response.json().added)).to.eql(1000));",
+                  "pm.test(\"budget = \" + (before + 1000) + \" (was \" + before + \")\", () => pm.expect(Number(pm.response.json().budget)).to.eql(before + 1000));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/coach/budget/raise",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "coach",
+                "budget",
+                "raise"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 1000,\n  \"source\": \"SAVINGS\",\n  \"note\": \"API test\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "**API-COACH-07** - Verify that the budget can be raised from savings\n\n**Precondition:** Local copy is running. Postman environment has baseUrl = http://localhost:7070. Logged in as sc.budget and the token is saved in {{token}}.\n\n**Expected:** Status 200. budget = 6000 and added = 1000."
+          }
+        },
+        {
+          "name": "API-COACH-08 | Verify the insights",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const i = pm.response.json();",
+                  "pm.test(\"Has overview.budget and overview.spent\", () => pm.expect(i.overview).to.include.keys(\"budget\", \"spent\"));",
+                  "pm.test(\"Has totals by category\", () => pm.expect(i.overview.categories).to.be.an(\"array\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/coach/insights",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "coach",
+                "insights"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "**API-COACH-08** - Verify the insights\n\n**Precondition:** Local copy is running. Postman environment has baseUrl = http://localhost:7070. Logged in as sc.budget and the token is saved in {{token}}.\n\n**Expected:** Status 200. The response has overview.budget, overview.spent and the totals by category."
+          }
+        },
+        {
+          "name": "Setup - log in as sc.new",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Logged in as sc.new\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"token\", pm.response.json().token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"sc.new\",\n  \"password\": \"{{teamPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "API-COACH-06 | Verify that the monthly budget can be saved",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const d = new Date(); pm.collectionVariables.set(\"month\", d.getFullYear() + \"-\" + String(d.getMonth() + 1).padStart(2, \"0\"));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"amount = 8000\", () => pm.expect(Number(pm.response.json().amount)).to.eql(8000));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/coach/budget",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "coach",
+                "budget"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"month\": \"{{month}}\",\n  \"amount\": 8000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "**API-COACH-06** - Verify that the monthly budget can be saved\n\n**Precondition:** Local copy is running. Postman environment has baseUrl = http://localhost:7070. Logged in as sc.new and the token is saved in {{token}}.\n\n**Expected:** Status 200. amount = 8000."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Mohamed Hany - LIFE",
+      "item": [
+        {
+          "name": "Setup - log in as sc.new",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Logged in as sc.new\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"token\", pm.response.json().token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"sc.new\",\n  \"password\": \"{{teamPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "API-LIFE-01 | Verify that a gam'eya can be added",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const d = new Date();",
+                  "const m = (k) => { const x = new Date(d.getFullYear(), d.getMonth() + k, 1); return x.getFullYear() + \"-\" + String(x.getMonth() + 1).padStart(2, \"0\"); };",
+                  "pm.collectionVariables.set(\"month\", m(0)); pm.collectionVariables.set(\"month3\", m(2));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+                  "const g = pm.response.json();",
+                  "pm.test(\"pot = 10000\", () => pm.expect(Number(g.pot)).to.eql(10000));",
+                  "pm.test(\"receiveMonth is the 3rd month from the start\", () => pm.expect(g.receiveMonth).to.eql(pm.collectionVariables.get(\"month3\")));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/life/gameyas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "life",
+                "gameyas"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"API Gameya\",\n  \"monthly\": 1000,\n  \"members\": 10,\n  \"myTurn\": 3,\n  \"startMonth\": \"{{month}}\",\n  \"payDay\": 5,\n  \"organizer\": \"Om Ahmed\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "**API-LIFE-01** - Verify that a gam'eya can be added\n\n**Precondition:** Local copy is running. Postman environment has baseUrl = http://localhost:7070. Logged in as sc.new and the token is saved in {{token}}.\n\n**Expected:** Status 201. pot = 10000 and receiveMonth is the 3rd month from the start."
+          }
+        },
+        {
+          "name": "API-LIFE-02 | Verify that my turn above the number of members is refused",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));pm.test(\"message: Your turn must be between 1 and 5.\", () => pm.expect(pm.response.json().message).to.eql(\"Your turn must be between 1 and 5.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/life/gameyas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "life",
+                "gameyas"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"API Gameya\",\n  \"monthly\": 1000,\n  \"members\": 5,\n  \"myTurn\": 7,\n  \"startMonth\": \"{{month}}\",\n  \"payDay\": 5,\n  \"organizer\": \"Om Ahmed\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "**API-LIFE-02** - Verify that my turn above the number of members is refused\n\n**Precondition:** Local copy is running. Postman environment has baseUrl = http://localhost:7070. Logged in as sc.new and the token is saved in {{token}}.\n\n**Expected:** Status 400 with message \"Your turn must be between 1 and 5.\""
+          }
+        },
+        {
+          "name": "API-LIFE-03 | Verify that a debt can be added",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const d = new Date(); d.setDate(d.getDate() + 20); pm.collectionVariables.set(\"dueDate\", d.toISOString().slice(0, 10));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+                  "const x = pm.response.json();",
+                  "pm.test(\"amount = 800\", () => pm.expect(Number(x.amount)).to.eql(800));",
+                  "pm.test(\"left = 800\", () => pm.expect(Number(x.left)).to.eql(800));",
+                  "pm.test(\"status = OPEN\", () => pm.expect(x.status).to.eql(\"OPEN\"));",
+                  "pm.collectionVariables.set(\"debtId\", x.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/life/debts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "life",
+                "debts"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"direction\": \"I_OWE\",\n  \"person\": \"Khaled\",\n  \"amount\": 800,\n  \"dueDate\": \"{{dueDate}}\",\n  \"note\": \"API test\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "**API-LIFE-03** - Verify that a debt can be added\n\n**Precondition:** Local copy is running. Postman environment has baseUrl = http://localhost:7070. Logged in as sc.new and the token is saved in {{token}}.\n\n**Expected:** Status 201. amount = 800, left = 800 and status = OPEN."
+          }
+        },
+        {
+          "name": "API-LIFE-04 | Verify that paying more than what is left is refused",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));pm.test(\"message: That's more than what's left (EGP 800.00).\", () => pm.expect(pm.response.json().message).to.eql(\"That's more than what's left (EGP 800.00).\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/life/debts/{{debtId}}/pay",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "life",
+                "debts",
+                "{{debtId}}",
+                "pay"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 801\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "**API-LIFE-04** - Verify that paying more than what is left is refused\n\n**Precondition:** Local copy is running. Postman environment has baseUrl = http://localhost:7070. Logged in as sc.new and the token is saved in {{token}}.\n\n**Expected:** Status 400 with message \"That's more than what's left (EGP 800.00).\""
+          }
+        },
+        {
+          "name": "API-LIFE-05 | Verify that a bill can be split",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+                  "const shares = pm.response.json().shares;",
+                  "pm.test(\"3 shares\", () => pm.expect(shares.length).to.eql(3));",
+                  "pm.test(\"Each share = 300\", () => shares.forEach(s => pm.expect(Number(s.amount)).to.eql(300)));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/life/splits",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "life",
+                "splits"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Dinner\",\n  \"total\": 900,\n  \"people\": [\n    {\n      \"name\": \"Ali\"\n    },\n    {\n      \"name\": \"Mona\"\n    },\n    {\n      \"name\": \"Sara\"\n    }\n  ],\n  \"includeMe\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "**API-LIFE-05** - Verify that a bill can be split\n\n**Precondition:** Local copy is running. Postman environment has baseUrl = http://localhost:7070. Logged in as sc.new and the token is saved in {{token}}.\n\n**Expected:** Status 201. There are 3 shares and each amount = 300."
+          }
+        },
+        {
+          "name": "API-LIFE-06 | Verify that the debt reminder can be turned off",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json(); const p = b.prefs || b;",
+                  "pm.test(\"debt = false\", () => pm.expect(p.debt).to.eql(false));",
+                  "pm.sendRequest({url: pm.variables.get(\"baseUrl\") + \"/api/push/prefs\", header: {\"Authorization\": \"Bearer \" + pm.collectionVariables.get(\"token\")}},",
+                  "  (e, res) => pm.test(\"GET /api/push/prefs shows prefs.debt = false\", () => pm.expect(res.json().prefs.debt).to.eql(false)));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/push/prefs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "push",
+                "prefs"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"daily\": true,\n  \"time\": \"21:00\",\n  \"weekly\": true,\n  \"weeklyDay\": \"fri\",\n  \"budget\": true,\n  \"goals\": true,\n  \"quietFrom\": \"23:00\",\n  \"quietTo\": \"08:00\",\n  \"gameya\": true,\n  \"debt\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "**API-LIFE-06** - Verify that the debt reminder can be turned off\n\n**Precondition:** Local copy is running. Postman environment has baseUrl = http://localhost:7070. Logged in as sc.new and the token is saved in {{token}}.\n\n**Expected:** Status 200 with debt = false. GET /api/push/prefs then shows prefs.debt = false."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Youel - AI",
+      "item": [
+        {
+          "name": "Setup - log in as demo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Logged in as demo\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"token\", pm.response.json().token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"demo\",\n  \"password\": \"{{teamPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "API-AI-01 | Verify that /api/me returns the profile",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"user has fullName, email, phone and username\", () => pm.expect(pm.response.json().user).to.include.keys(\"fullName\", \"email\", \"phone\", \"username\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "**API-AI-01** - Verify that /api/me returns the profile\n\n**Precondition:** Local copy is running. Postman environment has baseUrl = http://localhost:7070. Logged in as demo and the token is saved in {{token}}.\n\n**Expected:** Status 200. user has fullName, email, phone and username."
+          }
+        },
+        {
+          "name": "API-AI-02 | Verify the chat answer on the local copy with no AI",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 503\", () => pm.response.to.have.status(503));pm.test(\"code is AI_OFF\", () => pm.expect(pm.response.json().code).to.eql(\"AI_OFF\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/coach/chat",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "coach",
+                "chat"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"text\": \"صرفت كام الشهر ده؟\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "**API-AI-02** - Verify the chat answer on the local copy with no AI\n\n**Precondition:** Local copy is running. Postman environment has baseUrl = http://localhost:7070. Logged in as demo and the token is saved in {{token}}.\n\n**Expected:** Status 503 with code AI_OFF. This is expected on the local copy, the app then uses built-in replies."
+          }
+        },
+        {
+          "name": "API-AI-03 | Verify that the chat needs a token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 401\", () => pm.response.to.have.status(401));pm.test(\"code is NOT_LOGGED_IN\", () => pm.expect(pm.response.json().code).to.eql(\"NOT_LOGGED_IN\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/coach/chat",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "coach",
+                "chat"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"text\": \"hi\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "**API-AI-03** - Verify that the chat needs a token\n\n**Precondition:** Local copy is running. Postman environment has baseUrl = http://localhost:7070.\n\n**Expected:** Status 401 with code NOT_LOGGED_IN."
+          }
+        },
+        {
+          "name": "API-AI-04 | Verify that all notifications can be marked as read",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 204\", () => pm.response.to.have.status(204));",
+                  "pm.sendRequest({url: pm.variables.get(\"baseUrl\") + \"/api/me\", header: {\"Authorization\": \"Bearer \" + pm.collectionVariables.get(\"token\")}},",
+                  "  (e, res) => pm.test(\"GET /api/me shows unreadNotifications = 0\", () => pm.expect(Number(res.json().unreadNotifications)).to.eql(0)));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications/read-all",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications",
+                "read-all"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "**API-AI-04** - Verify that all notifications can be marked as read\n\n**Precondition:** Local copy is running. Postman environment has baseUrl = http://localhost:7070. Logged in as demo and the token is saved in {{token}}.\n\n**Expected:** Status 204. GET /api/me then shows unreadNotifications = 0."
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "officerToken",
+      "value": ""
+    },
+    {
+      "key": "run",
+      "value": ""
+    },
+    {
+      "key": "currentId",
+      "value": ""
+    },
+    {
+      "key": "savingsId",
+      "value": ""
+    },
+    {
+      "key": "challengeId",
+      "value": ""
+    },
+    {
+      "key": "cardNumber",
+      "value": ""
+    },
+    {
+      "key": "cardExpiry",
+      "value": ""
+    },
+    {
+      "key": "cardCvv",
+      "value": ""
+    },
+    {
+      "key": "paymentId",
+      "value": ""
+    },
+    {
+      "key": "userId",
+      "value": ""
+    },
+    {
+      "key": "expenseId",
+      "value": ""
+    },
+    {
+      "key": "debtId",
+      "value": ""
+    },
+    {
+      "key": "month",
+      "value": ""
+    }
+  ]
+}

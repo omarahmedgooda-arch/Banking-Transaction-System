@@ -219,7 +219,7 @@ function PlanSheet({ goal, onClose, onAdd }) {
             <div className="inset"><p className="tiny muted">{t('gap')}</p><p className={`num ${Number(p.gap) > 0 ? 'bad' : 'good'}`} style={{ fontWeight: 700 }}>{money(p.gap)}</p></div>
           </div>
           <div className="coach">
-            <img src="/ershak-coin2.png" alt="" className="coin" />
+            <img src="/ershein-coin.png" alt="" className="coin" />
             <div className="bubble" dir="rtl">{p.message}</div>
           </div>
           {p.cuts.length > 0 && (

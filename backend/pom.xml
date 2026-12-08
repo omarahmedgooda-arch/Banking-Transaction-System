@@ -4,11 +4,11 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
-    <groupId>com.ershak</groupId>
-    <artifactId>ershak</artifactId>
+    <groupId>com.ershein</groupId>
+    <artifactId>ershein</artifactId>
     <version>1.0.0</version>
     <packaging>jar</packaging>
-    <name>Ershak - Banking Transaction System</name>
+    <name>Ershein - personal-finance coach</name>
     <description>Pure Java banking system with a built-in Fraud Guard (DEPI graduation project)</description>
 
     <properties>
@@ -34,7 +34,7 @@
     </dependencies>
 
     <build>
-        <finalName>ershak</finalName>
+        <finalName>ershein</finalName>
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
@@ -46,10 +46,10 @@
                 <artifactId>exec-maven-plugin</artifactId>
                 <version>3.3.0</version>
                 <configuration>
-                    <mainClass>com.ershak.App</mainClass>
+                    <mainClass>com.ershein.App</mainClass>
                 </configuration>
             </plugin>
-            <!-- Builds target/ershak.jar with the driver inside, runnable with: java -jar target/ershak.jar -->
+            <!-- Builds target/ershein.jar with the driver inside, runnable with: java -jar target/ershein.jar -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-shade-plugin</artifactId>
@@ -62,7 +62,7 @@
                             <createDependencyReducedPom>false</createDependencyReducedPom>
                             <transformers>
                                 <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
-                                    <mainClass>com.ershak.App</mainClass>
+                                    <mainClass>com.ershein.App</mainClass>
                                 </transformer>
                                 <transformer implementation="org.apache.maven.plugins.shade.resource.ServicesResourceTransformer"/>
                             </transformers>

@@ -10,7 +10,7 @@ import { dateTime } from '../format';
 import { localize } from '../serverText';
 import { useL } from '../prefs';
 
-/** "Ershak card": a virtual debit card on the current account. Numbers show only after the PIN or a passkey. */
+/** "Ershein card": a virtual debit card on the current account. Numbers show only after the PIN or a passkey. */
 export default function Card() {
   const L = useL();
   const toast = useToast();
@@ -66,13 +66,13 @@ export default function Card() {
   const frozen = c?.status === 'FROZEN';
   return (
     <main className="page narrow">
-      <TopBar title={L('Ershak card', 'كارت قرشك')} />
+      <TopBar title={L('Ershein card', 'كارت قرشين')} />
       {card.error ? <ErrorCard error={card.error} retry={card.reload} /> : !c ? <Skeleton h={220} /> : (
         <>
           <div className={`vcard-wrap${flipped ? ' flipped' : ''}`} data-testid="vcard">
             <div className={`vcard front${frozen ? ' frozen' : ''}`} onClick={() => full && setFlipped(true)}>
               <div className="between">
-                <span className="vcard-brand">قِرشك <b>Ershak</b></span>
+                <span className="vcard-brand">قِرشين <b>Ershein</b></span>
                 <Wifi size={22} className="vcard-contactless" />
               </div>
               <span className="vcard-chip" aria-hidden="true" />
@@ -80,7 +80,7 @@ export default function Card() {
               <div className="between vcard-foot" dir="ltr">
                 <span><small>CARD HOLDER</small>{c.holder}</span>
                 <span><small>VALID THRU</small><b className="num">{c.expiry}</b></span>
-                <span className="vcard-network">ERSHAK<br /><small>DEBIT · VIRTUAL</small></span>
+                <span className="vcard-network">ERSHEIN<br /><small>DEBIT · VIRTUAL</small></span>
               </div>
               {frozen && <div className="vcard-frost"><Snowflake size={34} /> {L('Frozen', 'متجمّد')}</div>}
             </div>
@@ -88,7 +88,7 @@ export default function Card() {
               <div className="vcard-stripe" />
               <div className="vcard-sign" dir="ltr"><span>{c.holder}</span><b className="num" data-testid="vcard-cvv">{full?.cvv || '•••'}</b></div>
               <p className="tiny" style={{ opacity: 0.7, margin: '8px 16px' }}>
-                {L('Virtual demo card for the Ershak shop only. Not a Visa or Mastercard.', 'كارت تجريبي افتراضي للدفع في متجر قرشك بس، مش Visa ولا Mastercard.')}
+                {L('Virtual demo card for the Ershein shop only. Not a Visa or Mastercard.', 'كارت تجريبي افتراضي للدفع في متجر قرشين بس، مش Visa ولا Mastercard.')}
               </p>
             </div>
           </div>
@@ -152,7 +152,7 @@ export default function Card() {
 
           <h2>{L('Card payments', 'عمليات الكارت')}</h2>
           <section className="card list" data-testid="card-payments">
-            {(pays.data || []).length === 0 && <p className="small muted" style={{ padding: 12 }}>{L('No payments yet. Try the Ershak shop.', 'لسه مفيش عمليات. جرّب متجر قرشك.')}</p>}
+            {(pays.data || []).length === 0 && <p className="small muted" style={{ padding: 12 }}>{L('No payments yet. Try the Ershein shop.', 'لسه مفيش عمليات. جرّب متجر قرشين.')}</p>}
             {(pays.data || []).map((p) => (
               <div key={p.id} className="tx" style={{ cursor: 'default' }}>
                 <div className="tx-main">

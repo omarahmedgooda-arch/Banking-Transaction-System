@@ -7,12 +7,12 @@ const slides = {
   ar: [
     { icon: PenLine, title: 'سجّل في ثانية', body: 'بإيدك، أو من صورة الفاتورة، أو من رسالة البنك.' },
     { icon: BarChart3, title: 'افهم فلوسك', body: 'هتعرف فلوسك بتروح فين، وإيه الأساسي وإيه لأ، وشخصيتك المالية.' },
-    { icon: PiggyBank, title: 'حوّش لهدفك', body: 'قرشك يعملك خطة: تقلل في إيه وكام، من غير قروض ولا فوايد.' },
+    { icon: PiggyBank, title: 'حوّش لهدفك', body: 'قرشين يعملك خطة: تقلل في إيه وكام، من غير قروض ولا فوايد.' },
   ],
   en: [
     { icon: PenLine, title: 'Log in a second', body: 'By hand, from a receipt photo, or from your bank SMS.' },
     { icon: BarChart3, title: 'Understand your money', body: 'See where it goes, what’s essential, and your money personality.' },
-    { icon: PiggyBank, title: 'Save for your goal', body: 'Ershak builds you a plan: what to cut and by how much. No loans, no interest.' },
+    { icon: PiggyBank, title: 'Save for your goal', body: 'Ershein builds you a plan: what to cut and by how much. No loans, no interest.' },
   ],
 };
 
@@ -39,7 +39,7 @@ export default function Onboarding() {
           const fwd = lang === 'ar' ? dx > 50 : dx < -50; const bwd = lang === 'ar' ? dx < -50 : dx > 50;
           if (fwd && i < 2) setI(i + 1); if (bwd && i > 0) setI(i - 1);
         }}>
-        <img src={document.documentElement.dataset.theme === 'dark' ? '/ershak-logo2-dark.png' : '/ershak-logo2.png'} alt="قرشك Ershak" className="logo-img" />
+        <img src={document.documentElement.dataset.theme === 'dark' ? '/ershein-logo-dark.png' : '/ershein-logo.png'} alt="قرشين Ershein" className="logo-img" />
         <div className="illus"><s.icon size={72} strokeWidth={1.4} color="var(--copper)" /></div>
         <h1>{s.title}</h1>
         <p className="muted">{s.body}</p>
