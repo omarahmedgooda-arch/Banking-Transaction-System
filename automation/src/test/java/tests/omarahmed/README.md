@@ -6,15 +6,15 @@
 
 | AUTO | بيغطي | الكلاس → الميثود | بيعمل إيه |
 |---|---|---|---|
-| AUTO-AUTH-01 | TC-AUTH-01 | `RegistrationTest` → `verifyNewUserCanSignUpWithValidData` | يسجل يوزر جديد بإيميل @test.com، يتأكد إن الإيميل ظاهر متخبي، يكتب الكود، ويوصل لـ Profile وفورم Open an account |
+| AUTO-AUTH-01 | TC-AUTH-01 | `RegistrationTest` → `verifyNewUserCanSignUpWithValidData` | يسجل يوزر جديد بإيميل @test.com، يتأكد إن الإيميل ظاهر متخبي، يكتب الكود، يعمل الـ PIN بتاعه في صفحة Create PIN، ويوصل لـ Profile وفورم Open an account |
 | AUTO-AUTH-02 | TC-AUTH-05 | `RegistrationTest` → `verifyWeakPasswordsAreRefused` | يجرب 4 باسوردات ضعيفة ويتأكد إن الشرط الناقص مش متعلّم والرسالة "Your password needs all four checks." |
 | AUTO-AUTH-03 | TC-AUTH-07 | `RegistrationTest` → `verifyUsedEmailInCapitalLettersIsRefused` | يسجل بـ DEMO@Example.com ويتأكد من رسالة الإيميل المستخدم |
 | AUTO-AUTH-04 | TC-AUTH-08 | `RegistrationTest` → `verifyUsedMobileIsRefused` | يسجل بموبايل demo ويتأكد من رسالة الموبايل المستخدم |
 | AUTO-AUTH-05 | TC-AUTH-12 | `LoginSecurityTest` → `verifyThreeWrongPasswordsLockLogin` | 3 باسوردات غلط: يتأكد من 2 tries و 1 try والقفل، والباسورد الصح يترفض، وبعد ما الأوفيسر يفتح يلاقي إشعار "التالتة تابتة" |
 | AUTO-AUTH-06 | TC-AUTH-15 | `LoginSecurityTest` → `verifyNewDeviceMustEnterEmailCode` | جهاز جديد لازم يكتب الكود، ونفس المتصفح مايتسألش تاني |
 | AUTO-AUTH-07 | TC-AUTH-24 | `LoginSecurityTest` → `verifyReadyMadeAccountMustBeCompleted` | qa.youel مايقدرش يفتح Accounts ولا Transfer قبل ما يكمل الإيميل والموبايل، وبعدها يفتحوا |
-| AUTO-AUTH-08 | TC-AUTH-27 | `PinTest` → `verifyValidPinCanBeSet` | يعمل PIN صح ويتأكد إنه بقى Set وإن التحويل بيطلبه |
-| AUTO-AUTH-09 | TC-AUTH-28 | `PinTest` → `verifyWeakPinsAreRefused` | يجرب 111111 و 123456 و 654321 و 12345 ويتأكد من رسالة كل واحد وإن الـ PIN لسه Not set |
+| AUTO-AUTH-08 | TC-AUTH-27 | `PinTest` → `verifyValidPinCanBeSet` | عميل جديد من غير PIN: أول ما يدخل تفتح صفحة Create PIN ومفيش صفحة تانية بتفتح قبلها، يعمل PIN صح ويتأكد إنه بقى Set وإن التحويل بيطلبه |
+| AUTO-AUTH-09 | TC-AUTH-28 | `PinTest` → `verifyWeakPinsAreRefused` | في صفحة Create PIN يجرب 111111 و 123456 و 654321 و 12345 ويتأكد من رسالة كل واحد وإن مفيش PIN اتحفظ |
 | AUTO-AUTH-10 | TC-AUTH-30 | `PinTest` → `verifyThreeWrongPinsLockThePin` | 3 PIN غلط يقفلوا التحويل، والـ PIN الصح يترفض وهو مقفول، ومفيش فلوس طلعت |
 
 ## تشغلها إزاي
