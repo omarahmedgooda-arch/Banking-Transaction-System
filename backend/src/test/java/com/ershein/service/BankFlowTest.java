@@ -6,6 +6,7 @@ import com.ershein.exception.AuthenticationException;
 import com.ershein.exception.InsufficientFundsException;
 import com.ershein.exception.LimitExceededException;
 import com.ershein.exception.NotFoundException;
+import com.ershein.exception.ValidationException;
 import com.ershein.fraud.RiskDecision;
 import com.ershein.model.Account;
 import com.ershein.model.AccountType;
@@ -231,5 +232,28 @@ class BankFlowTest {
         assertEquals(before, session.lastSeen());
         bank.sessions.validate(session.token());
         assertTrue(session.lastSeen() > before);
+    }
+
+    @Test
+    @DisplayName("Without Telegram a customer goes on, but the unconfirmed number can't be used at the ATM")
+    void skippedPhoneCheck() {
+        bank.db.inTransaction(c -> {
+            try (PreparedStatement ps = c.prepareStatement("INSERT INTO phone_checks (user_id, verified, created_at) VALUES (?, 0, 0)")) {
+                ps.setLong(1, ali.getId());
+                ps.executeUpdate();
+            }
+            return null;
+        });
+        assertTrue(bank.telegram.phoneCheckPending(ali.getId()));
+
+        bank.telegram.skipPhoneCheck(ali.getId());
+
+        assertFalse(bank.telegram.phoneCheckPending(ali.getId()), "the customer goes on");
+        assertTrue(bank.telegram.phoneUnverified(ali.getId()), "the number stays unconfirmed");
+        ValidationException e = assertThrows(ValidationException.class,
+                () -> bank.cash.atmCode(ali.getId(), aliSavings.getId(), new BigDecimal("500")));
+        assertEquals("PHONE_NOT_VERIFIED", e.getCode());
+        assertFalse(bank.telegram.phoneUnverified(sara.getId()), "accounts from before the check are not affected");
+        bank.cash.atmCode(sara.getId(), saraCurrent.getId(), new BigDecimal("100"));
     }
 }

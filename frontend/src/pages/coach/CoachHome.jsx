@@ -87,6 +87,13 @@ export default function CoachHome() {
         </div>
       </div>
 
+      {user?.phoneUnverified && (
+        <Link to="/security" className="alert warn small" style={{ display: 'block', textDecoration: 'none' }} data-testid="phone-unverified-banner">
+          {L2('رقم موبايلك لسه مش مؤكد. أكّده من تليجرام علشان تقدر تسحب من الـ ATM برقم موبايلك.',
+            'Your mobile number is not confirmed yet. Confirm it on Telegram to withdraw at the ATM with your number.')}
+        </Link>
+      )}
+
       <div className="desk-2">
         <div className="stack-lg">
           <section className="card navy stack" style={{ gap: 12 }} data-testid="hero-balance" aria-label={L2('الرصيد المتاح', 'Available balance')}>

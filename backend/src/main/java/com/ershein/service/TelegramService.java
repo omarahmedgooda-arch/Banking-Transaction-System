@@ -52,6 +52,12 @@ public class TelegramService {
                 st.execute("CREATE TABLE IF NOT EXISTS phone_checks (user_id INTEGER PRIMARY KEY REFERENCES users (id), "
                         + "verified INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL)");
             }
+            // A customer without Telegram can go on without it: the number then stays unconfirmed.
+            try (var st = c.createStatement()) {
+                st.execute("ALTER TABLE phone_checks ADD COLUMN skipped INTEGER NOT NULL DEFAULT 0");
+            } catch (java.sql.SQLException exists) {
+                // already there
+            }
             return null;
         });
         if (enabled()) {
@@ -70,7 +76,8 @@ public class TelegramService {
 
     public Map<String, Object> status(long userId) {
         return Map.of("enabled", enabled(), "linked", chatId(userId) != null, "phoneVerified", phoneVerified(userId),
-                "bot", botName() == null ? "" : botName(), "phoneCheck", phoneCheckPending(userId));
+                "bot", botName() == null ? "" : botName(), "phoneCheck", phoneCheckPending(userId),
+                "phoneUnverified", phoneUnverified(userId));
     }
 
     /** A new customer must confirm on Telegram that the mobile number is theirs before opening an account. */
@@ -89,8 +96,27 @@ public class TelegramService {
         });
     }
 
-    /** True while a new customer has not confirmed the number yet. Accounts from before this check have no row. */
+    /**
+     * True while a new customer has neither confirmed the number nor chosen to go on without Telegram.
+     * Accounts from before this check have no row.
+     */
     public boolean phoneCheckPending(long userId) {
+        return db.read(c -> {
+            try (PreparedStatement ps = c.prepareStatement("SELECT verified, skipped FROM phone_checks WHERE user_id = ?")) {
+                ps.setLong(1, userId);
+                try (ResultSet rs = ps.executeQuery()) {
+                    return rs.next() && rs.getInt(1) == 0 && rs.getInt(2) == 0;
+                }
+            }
+        });
+    }
+
+    /**
+     * True for a customer who went on without Telegram and has not confirmed the number since. The number then
+     * can't be used to find or reach them (cardless ATM withdrawal), so nobody can sign up with someone else's
+     * number and use it. Accounts from before the check (no row) are not affected.
+     */
+    public boolean phoneUnverified(long userId) {
         return db.read(c -> {
             try (PreparedStatement ps = c.prepareStatement("SELECT verified FROM phone_checks WHERE user_id = ?")) {
                 ps.setLong(1, userId);
@@ -98,6 +124,17 @@ public class TelegramService {
                     return rs.next() && rs.getInt(1) == 0;
                 }
             }
+        });
+    }
+
+    /** "I don't have Telegram now": the customer goes on, and the number stays unconfirmed until they confirm it later. */
+    public void skipPhoneCheck(long userId) {
+        db.inTransaction(c -> {
+            try (PreparedStatement ps = c.prepareStatement("UPDATE phone_checks SET skipped = 1 WHERE user_id = ? AND verified = 0")) {
+                ps.setLong(1, userId);
+                ps.executeUpdate();
+            }
+            return null;
         });
     }
 

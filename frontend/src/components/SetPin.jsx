@@ -6,7 +6,7 @@ import { onlyDigits } from '../format';
 import { useToast } from './Toast';
 
 /** Create or change the 6-digit transfer PIN. Needs the login password. */
-export default function SetPin({ onClose, onDone, change = false }) {
+export default function SetPin({ onClose, onDone, change = false, page = false }) {
   const L = useL();
   const toast = useToast();
   const [f, setF] = useState({ password: '', pin: '', pin2: '' });
@@ -32,13 +32,13 @@ export default function SetPin({ onClose, onDone, change = false }) {
     }
   };
 
-  return (
-    <div className="overlay" onClick={onClose}>
-      <form className="sheet" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()} onSubmit={save} noValidate data-testid="set-pin">
+  const form = (
+      <form className={page ? 'stack' : 'sheet'} role={page ? undefined : 'dialog'} aria-modal={page ? undefined : 'true'}
+        onClick={(e) => e.stopPropagation()} onSubmit={save} noValidate data-testid="set-pin">
         <div className="between">
           <span className="row" style={{ gap: 8 }}><KeyRound size={18} color="var(--copper)" />
             <h2 style={{ margin: 0 }}>{change ? L('Change transfer PIN', 'غيّر الرقم السري للتحويل') : L('Create your transfer PIN', 'اعمل الرقم السري للتحويل')}</h2></span>
-          <button type="button" className="icon-btn" aria-label={L('Close', 'إغلاق')} onClick={onClose}><X size={18} /></button>
+          {!page && <button type="button" className="icon-btn" aria-label={L('Close', 'إغلاق')} onClick={onClose}><X size={18} /></button>}
         </div>
         <p className="small muted">{L('6 digits, asked before every transfer — like InstaPay. Don\'t use 123456 or your birthday, and never share it.',
           '6 أرقام، هيتطلب منك قبل أي تحويل زي InstaPay. ماتستخدمش 123456 ولا تاريخ ميلادك، وماتقولوش لحد.')}</p>
@@ -60,6 +60,6 @@ export default function SetPin({ onClose, onDone, change = false }) {
         </div>
         <button className="btn primary block" disabled={busy}>{busy ? L('Saving…', 'بيحفظ…') : L('Save PIN', 'احفظ الرقم السري')}</button>
       </form>
-    </div>
   );
+  return page ? form : <div className="overlay" onClick={onClose}>{form}</div>;
 }

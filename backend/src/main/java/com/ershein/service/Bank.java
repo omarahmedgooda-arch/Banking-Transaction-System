@@ -79,6 +79,7 @@ public final class Bank {
             }
         });
         this.cash = new CashService(db, repos, settings, audit, notifications, transactions);
+        this.cash.phoneUnverified = telegram::phoneUnverified;
         this.life = new LifeService(db, repos, notifications, goals);
         this.budgetTopUps = new BudgetTopUpService(db, repos, settings, coach, goals, transactions, notifications);
         ai.extraContext(uid -> aiContext(uid));

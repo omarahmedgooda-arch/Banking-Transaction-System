@@ -157,8 +157,15 @@ public class CashService {
 
     // ------------------------------------------------------------------ cardless ATM withdrawal
 
+    /** Set at start-up: true when the customer's mobile number is not confirmed (they went on without Telegram). */
+    volatile java.util.function.LongPredicate phoneUnverified = id -> false;
+
     /** Returns the request plus the plain code (shown once to the customer, like bank apps do). */
     public Map<String, Object> atmCode(long userId, long accountId, BigDecimal raw) {
+        if (phoneUnverified.test(userId)) {
+            throw new ValidationException("PHONE_NOT_VERIFIED",
+                    "The ATM uses your mobile number. Confirm it on Telegram first (Security → Link Telegram).");
+        }
         BigDecimal amount = checkAmount(raw, MAX_ATM);
         if (amount.remainder(new BigDecimal("100")).signum() != 0) {
             throw new InvalidAmountException("ATMs give 100-pound notes: choose a multiple of 100.");
@@ -180,7 +187,9 @@ public class CashService {
     public Request atmDispense(String phone, String code) {
         return db.inTransaction(c -> {
             String p = phone == null ? "" : phone.replaceAll("\\s", "");
-            User u = repos.users().findByPhone(c, p).orElseThrow(() -> new ValidationException("ATM_REFUSED", "Wrong mobile number or code."));
+            User u = repos.users().findByPhone(c, p)
+                    .filter(x -> !phoneUnverified.test(x.getId())) // an unconfirmed number can't be used at the ATM
+                    .orElseThrow(() -> new ValidationException("ATM_REFUSED", "Wrong mobile number or code."));
             for (Request r : list(c, u.getId(), "ATM_WITHDRAW", "PENDING")) {
                 if (code != null && Hashing.sha256(r.reference() + ":" + code.trim()).equals(codeHash(c, r.id()))) {
                     if (BankClock.nowMillis() > r.expiresAt()) {

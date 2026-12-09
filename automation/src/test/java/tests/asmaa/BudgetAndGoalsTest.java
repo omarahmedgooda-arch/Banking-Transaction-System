@@ -19,7 +19,7 @@ public class BudgetAndGoalsTest extends BaseTest {
 
     @Test(description = "AUTO-COACH-04 | TC-COACH-09 | Verify that the monthly budget can be saved")
     public void verifyMonthlyBudgetCanBeSaved() {
-        Setup.Customer c = Setup.customer("bud", "CURRENT", "1000", false);
+        Setup.Customer c = Setup.customer("bud", "CURRENT", "1000", true);
         loginAs(c.username(), TestData.PASSWORD);
         new BudgetPage(driver).openPage().setBudget("8000");
         HomePage home = new HomePage(driver);
@@ -33,7 +33,7 @@ public class BudgetAndGoalsTest extends BaseTest {
 
     @Test(description = "AUTO-COACH-05 | TC-COACH-11 | Verify the low budget alert")
     public void verifyLowBudgetAlert() {
-        Setup.Customer c = Setup.customer("lowb", "CURRENT", "1000", false);
+        Setup.Customer c = Setup.customer("lowb", "CURRENT", "1000", true);
         Api.call("PUT", c.token(), "/api/coach/budget", Map.of("month", YearMonth.now().toString(), "amount", "5000"));
         Api.post(c.token(), "/api/coach/expenses", Map.of("categoryId", 3, "amount", "4300", "source", "MANUAL"));
         Api.post(c.token(), "/api/coach/expenses", Map.of("categoryId", 3, "amount", "400", "source", "MANUAL"));
@@ -43,7 +43,7 @@ public class BudgetAndGoalsTest extends BaseTest {
 
     @Test(description = "AUTO-COACH-06 | TC-COACH-14 | Verify that money can be added to and taken from a goal")
     public void verifyMoneyCanBeAddedAndTakenFromGoal() {
-        Setup.Customer c = Setup.customer("goal", "SAVINGS", "5000", false);
+        Setup.Customer c = Setup.customer("goal", "SAVINGS", "5000", true);
         Api.post(c.token(), "/api/goals", Map.of("accountId", c.accountId(), "name", "Summer trip", "targetAmount", "20000"));
         loginAs(c.username(), TestData.PASSWORD);
         GoalsPage goals = new GoalsPage(driver).openPage();

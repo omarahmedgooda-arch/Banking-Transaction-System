@@ -18,7 +18,7 @@ public class OfficerTest extends BaseTest {
 
     @Test(description = "AUTO-CARD-04 | TC-CARD-12 | Verify that a customer cannot use officer pages or APIs")
     public void verifyCustomerCannotUseOfficerFunctions() {
-        Setup.Customer c = Setup.customer("cust", null, null, false);
+        Setup.Customer c = Setup.customer("cust", null, null, true);
         loginAs(c.username(), TestData.PASSWORD);
         driver.get(Config.baseUrl() + "/admin");
         new LoginPage(driver).wait.until(d -> !d.getCurrentUrl().contains("/admin"));

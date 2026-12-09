@@ -17,7 +17,7 @@ public class AccountsTest extends BaseTest {
 
     @Test(description = "AUTO-ACC-01 | TC-ACC-01 | Verify that a customer can open a Savings account")
     public void verifyCustomerCanOpenSavingsAccount() {
-        Setup.Customer c = Setup.customer("open", null, null, false);
+        Setup.Customer c = Setup.customer("open", null, null, true);
         loginAs(c.username(), TestData.PASSWORD);
         ProfilePage profile = new ProfilePage(driver).openPage();
         profile.openAccount("Savings", "1000");

@@ -46,6 +46,7 @@ import CashDesk from './pages/admin/CashDesk';
 import Atm from './pages/Atm';
 import CompleteProfile from './pages/CompleteProfile';
 import ConfirmPhone from './pages/ConfirmPhone';
+import CreatePin from './pages/CreatePin';
 import BioPrompt from './components/BioPrompt';
 
 function Splash() {
@@ -66,6 +67,7 @@ function Guard({ role }) {
   if (user.mustChangePassword) return <Navigate to="/change-password" replace />;
   if (user.completeProfile) return <Navigate to="/complete-profile" replace />;
   if (user.phoneCheck && user.role !== 'ADMIN') return <Navigate to="/confirm-phone" replace state={{ from: location.pathname + location.search }} />;
+  if (user.needsPin && user.role !== 'ADMIN') return <Navigate to="/create-pin" replace state={{ from: location.pathname + location.search }} />;
   if (role === 'ADMIN' && user.role !== 'ADMIN') return <Navigate to="/" replace />;
   if (role === 'CUSTOMER' && user.role === 'ADMIN') return <Navigate to="/admin" replace />;
   return <Outlet />;
@@ -138,6 +140,7 @@ export default function App() {
       <Route path="/change-password" element={<ChangePassword />} />
       <Route path="/complete-profile" element={<CompleteProfile />} />
       <Route path="/confirm-phone" element={<ConfirmPhone />} />
+      <Route path="/create-pin" element={<CreatePin />} />
       <Route path="/atm" element={<Atm />} />
 
       <Route element={<Guard role="CUSTOMER" />}>

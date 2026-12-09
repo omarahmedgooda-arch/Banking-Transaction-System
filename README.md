@@ -60,7 +60,7 @@ No loans, no interest-bearing accounts, no "buy now, pay later". When you want s
 
 ### Bank
 - Savings accounts (no interest) and current accounts; transfers by account number or username, with a recipient name check.
-- **Transfer PIN**, or **Face ID / fingerprint**; balances stay **hidden** until you confirm, then show for 30 seconds.
+- **Transfer PIN** that each customer chooses right after the first login (nobody is given one), or **Face ID / fingerprint**; balances stay **hidden** until you confirm, then show for 30 seconds.
 - **Scam shield:** warns before a transfer that looks like a known scam.
 - **Money in and out like a real bank:** cash at the branch confirmed by a teller, card top-up with 3-D Secure, and a **cardless ATM code**.
 - **Ershein card:** a virtual debit card with hidden numbers, freeze, monthly limit, online switch and replace, and a demo shop that charges it with a 3-D Secure code. Card payments land in your expenses.
@@ -71,6 +71,7 @@ No loans, no interest-bearing accounts, no "buy now, pay later". When you want s
 - E-mail verification at sign-up, a robot check (Cloudflare Turnstile) and no duplicate e-mail or phone.
 - Remembered devices; a new device needs a second step: e-mail code, Telegram code, an authenticator app (TOTP) or a passkey (Face ID, fingerprint, Windows Hello).
 - Codes always go **outside the app** (e-mail, Telegram, SMS inbox). Telegram also verifies the phone number with its *Share my number* button.
+  A customer without Telegram can skip it and use the app: the number stays **unconfirmed** (a reminder shows on Home and in Security) and can't be used for the cardless ATM until it is confirmed.
 - PBKDF2 passwords, short sessions, rate limits that trust only the proxy's address, a tamper-evident audit log.
 
 ### Bank officer console

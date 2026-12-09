@@ -3,6 +3,7 @@ package tests.omarahmed;
 import org.openqa.selenium.By;
 import org.testng.Assert;
 import org.testng.annotations.Test;
+import pages.CreatePinPage;
 import pages.RegisterPage;
 import pages.SecondStepPage;
 import tests.BaseTest;
@@ -23,6 +24,9 @@ public class RegistrationTest extends BaseTest {
         Assert.assertTrue(driver.getPageSource().contains("*******@test.com"), "The email should be partly hidden");
         code.enterCode(code.testModeCode());
 
+        CreatePinPage pin = new CreatePinPage(driver);
+        Assert.assertTrue(pin.isShown(), "A new customer should choose a transfer PIN first");
+        pin.create("Strong123", "482913", "482913");
         register.waitForUrl("/profile");
         Assert.assertTrue(register.isDisplayed(By.xpath("//*[normalize-space(.)='Open an account']")), "Open an account form should show");
     }
