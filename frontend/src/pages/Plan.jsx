@@ -6,7 +6,7 @@ import { CatIcon, money, useCatName } from '../coach';
 import { ErrorCard, Skeleton, TopBar } from '../components/ui';
 import { usePrefs } from '../prefs';
 
-const INCOME_KEY = 'ershak.income';
+const INCOME_KEY = 'ershein.income';
 const readIncome = () => { try { return localStorage.getItem(INCOME_KEY) || ''; } catch { return ''; } };
 
 /** "خطتي": next month's money plan built from the customer's real numbers. Downloadable as PDF. */
@@ -74,7 +74,7 @@ export default function Plan() {
           <article className="card stack printable plan-doc" data-testid="plan">
             <div className="between">
               <div>
-                <p className="tiny muted">{t('خطة قرشك لشهر', 'Ershak plan for')}</p>
+                <p className="tiny muted">{t('خطة قرشين لشهر', 'Ershein plan for')}</p>
                 <h1 style={{ margin: 0 }}>{monthName}</h1>
               </div>
               <div className="stack" style={{ alignItems: 'center', gap: 0 }}>
@@ -146,7 +146,7 @@ export default function Plan() {
 
           <div className="row no-print" style={{ gap: 8 }}>
             <button type="button" className="btn primary" style={{ flex: 1 }} onClick={() => window.print()} data-testid="plan-pdf"><Download size={18} /> {t('نزّلها PDF', 'Download PDF')}</button>
-            <Link to="/chat" className="btn" style={{ flex: 1 }}><MessageCircle size={18} /> {t('اسأل قرشك', 'Ask Ershak')}</Link>
+            <Link to="/chat" className="btn" style={{ flex: 1 }}><MessageCircle size={18} /> {t('اسأل قرشين', 'Ask Ershein')}</Link>
           </div>
         </>
       )}
@@ -162,7 +162,7 @@ const SEASONS = [
   { key: 'summer', date: '2027-07-15', ar: 'المصيف', en: 'Summer trip', cost: 8000 },
   { key: 'school', date: '2027-09-20', ar: 'المدارس والجامعة', en: 'School & university', cost: 10000 },
 ];
-const SEASON_KEY = 'ershak.seasons';
+const SEASON_KEY = 'ershein.seasons';
 
 /** "Seasons": how much to put aside every month so Ramadan, Eid, summer and school never break the budget. */
 function Seasons({ t }) {

@@ -25,7 +25,7 @@ import java.time.Duration;
 
 /**
  * Same idea as the course BaseTest: one ExtentReports for the whole run, a fresh Chrome per test,
- * PASS / FAIL / SKIP written to reports/ErshakReport.html (with a screenshot when a test fails).
+ * PASS / FAIL / SKIP written to reports/ErsheinReport.html (with a screenshot when a test fails).
  */
 public class BaseTest {
 
@@ -37,9 +37,9 @@ public class BaseTest {
 
     @BeforeSuite
     public void setupReport() {
-        ExtentSparkReporter spark = new ExtentSparkReporter("reports/ErshakReport.html");
-        spark.config().setDocumentTitle("Ershak Automation - Status 404");
-        spark.config().setReportName("Ershak (قرشك) UI Automation");
+        ExtentSparkReporter spark = new ExtentSparkReporter("reports/ErsheinReport.html");
+        spark.config().setDocumentTitle("Ershein Automation - Status 404");
+        spark.config().setReportName("Ershein (قرشين) UI Automation");
 
         extent = new ExtentReports();
         extent.attachReporter(spark);
@@ -51,7 +51,7 @@ public class BaseTest {
         checkAppIsRunning();
     }
 
-    /** Stops the run at once with a clear message if Ershak is not open (instead of 39 confusing failures). */
+    /** Stops the run at once with a clear message if Ershein is not open (instead of 39 confusing failures). */
     private void checkAppIsRunning() {
         Exception last = null;
         for (int i = 0; i < 10; i++) { // the app may still be starting: try for 10 seconds
@@ -68,7 +68,7 @@ public class BaseTest {
                 Thread.currentThread().interrupt();
             }
         }
-        throw new IllegalStateException("Ershak is not running on " + Config.baseUrl()
+        throw new IllegalStateException("Ershein is not running on " + Config.baseUrl()
                 + ". Double-click run-for-automation.bat, keep its window open, then run the tests again.", last);
     }
 
@@ -86,7 +86,7 @@ public class BaseTest {
         }
         // Tests run in English with the welcome slides and first setup already done.
         js("localStorage.clear(); sessionStorage.clear();"
-                + "localStorage.setItem('ershak.prefs', JSON.stringify({lang:'en', theme:'light', onboarded:true, setupDone:true, tourDone:true, starterHidden:true}));");
+                + "localStorage.setItem('ershein.prefs', JSON.stringify({lang:'en', theme:'light', onboarded:true, setupDone:true, tourDone:true, starterHidden:true}));");
         driver.navigate().refresh();
         test.info("Browser opened on " + Config.baseUrl());
     }
@@ -126,10 +126,10 @@ public class BaseTest {
     public void loginAs(String username, String password) {
         String token = Api.login(username, password);
         driver.get(Config.baseUrl() + "/login");
-        js("sessionStorage.setItem('ershak.token', arguments[0]);", token);
+        js("sessionStorage.setItem('ershein.token', arguments[0]);", token);
         String device = Api.deviceToken(username);
         if (device != null) {
-            js("localStorage.setItem('ershak.device', arguments[0]);", device);
+            js("localStorage.setItem('ershein.device', arguments[0]);", device);
         }
         driver.get(Config.baseUrl() + "/");
         test.info("Logged in as " + username);

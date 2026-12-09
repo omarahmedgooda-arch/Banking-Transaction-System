@@ -75,7 +75,7 @@ export default function ConfirmPhone() {
       </button>
       {opened && <p className="tiny muted" style={{ textAlign: 'center' }}>{L('Waiting for Telegram… this page moves on by itself.', 'مستنيين تليجرام… الصفحة هتكمّل لوحدها.')}</p>}
       <div className="spacer" />
-      <p className="tiny muted" style={{ textAlign: 'center' }}>{L('Telegram must use this same number. Wrong number? Log out and contact Ershak.', 'لازم تليجرام يكون على نفس الرقم ده. الرقم غلط؟ اخرج وكلّم قرشك.')}</p>
+      <p className="tiny muted" style={{ textAlign: 'center' }}>{L('Telegram must use this same number. Wrong number? Log out and contact Ershein.', 'لازم تليجرام يكون على نفس الرقم ده. الرقم غلط؟ اخرج وكلّم قرشين.')}</p>
       <button type="button" className="btn block" onClick={logout}>{L('Log out', 'خروج')}</button>
     </div>
   );

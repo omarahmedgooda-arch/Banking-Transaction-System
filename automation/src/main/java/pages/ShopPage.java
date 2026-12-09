@@ -3,7 +3,7 @@ package pages;
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
 
-/** The demo shop that charges the Ershak card (fixed items, 3-D Secure code). */
+/** The demo shop that charges the Ershein card (fixed items, 3-D Secure code). */
 public class ShopPage extends BasePage {
 
     public ShopPage(WebDriver driver) {

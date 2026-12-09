@@ -42,12 +42,12 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
-          cp app/build/outputs/apk/debug/app-debug.apk ${{ github.workspace }}/ershak.apk
+          cp app/build/outputs/apk/debug/app-debug.apk ${{ github.workspace }}/ershein.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: ershak-apk
-          path: ershak.apk
+          name: ershein-apk
+          path: ershein.apk
 
       - name: Publish as the "android-latest" release
         working-directory: ${{ github.workspace }}
@@ -55,7 +55,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete android-latest --yes --cleanup-tag || true
-          gh release create android-latest ershak.apk \
-            --title "قرشك Android (latest)" \
-            --notes "Built from ${GITHUB_SHA::7}. Download ershak.apk on your phone and install it (allow installs from this source)." \
+          gh release create android-latest ershein.apk \
+            --title "قرشين Android (latest)" \
+            --notes "Built from ${GITHUB_SHA::7}. Download ershein.apk on your phone and install it (allow installs from this source)." \
             --target "$GITHUB_SHA"

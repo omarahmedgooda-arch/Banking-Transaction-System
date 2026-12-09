@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { BarChart3, Bell, BellRing, ChevronLeft, ChevronRight, Download, KeyRound, Languages, LogOut, Moon, PiggyBank, Receipt, Send, Share, Target, UserRound, Wallet } from 'lucide-react';
+import { BarChart3, Bell, BellRing, ChevronLeft, ChevronRight, Download, KeyRound, Languages, LogOut, Moon, PiggyBank, Receipt, Send, Share, Target, Trash2, UserRound, Users, Wallet, CalendarDays, ClipboardList, Plus } from 'lucide-react';
 import { canPromptInstall, enablePush, isIos, isStandalone, onInstallChange, permission, promptInstall, pushSupported, savePushPrefs, sendTestPush } from '../../push';
 import { useToast } from '../../components/Toast';
 import { enableLocalReminders, isNative, localRemindersGranted, scheduleLocalReminders, testLocalReminder } from '../../native';
-import { put } from '../../api';
+import { del, get, post, put } from '../../api';
 import { useAuth } from '../../auth';
-import { monthKey, money } from '../../coach';
-import { TopBar } from '../../components/ui';
+import { money } from '../../coach';
+import { TopBar, useLoader } from '../../components/ui';
 import { usePrefs } from '../../prefs';
 
 function Row({ icon: I, label, children, to }) {
@@ -93,11 +93,13 @@ export default function Settings() {
         </div>
       </section>
 
+      <MoneySettings ar={ar} />
+
       {!isNative() && !isStandalone() && (installable || isIos()) && (
         <section className="card row">
           <span className="tx-icon"><Download size={19} color="var(--copper)" /></span>
           <div className="tx-main">
-            <p className="small" style={{ fontWeight: 700 }}>{ar ? 'سطّب قرشك على موبايلك' : 'Install Ershak'}</p>
+            <p className="small" style={{ fontWeight: 700 }}>{ar ? 'سطّب قرشين على موبايلك' : 'Install Ershein'}</p>
             <p className="tiny muted">
               {installable ? (ar ? 'يفتح زي أي تطبيق، من غير المتصفح.' : 'Opens like an app, without the browser.')
                 : (ar ? 'في Safari دوس زرار المشاركة، وبعدين «أضف إلى الشاشة الرئيسية».' : 'In Safari tap Share, then “Add to Home Screen”.')}
@@ -191,54 +193,62 @@ function Toggle({ label, on, set, children }) {
   );
 }
 
-/** First-run wizard: budget, then reminders. */
-export function Setup() {
-  const { t, update, prefs } = usePrefs();
-  const navigate = useNavigate();
-  const [step, setStep] = useState(0);
-  const [budget, setBudget] = useState('');
-  const [time, setTime] = useState('21:00');
-  const [busy, setBusy] = useState(false);
-
-  const finish = () => { update((p) => ({ setupDone: true, reminder: { ...p.reminder, time } })); navigate('/', { replace: true }); };
-  const saveBudget = async () => {
-    if (Number(budget) > 0) {
-      setBusy(true);
-      try { await put('/api/coach/budget', { month: monthKey(), amount: budget }); } catch { /* can set later */ }
-      setBusy(false);
-    }
-    setStep(1);
+/** Payday, fixed monthly bills, the first-run questions again, and the house. */
+function MoneySettings({ ar }) {
+  const L = (e, a) => (ar ? a : e);
+  const toast = useToast();
+  const prof = useLoader(() => get('/api/coach/profile'));
+  const house = useLoader(() => get('/api/house'));
+  const [adding, setAdding] = useState(false);
+  const [bill, setBill] = useState({ name: '', amount: '', day: 1, shared: false });
+  const p = prof.data;
+  const setPayday = async (d) => { try { await put('/api/coach/payday', { payday: d }); prof.reload(); toast(L('Payday saved', 'يوم القبض اتحفظ'), 'ok'); } catch (e) { toast(e.message, 'bad'); } };
+  const addBill = async (e) => {
+    e.preventDefault();
+    try {
+      await post('/api/coach/bills', { ...bill, categoryCode: 'bills' });
+      setBill({ name: '', amount: '', day: p?.payday || 1, shared: false });
+      setAdding(false);
+      prof.reload();
+    } catch (err) { toast(err.message, 'bad'); }
   };
-
   return (
-    <div className="auth">
-      <div className="between">
-        <div className="dots">{[0, 1].map((i) => <i key={i} className={i === step ? 'on' : ''} />)}</div>
-        <button type="button" className="link-btn" onClick={() => (step === 0 ? setStep(1) : finish())}>{t('skip')}</button>
+    <section className="card list" aria-label={L('My money', 'فلوسي')}>
+      <Row icon={ClipboardList} label={p?.answered ? L('My money questions', 'أسئلة فلوسي') : L('Answer 5 quick questions', 'جاوب 5 أسئلة سريعة')} to="/setup?again=1" />
+      <Row icon={Users} label={house.data?.inHousehold ? `${L('House', 'البيت')}: ${house.data.name}` : L('Share with family', 'شارك مصاريف البيت')} to="/house" />
+      <Row icon={CalendarDays} label={L('Payday (month starts)', 'يوم القبض (بداية الشهر)')}>
+        <select className="input" style={{ width: 80, height: 40 }} value={p?.payday || 1} onChange={(e) => setPayday(Number(e.target.value))} aria-label={L('Payday', 'يوم القبض')}>
+          {Array.from({ length: 28 }, (_, i) => i + 1).map((d) => <option key={d} value={d}>{d}</option>)}
+        </select>
+      </Row>
+      <div className="tx" style={{ flexDirection: 'column', alignItems: 'stretch', cursor: 'default', gap: 8 }}>
+        <div className="between">
+          <div className="row"><span className="tx-icon"><Receipt size={19} color="var(--primary-text)" /></span><span className="small" style={{ fontWeight: 600 }}>{L('Fixed monthly bills', 'فواتير ثابتة كل شهر')}</span></div>
+          <button type="button" className="icon-btn sm" aria-label={L('Add bill', 'ضيف فاتورة')} onClick={() => { setBill((b) => ({ ...b, day: p?.payday || 1 })); setAdding(!adding); }}><Plus size={16} /></button>
+        </div>
+        {(p?.bills || []).map((b) => (
+          <div key={b.id} className="between small">
+            <span>{b.name} · <span className="num">{money(b.amount)}</span> · {L('day', 'يوم')} <span className="num">{b.day}</span>{b.shared ? L(' · house', ' · للبيت') : ''}</span>
+            <button type="button" className="icon-btn sm" aria-label={L('Delete', 'امسح')} onClick={async () => { try { await del(`/api/coach/bills/${b.id}`); prof.reload(); } catch (e) { toast(e.message, 'bad'); } }}><Trash2 size={15} /></button>
+          </div>
+        ))}
+        {p && !p.bills?.length && !adding && <p className="tiny muted">{L('Rent, internet, school… they log themselves on their day.', 'إيجار، نت، مدارس… بيتسجلوا لوحدهم في يومهم.')}</p>}
+        {adding && (
+          <form className="stack" style={{ gap: 6 }} onSubmit={addBill}>
+            <input className="input" dir="auto" maxLength={40} placeholder={L('Name (rent, internet…)', 'الاسم (إيجار، نت…)')} value={bill.name} onChange={(e) => setBill({ ...bill, name: e.target.value })} />
+            <div className="row" style={{ gap: 6 }}>
+              <input className="input num" inputMode="numeric" placeholder={L('Amount', 'المبلغ')} value={bill.amount} onChange={(e) => /^\d{0,7}$/.test(e.target.value) && setBill({ ...bill, amount: e.target.value })} />
+              <select className="input" style={{ width: 90 }} value={bill.day} onChange={(e) => setBill({ ...bill, day: Number(e.target.value) })} aria-label={L('Day', 'اليوم')}>
+                {Array.from({ length: 28 }, (_, i) => i + 1).map((d) => <option key={d} value={d}>{d}</option>)}
+              </select>
+            </div>
+            {house.data?.inHousehold && (
+              <label className="row small" style={{ gap: 8 }}><input type="checkbox" checked={bill.shared} onChange={(e) => setBill({ ...bill, shared: e.target.checked })} />{L('For the house', 'للبيت')}</label>
+            )}
+            <button className="btn primary sm">{L('Add', 'ضيف')}</button>
+          </form>
+        )}
       </div>
-      {step === 0 ? (
-        <div className="stack-lg">
-          <img src="/ershak-coin2.png" alt="" className="coin" style={{ width: 64, height: 64 }} />
-          <h1>{t('monthlyBudget')}</h1>
-          <p className="small muted">{t('setBudgetHint')}</p>
-          <input className="input amount" inputMode="decimal" placeholder="0" value={budget} autoFocus
-            onChange={(e) => { const v = e.target.value.replace(/,/g, ''); if (v === '' || /^\d{0,9}$/.test(v)) setBudget(v); }} />
-          <div className="chips">{[5000, 9000, 15000].map((n) => <button key={n} type="button" className="chip num" onClick={() => setBudget(String(n))}>{money(n)}</button>)}</div>
-          <button type="button" className="btn primary block" disabled={busy} onClick={saveBudget}>{t('next')}</button>
-        </div>
-      ) : (
-        <div className="stack-lg">
-          <span className="tx-icon" style={{ width: 64, height: 64, borderRadius: 22 }}><Bell size={30} color="var(--copper)" /></span>
-          <h1>{t('dailyReminder')}</h1>
-          <p className="small muted">هبعتلك تذكير واحد في اليوم علشان متنساش تسجّل. لو سجّلت قبلها مش هزعجك.</p>
-          <input type="time" className="input" value={time} onChange={(e) => setTime(e.target.value)} />
-          <button type="button" className="btn primary block" onClick={async () => {
-            const res = isNative() ? await enableLocalReminders({ ...prefs.reminder, time }).catch(() => 'denied') : await askNotifications();
-            if (res === 'granted') savePushPrefs({ ...prefs.reminder, time }).catch(() => {});
-            finish();
-          }}>{t('letsGo')}</button>
-        </div>
-      )}
-    </div>
+    </section>
   );
 }

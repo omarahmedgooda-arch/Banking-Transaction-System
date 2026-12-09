@@ -1,6 +1,6 @@
 <component name="ProjectRunConfigurationManager">
   <configuration default="false" name="0 - All team (39 tests)" type="TestNG">
-    <module name="ershak-automation" />
+    <module name="ershein-automation" />
     <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$" />
     <option name="TEST_OBJECT" value="SUITE" />
     <option name="SUITE_NAME" value="$PROJECT_DIR$/src/test/resources/testng.xml" />

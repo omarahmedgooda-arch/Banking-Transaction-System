@@ -41,7 +41,7 @@ export default function ChangePassword() {
   return (
     <div className="auth">
       <div className="stack" style={{ gap: 6 }}>
-        <img src="/ershak-coin2.png" alt="" className="coin" style={{ width: 48, height: 48 }} />
+        <img src="/ershein-coin.png" alt="" className="coin" style={{ width: 48, height: 48 }} />
         <h1>{user?.mustChangePassword ? L('Set your own password', 'حط باسورد خاص بيك') : L('Change password', 'تغيير الباسورد')}</h1>
         {user?.mustChangePassword && <p className="small muted">{L('This account still uses the default password. Choose a new one to continue.', 'الحساب ده لسه بالباسورد الافتراضي. اختار واحد جديد علشان تكمل.')}</p>}
         <Proverb>الحرص واجب</Proverb>

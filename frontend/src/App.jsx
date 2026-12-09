@@ -8,7 +8,9 @@ import Accounts from './pages/Accounts';
 import CoachHome from './pages/coach/CoachHome';
 import Expenses from './pages/coach/Expenses';
 import Chat from './pages/coach/Chat';
-import Settings, { Setup } from './pages/coach/Settings';
+import Settings from './pages/coach/Settings';
+import Setup from './pages/coach/Setup';
+import House from './pages/House';
 import Onboarding from './pages/coach/Onboarding';
 import { Budget, Zakat } from './pages/coach/Tools';
 import QuickAdd from './components/QuickAdd';
@@ -49,7 +51,7 @@ import BioPrompt from './components/BioPrompt';
 function Splash() {
   return (
     <div className="auth" style={{ justifyContent: 'center', alignItems: 'center' }}>
-      <img src="/ershak-coin2.png" alt="Ershak" width="72" height="72" className="coin" style={{ width: 72, height: 72 }} />
+      <img src="/ershein-coin.png" alt="Ershein" width="72" height="72" className="coin" style={{ width: 72, height: 72 }} />
     </div>
   );
 }
@@ -97,13 +99,13 @@ function CustomerLayout() {
     { to: '/expenses', icon: ReceiptText, label: t('expenses') },
     null,
     { to: '/goals', icon: Target, label: t('goals') },
-    { to: '/chat', icon: MessageCircle, label: t('ershak') },
+    { to: '/chat', icon: MessageCircle, label: t('ershein') },
   ];
   return (
     <div className="app">
       <Outlet />
       <nav className="tabbar" aria-label="Main">
-        <img src={dark ? '/ershak-logo2-dark.png' : '/ershak-logo2.png'} alt="قرشك" className="brand-side" style={{ width: 150 }} />
+        <img src={dark ? '/ershein-logo-dark.png' : '/ershein-logo.png'} alt="قرشين" className="brand-side" style={{ width: 150 }} />
         {tabs.map((tb) => (tb ? (
           <NavLink key={tb.to} to={tb.to} end={tb.end}>
             <tb.icon size={22} strokeWidth={1.9} />
@@ -166,6 +168,7 @@ export default function App() {
           <Route path="life" element={<Life />} />
           <Route path="card" element={<Card />} />
           <Route path="shop" element={<Shop />} />
+          <Route path="house" element={<House />} />
         </Route>
       </Route>
 

@@ -2,11 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Check, SendHorizontal, X } from 'lucide-react';
 import { get, post, put } from '../../api';
-import { CatIcon, money, monthKey, todayIso, useCatName, useQuickAdd } from '../../coach';
+import { CatIcon, money, todayIso, useCatName, useQuickAdd } from '../../coach';
 import { Sparkles, Target, Wallet } from 'lucide-react';
 import { usePrefs } from '../../prefs';
+import { VerdictCard } from '../../components/Verdict';
 
-// Built-in Ershak replies. The AI agent (Gemini) plugs in behind the same screen later;
+// Built-in Ershein replies. The AI agent (Gemini) plugs in behind the same screen later;
 // until then these rules answer the common questions and never move money.
 const digits = (s) => s.replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
 const KEYWORDS = [
@@ -55,7 +56,7 @@ export default function Chat() {
     get('/api/coach/overview').then((o) => {
       setOv(o);
       setMsgs([{ who: 'bot', text: o.message }]);
-    }).catch(() => setMsgs([{ who: 'bot', text: 'أهلًا! أنا قرشك. اسألني صرفت كام، أو قولي صرفت إيه وأنا أسجّله.' }]));
+    }).catch(() => setMsgs([{ who: 'bot', text: 'أهلًا! أنا قرشين. اسألني صرفت كام، أو قولي صرفت إيه وأنا أسجّله.' }]));
   }, []);
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }); }, [msgs, typing]);
 
@@ -67,6 +68,12 @@ export default function Chat() {
       return say({ who: 'bot', text: 'أنا مبحرّكش فلوس خالص، ده علشان أمانك. التحويل من شاشة حساباتي وعليه Fraud Guard.', link: { to: '/transfer', label: 'افتح التحويل' } });
     }
     if (/(زكا)/.test(s)) return say({ who: 'bot', text: 'تعالى نحسبها سوا في دقيقة.', link: { to: '/zakat', label: t('zakat') } });
+    if (/(اشتري|أشتري|اشترى|ينفع|اقدر|أقدر|can i|afford)/.test(s) && /\d/.test(s)) {
+      const n = Number((s.match(/\d+(?:\.\d+)?/) || [])[0]);
+      const what = q.replace(/[؟?]/g, '').replace(/\d+(?:\.\d+)?\s*(جنيه|ج)?/g, '').replace(/(ينفع|أقدر|اقدر|أشتري|اشتري|بـ|ب )/g, '').trim().slice(0, 60);
+      const v = await post('/api/coach/verdict', { amount: n, what: what || null });
+      return say({ who: 'bot', text: v.reasonsAr[0] || '', confirms: [{ kind: 'verdict', v }] });
+    }
     if (/(صرفت|سجل|سجّل|دفعت)/.test(s) && /\d/.test(s)) {
       const items = parseExpenses(q);
       if (items.length) {
@@ -102,7 +109,7 @@ export default function Chat() {
       const ins = await get('/api/coach/insights');
       return say({ who: 'bot', text: ins.personality ? `${ins.personality.title}\n${ins.personality.description}` : 'سجّل أسبوع مصاريف وهقولك شخصيتك.' });
     }
-    return say({ who: 'bot', text: 'لسه بتعلم 😅 جرّب تسألني:\n• صرفت كام الشهر ده؟\n• أقلل في إيه؟\n• صرفت 200 قهوة و50 مواصلات\n• حاسبلي زكاتي' });
+    return say({ who: 'bot', text: 'جرّب تسألني:\n• صرفت كام الشهر ده؟\n• أقلل في إيه؟\n• صرفت 200 قهوة و50 مواصلات\n• حاسبلي زكاتي' });
   };
 
   // Ask the AI agent. Returns false when it isn't available, so the built-in replies take over.
@@ -111,8 +118,9 @@ export default function Chat() {
       .map((m) => ({ role: m.who === 'me' ? 'user' : 'assistant', text: m.text }));
     try {
       const r = await post('/api/coach/chat', { messages: history });
-      const confirms = r.actions.map((a) => (a.type === 'add_expense'
-        ? { kind: 'expense', amount: Number(a.amount), label: a.note || '', category: cats.find((c) => c.code === a.categoryCode) || cats.find((c) => c.code === 'other'), state: 'pending' }
+      const confirms = r.actions.map((a) => (a.type === 'verdict' ? { kind: 'verdict', v: a.verdict }
+        : a.type === 'add_expense'
+        ? { kind: 'expense', amount: Number(a.amount), label: a.note || '', shared: !!a.shared, category: cats.find((c) => c.code === a.categoryCode) || cats.find((c) => c.code === 'other'), state: 'pending' }
         : a.type === 'set_budget' ? { kind: 'budget', amount: Number(a.amount), state: 'pending' }
           : a.type === 'plan' ? { kind: 'plan', amount: Number(a.amount), title: a.note, label: a.name, date: a.date, steps: a.steps || [], budget: a.budget ? Number(a.budget) : null, monthly: a.monthly ? Number(a.monthly) : null, state: 'pending' }
             : { kind: 'goal', amount: Number(a.amount), label: a.name, date: a.date, state: 'pending' }));
@@ -143,20 +151,20 @@ export default function Chat() {
     if (!ok) return setState('declined');
     try {
       if (c.kind === 'budget') {
-        await put('/api/coach/budget', { month: monthKey(), amount: String(c.amount) });
+        await put('/api/coach/budget', { amount: String(c.amount) });
       } else if (c.kind === 'plan') {
         const accounts = await get('/api/accounts');
         const acc = accounts.find((a) => a.type === 'SAVINGS' && a.status === 'ACTIVE') || accounts.find((a) => a.status === 'ACTIVE');
         if (!acc) throw new Error('محتاج تفتح حساب الأول علشان تعمل هدف.');
         await post('/api/goals', { name: c.label, targetAmount: String(c.amount), targetDate: c.date || '', accountId: acc.id });
-        if (c.budget) await put('/api/coach/budget', { month: monthKey(), amount: String(c.budget) });
+        if (c.budget) await put('/api/coach/budget', { amount: String(c.budget) });
       } else if (c.kind === 'goal') {
         const accounts = await get('/api/accounts');
         const acc = accounts.find((a) => a.type === 'SAVINGS' && a.status === 'ACTIVE') || accounts.find((a) => a.status === 'ACTIVE');
         if (!acc) throw new Error('محتاج تفتح حساب الأول علشان تعمل هدف.');
         await post('/api/goals', { name: c.label, targetAmount: String(c.amount), targetDate: c.date || '', accountId: acc.id });
       } else {
-        const res = await post('/api/coach/expenses', { categoryId: c.category.id, amount: String(c.amount), note: c.label || null, source: 'MANUAL', date: todayIso() });
+        const res = await post('/api/coach/expenses', { categoryId: c.category.id, amount: String(c.amount), note: c.label || null, source: 'MANUAL', date: todayIso(), shared: !!c.shared });
         res.alerts?.forEach((a) => say({ who: 'bot', text: a }));
       }
       setState('done');
@@ -166,12 +174,12 @@ export default function Chat() {
     }
   };
 
-  const chips = ['اعملي خطة أحوّش 20 ألف للصيف', 'صرفت كام الشهر ده؟', 'أقلل في إيه؟', 'جهّزني لرمضان', 'شخصيتي المالية', 'حاسبلي زكاتي'];
+  const chips = ['أشتري جاكيت بـ 1500؟', 'صرفت كام الشهر ده؟', 'اعملي خطة أحوّش 20 ألف للصيف', 'أقلل في إيه؟', 'جهّزني لرمضان', 'حاسبلي زكاتي'];
 
   return (
     <main className="page" style={{ gap: 12 }}>
       <div className="row">
-        <img src="/ershak-coin2.png" alt="" className="coin" />
+        <img src="/ershein-coin.png" alt="" className="coin" />
         <div>
           <h1 style={{ fontSize: 17 }}>{t('chatTitle')}</h1>
           <div className="row" style={{ gap: 6 }}>
@@ -186,7 +194,7 @@ export default function Chat() {
           <div key={i} className={`msg ${m.who}`}>
             {m.text}
             {m.link && <div style={{ marginTop: 8 }}><Link className="btn sm primary" to={m.link.to}>{m.link.label}</Link></div>}
-            {m.confirms?.map((c, j) => (c.kind === 'plan' ? (
+            {m.confirms?.map((c, j) => (c.kind === 'verdict' ? <VerdictCard key={j} v={c.v} style={{ marginTop: 8 }} /> : c.kind === 'plan' ? (
               <div key={j} className="card tight stack plan-card" style={{ marginTop: 8, gap: 8, boxShadow: 'none' }} data-testid="ai-plan">
                 <div className="row"><span className="tx-icon" style={{ width: 32, height: 32 }}><Target size={17} color="var(--copper)" /></span>
                   <div className="tx-main"><p className="small" style={{ fontWeight: 700 }}>{c.title || `خطة: ${c.label}`}</p>
@@ -210,7 +218,7 @@ export default function Chat() {
                       : <CatIcon category={c.category} size={32} />}
                   <div className="tx-main">
                     <p className="small" style={{ fontWeight: 700 }}>{c.kind === 'budget' ? 'ميزانية الشهر' : c.kind === 'goal' ? `هدف: ${c.label}` : (c.label || catName(c.category))}</p>
-                    <p className="tiny muted">{c.kind === 'budget' ? 'تغيير الميزانية' : c.kind === 'goal' ? (c.date ? `قبل ${c.date}` : 'من غير ميعاد') : catName(c.category)}</p>
+                    <p className="tiny muted">{c.kind === 'budget' ? 'تغيير الميزانية' : c.kind === 'goal' ? (c.date ? `قبل ${c.date}` : 'من غير ميعاد') : `${catName(c.category)}${c.shared ? ' · للبيت' : ''}`}</p>
                   </div>
                   <span className="num" style={{ fontWeight: 700 }}>{money(c.amount)}</span>
                 </div>

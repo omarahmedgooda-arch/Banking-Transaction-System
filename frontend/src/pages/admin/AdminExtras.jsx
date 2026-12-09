@@ -14,7 +14,7 @@ export function AlertsPanel() {
   const ack = async (id) => {
     try {
       await post(id ? `/api/admin/alerts/${id}/ack` : '/api/admin/alerts/ack-all');
-      reload(); window.dispatchEvent(new Event('ershak-alerts'));
+      reload(); window.dispatchEvent(new Event('ershein-alerts'));
     } catch (e) { toast(e.message, 'bad'); }
   };
   return (

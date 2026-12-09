@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { HandCoins } from 'lucide-react';
 import { get, post, put } from '../../api';
-import { money, monthKey, useQuickAdd } from '../../coach';
+import { money, useQuickAdd } from '../../coach';
 import { TopBar } from '../../components/ui';
 import { useToast } from '../../components/Toast';
 import { useL, usePrefs } from '../../prefs';
@@ -36,7 +36,7 @@ export function Budget() {
     if (!(Number(value) > 0)) return;
     setBusy(true);
     try {
-      await put('/api/coach/budget', { month: monthKey(), amount: value });
+      await put('/api/coach/budget', { amount: value });
       toast(t('budgetSaved')); changed(); if (window.history.state?.key && window.history.state.idx > 0) navigate(-1); else navigate('/', { replace: true });
     } catch (e) { toast(e.message, 'bad'); } finally { setBusy(false); }
   };
@@ -54,7 +54,7 @@ export function Budget() {
         </div>
         {suggest && (
           <button type="button" className="coach" style={{ background: 'none', border: 0, padding: 0, textAlign: 'start', cursor: 'pointer' }} onClick={() => setValue(String(suggest))}>
-            <img src="/ershak-coin2.png" alt="" className="coin" />
+            <img src="/ershein-coin.png" alt="" className="coin" />
             <span className="bubble" dir="rtl">الشهر اللي فات صرفت قريب من ده، فأنا شايف {money(suggest)} ميزانية واقعية. دوس هنا لو موافق.</span>
           </button>
         )}

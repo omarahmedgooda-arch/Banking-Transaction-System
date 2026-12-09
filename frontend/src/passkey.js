@@ -47,8 +47,8 @@ export async function usePasskey(o) {
 // ----- "this device logs in with Face ID / fingerprint"
 // Remembers which user has a passkey on this device, so the login page can offer it first
 // and the app knows when to ask for it.
-const BIO_KEY = 'ershak.bioUser';
-const ASKED_KEY = 'ershak.bioAsked.';
+const BIO_KEY = 'ershein.bioUser';
+const ASKED_KEY = 'ershein.bioAsked.';
 const ls = {
   get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
   set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } },

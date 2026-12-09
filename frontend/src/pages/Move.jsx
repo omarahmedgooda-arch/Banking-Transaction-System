@@ -110,8 +110,8 @@ export default function Move() {
             <h2>{L('Pay this reference in cash', 'ادفع الرقم المرجعي ده كاش')}</h2>
             <p className="num" dir="ltr" style={{ fontSize: 30, fontWeight: 800, letterSpacing: 2 }} data-testid="cash-ref">{r.reference}</p>
             <p className="num" style={{ fontWeight: 700 }}>{egp(r.amount)}</p>
-            <p className="small muted">{L('At any Ershak branch or payment outlet within 48 hours. The money shows in your account as soon as the teller confirms it.',
-              'في أي فرع لقرشك أو أي منفذ دفع خلال 48 ساعة. الفلوس هتنزل في حسابك أول ما الموظف يأكد الاستلام.')}</p>
+            <p className="small muted">{L('At any Ershein branch or payment outlet within 48 hours. The money shows in your account as soon as the teller confirms it.',
+              'في أي فرع لقرشين أو أي منفذ دفع خلال 48 ساعة. الفلوس هتنزل في حسابك أول ما الموظف يأكد الاستلام.')}</p>
             <button type="button" className="btn" onClick={() => copy(r.reference)}><Copy size={16} /> {L('Copy reference', 'انسخ الرقم')}</button>
           </>}
           {done.kind === 'card' && <>
@@ -126,8 +126,8 @@ export default function Move() {
             <h2>{L('Your ATM code', 'كود السحب بتاعك')}</h2>
             <p className="num" dir="ltr" style={{ fontSize: 36, fontWeight: 800, letterSpacing: 6 }} data-testid="atm-code">{done.code}</p>
             <p className="num" style={{ fontWeight: 700 }}>{egp(r.amount)}</p>
-            <p className="small muted">{L('At any Ershak ATM choose "Cardless withdrawal", type your mobile number and this code. Valid 30 minutes; the money is held until then. Never share the code.',
-              'من أي ATM لقرشك اختار «سحب بدون كارت»، واكتب رقم موبايلك والكود ده. صالح 30 دقيقة، والفلوس محجوزة لحد كده. ماتقولش الكود لحد.')}</p>
+            <p className="small muted">{L('At any Ershein ATM choose "Cardless withdrawal", type your mobile number and this code. Valid 30 minutes; the money is held until then. Never share the code.',
+              'من أي ATM لقرشين اختار «سحب بدون كارت»، واكتب رقم موبايلك والكود ده. صالح 30 دقيقة، والفلوس محجوزة لحد كده. ماتقولش الكود لحد.')}</p>
             <a className="btn" href="/atm" target="_blank" rel="noreferrer">{L('Open the ATM (demo)', 'افتح الـ ATM (تجريبي)')}</a>
           </>}
         </div>

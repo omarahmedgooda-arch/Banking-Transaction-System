@@ -63,7 +63,7 @@ public final class Api {
     private static final Map<String, String> DEVICES = new java.util.concurrent.ConcurrentHashMap<>();
 
     /**
-     * Logs in and returns the session token. New devices get a second step; locally (ERSHAK_TEST_MODE) the server
+     * Logs in and returns the session token. New devices get a second step; locally (ERSHEIN_TEST_MODE) the server
      * hands back the code, so the helper can pass it like a customer typing the code from the e-mail.
      */
     @SuppressWarnings("unchecked")
@@ -90,7 +90,7 @@ public final class Api {
     private static String passStep(String username, Map<String, Object> step) {
         Object code = step.get("devCode");
         if (code == null) {
-            throw new IllegalStateException("The server asked for an e-mail code. Run the app with ERSHAK_TEST_MODE=true for automation.");
+            throw new IllegalStateException("The server asked for an e-mail code. Run the app with ERSHEIN_TEST_MODE=true for automation.");
         }
         Res v = post(null, "/api/auth/step/verify", Map.of("challengeId", step.get("challengeId"), "method", "email",
                 "code", code, "remember", true));

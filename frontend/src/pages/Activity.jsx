@@ -41,7 +41,7 @@ export default function Activity() {
   const exportStatement = async (format) => {
     try {
       const q = new URLSearchParams(Object.fromEntries(['from', 'to'].filter((k) => filters[k]).map((k) => [k, filters[k]])));
-      await download(`/api/accounts/${accountId}/statement.${format}?${q}`, `ershak-statement.${format}`);
+      await download(`/api/accounts/${accountId}/statement.${format}?${q}`, `ershein-statement.${format}`);
     } catch (err) {
       toast(err.message, 'bad');
     }

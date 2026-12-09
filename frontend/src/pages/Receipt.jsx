@@ -24,7 +24,7 @@ export default function Receipt() {
   /** The receipt as a picture (PNG) for WhatsApp, Telegram, Messenger, Instagram or the gallery. */
   const image = async () => {
     const blob = await toBlob(ref.current, { pixelRatio: 2, backgroundColor: '#ffffff', cacheBust: true });
-    return new File([blob], `ershak-receipt-${tx.reference}.png`, { type: 'image/png' });
+    return new File([blob], `ershein-receipt-${tx.reference}.png`, { type: 'image/png' });
   };
 
   const save = async () => {
@@ -42,7 +42,7 @@ export default function Receipt() {
     try {
       const file = await image();
       if (navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], title: L('Ershak receipt', 'إيصال قرشك'), text: `${tx.reference} · ${egp(tx.amount)}` });
+        await navigator.share({ files: [file], title: L('Ershein receipt', 'إيصال قرشين'), text: `${tx.reference} · ${egp(tx.amount)}` });
       } else {
         await save(); // desktop: download the picture instead
       }
@@ -59,7 +59,7 @@ export default function Receipt() {
           <div className="receipt" ref={ref} data-testid="receipt">
             {tx.status === 'COMPLETED' && <span className="stamp">{L('PAID', 'تم')}</span>}
             <div className="stack" style={{ alignItems: 'center', gap: 4, marginBottom: 10 }}>
-              <img src="/ershak-logo2.png" alt="Ershak قرشك" style={{ width: 130 }} />
+              <img src="/ershein-logo.png" alt="Ershein قرشين" style={{ width: 130 }} />
               <p style={{ fontSize: 12, color: '#667085' }}>{L('Transaction receipt', 'إيصال عملية')}</p>
               <p className="num" style={{ fontSize: 30, fontWeight: 800 }}>{egp(tx.amount)}</p>
               <p style={{ fontSize: 13, color: '#1a7f4b', fontWeight: 600 }}>{tx.status === 'COMPLETED' ? L('Completed successfully', 'تمت بنجاح') : tx.status}</p>

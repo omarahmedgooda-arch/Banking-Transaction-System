@@ -3,8 +3,8 @@ import { usePrefs } from '../prefs';
 
 /** The guided tour shown the first time a customer opens the home screen (and from the "?" button). */
 const STEPS = [
-  { sel: null, ar: ['أهلاً بيك في قرشك 👋', 'قرشك بيساعدك تعرف فلوسك بتروح فين، وتعمل خطة تحوّش بيها لهدفك، وكمان تحوّل فلوس بأمان. هوريك الأماكن المهمة في 30 ثانية.'],
-    en: ['Welcome to Ershak 👋', 'Ershak shows where your money goes, builds a plan to reach your goal, and moves money safely. A 30-second look around.'] },
+  { sel: null, ar: ['أهلاً بيك في قرشين 👋', 'قرشين بيساعدك تعرف فلوسك بتروح فين، وتعمل خطة تحوّش بيها لهدفك، وكمان تحوّل فلوس بأمان. هوريك الأماكن المهمة في 30 ثانية.'],
+    en: ['Welcome to Ershein 👋', 'Ershein shows where your money goes, builds a plan to reach your goal, and moves money safely. A 30-second look around.'] },
   { sel: '[data-tour="budget"]', ar: ['ميزانية الشهر', 'هنا فاضلك قد إيه من ميزانيتك والأيام الباقية. اللون بيقلب أصفر ثم أحمر لما تقرب تخلص.'],
     en: ['This month’s budget', 'How much is left and how many days remain. It turns amber, then red, as you get close.'] },
   { sel: '.fab', ar: ['سجّل مصروف في ثانية', 'الزرار ده أهم زرار: اكتب المبلغ واختار البند. أو صوّر الفاتورة.'],
@@ -13,8 +13,8 @@ const STEPS = [
     en: ['The essentials in one row', 'Transfer (with your PIN), your accounts, your monthly plan (PDF), and your commitments: gam\'eyas, debts and bill splits.'] },
   { sel: '[data-tour="starter"]', ar: ['ابدأ من هنا', 'خطوات بسيطة تخلّص بيها إعداد حسابك. كل ما تعمل خطوة بتتشطب.'],
     en: ['Start here', 'Small steps to finish setting up. Each one ticks off when done.'] },
-  { sel: 'nav.tabbar a[href="/chat"]', ar: ['اسأل قرشك', 'اسأله أي حاجة: «صرفت كام على الأكل؟» أو «اعملي خطة أحوّش 5000».'],
-    en: ['Ask Ershak', 'Ask anything: "How much on food?" or "Plan to save 5,000".'] },
+  { sel: 'nav.tabbar a[href="/chat"]', ar: ['اسأل قرشين', 'اسأله أي حاجة: «صرفت كام على الأكل؟» أو «اعملي خطة أحوّش 5000».'],
+    en: ['Ask Ershein', 'Ask anything: "How much on food?" or "Plan to save 5,000".'] },
 ];
 
 export default function Tour({ onDone }) {

@@ -36,7 +36,7 @@ export default function SmsSheet({ onClose }) {
         setItems(out);
       } catch (e) {
         setError(e?.code === 'DENIED' || /denied/i.test(e?.message || '')
-          ? t('محتاج إذن قراية الرسايل علشان أقدر أساعدك. فعّله من إعدادات الموبايل ← التطبيقات ← قرشك ← الأذونات.', 'Ershak needs SMS permission. Turn it on in Settings → Apps → Ershak → Permissions.')
+          ? t('محتاج إذن قراية الرسايل علشان أقدر أساعدك. فعّله من إعدادات الموبايل ← التطبيقات ← قرشين ← الأذونات.', 'Ershein needs SMS permission. Turn it on in Settings → Apps → Ershein → Permissions.')
           : e.message);
         setItems([]);
       }

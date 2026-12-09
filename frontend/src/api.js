@@ -1,8 +1,8 @@
 import { localize } from './serverText';
-// Thin client for the Ershak REST API. The session token lives in sessionStorage,
+// Thin client for the Ershein REST API. The session token lives in sessionStorage,
 // so closing the tab logs the user out.
 const BASE = import.meta.env.VITE_API_URL || '';
-const TOKEN_KEY = 'ershak.token';
+const TOKEN_KEY = 'ershein.token';
 
 export class ApiError extends Error {
   constructor(status, body) {

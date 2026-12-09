@@ -123,8 +123,8 @@ const EXACT = {
   'Times must look like 21:00.': 'الوقت لازم يكون بالشكل ده: 21:00.',
   'Pick a day of the week.': 'اختار يوم في الأسبوع.',
   // AI
-  "Ershak's AI isn't set up on this server.": 'الذكاء الاصطناعي مش متفعّل على السيرفر ده.',
-  "Ershak's AI is busy right now. Try again in a minute.": 'الذكاء الاصطناعي مشغول دلوقتي. جرّب كمان دقيقة.',
+  "Ershein's AI isn't set up on this server.": 'الذكاء الاصطناعي مش متفعّل على السيرفر ده.',
+  "Ershein's AI is busy right now. Try again in a minute.": 'الذكاء الاصطناعي مشغول دلوقتي. جرّب كمان دقيقة.',
   "You've reached today's limit. Try again tomorrow.": 'خلصت حد النهارده. جرّب بكرة.',
   "Couldn't find a total on this photo. Type it instead.": 'مش لاقي إجمالي في الصورة دي. اكتبه بإيدك.',
   'Add a photo of the receipt.': 'ضيف صورة الفاتورة.',
@@ -141,7 +141,7 @@ const EXACT = {
   'November salary': 'مرتب نوفمبر',
   'Lunch': 'غدا',
   // notification titles
-  'Welcome to Ershak': 'أهلًا بيك في قرشك',
+  'Welcome to Ershein': 'أهلًا بيك في قرشين',
   'Transfer approved': 'التحويل اتوافق عليه',
   'Transfer failed': 'التحويل متمش',
   'Transfer stopped': 'التحويل اتوقف',

@@ -5,7 +5,7 @@ import org.openqa.selenium.WebDriver;
 
 /**
  * The step after the password: confirm the e-mail (new account) or prove it's you on a new device.
- * In local test mode (ERSHAK_TEST_MODE) the code is shown on screen because no real e-mail is sent.
+ * In local test mode (ERSHEIN_TEST_MODE) the code is shown on screen because no real e-mail is sent.
  */
 public class SecondStepPage extends BasePage {
 

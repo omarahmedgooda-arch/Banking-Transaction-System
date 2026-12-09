@@ -1,6 +1,6 @@
-// Ershak service worker: offline app shell and push notifications.
-const CACHE = 'ershak-v2';
-const SHELL = ['/', '/manifest.webmanifest', '/icon-192.png', '/ershak-coin2.png', '/ershak-logo2.png', '/ershak-logo2-dark.png'];
+// Ershein service worker: offline app shell and push notifications.
+const CACHE = 'ershein-v3';
+const SHELL = ['/', '/manifest.webmanifest', '/icon-192.png', '/ershein-coin.png', '/ershein-logo.png', '/ershein-logo-dark.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -43,13 +43,13 @@ self.addEventListener('fetch', (e) => {
 self.addEventListener('push', (e) => {
   let data = {};
   try { data = e.data ? e.data.json() : {}; } catch { data = { body: e.data && e.data.text() }; }
-  e.waitUntil(self.registration.showNotification(data.title || 'قرشك', {
+  e.waitUntil(self.registration.showNotification(data.title || 'قرشين', {
     body: data.body || '',
     icon: '/icon-192.png',
     badge: '/icon-192.png',
     dir: 'auto',
     lang: 'ar',
-    tag: data.tag || 'ershak',
+    tag: data.tag || 'ershein',
     renotify: true,
     data: { url: data.url || '/' },
   }));

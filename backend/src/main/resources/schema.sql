@@ -1,4 +1,4 @@
--- Ershak database schema (SQLite).
+-- Ershein database schema (SQLite).
 -- Money is stored as TEXT and handled as BigDecimal in Java to avoid rounding errors.
 -- Times are epoch milliseconds.
 

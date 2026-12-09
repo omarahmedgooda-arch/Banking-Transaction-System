@@ -167,11 +167,11 @@ function Splits() {
     try {
       await post('/api/life/splits', { ...f, people: f.people.filter((p) => p.name.trim()) });
       setF({ title: '', total: '', includeMe: true, people: [{ name: '', username: '' }] });
-      list.reload(); toast(L('Split saved. Ershak users got a request.', 'اتقسمت. اللي على قرشك وصلهم طلب.'));
+      list.reload(); toast(L('Split saved. Ershein users got a request.', 'اتقسمت. اللي على قرشين وصلهم طلب.'));
     } catch (err) { setError(err.message); }
   };
 
-  const shareText = (s) => `${s.title}: ${s.shares.map((x) => `${x.name} ${egp(x.amount)}`).join('، ')} — قرشك`;
+  const shareText = (s) => `${s.title}: ${s.shares.map((x) => `${x.name} ${egp(x.amount)}`).join('، ')} — قرشين`;
 
   return (
     <section className="stack" data-testid="splits">

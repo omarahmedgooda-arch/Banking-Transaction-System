@@ -1,6 +1,6 @@
 // Short sounds made with the browser's Web Audio API, so the app needs no audio files.
 // "received" is the two-note bell for incoming money, like the payment apps people already know.
-const KEY = 'ershak.sound';
+const KEY = 'ershein.sound';
 let ctx = null;
 
 export const soundOn = () => {

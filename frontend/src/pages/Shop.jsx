@@ -14,7 +14,7 @@ const ITEMS = [
   { id: 'grocery', merchant: 'Nile Hyper', icon: ShoppingBasket, ar: 'طلب بقالة الأسبوع', en: 'Weekly groceries', price: 640 },
   { id: 'course', merchant: 'Masar Course Hub', icon: GraduationCap, ar: 'كورس Software Testing', en: 'Software Testing course', price: 1200 },
   { id: 'bill', merchant: 'Cairo Electric bill', icon: Zap, ar: 'فاتورة الكهربا', en: 'Electricity bill', price: 385 },
-  { id: 'gadget', merchant: 'Ershak Gadgets', icon: Headphones, ar: 'سماعة بلوتوث', en: 'Bluetooth headphones', price: 950 },
+  { id: 'gadget', merchant: 'Ershein Gadgets', icon: Headphones, ar: 'سماعة بلوتوث', en: 'Bluetooth headphones', price: 950 },
 ];
 
 export default function Shop() {
@@ -51,7 +51,7 @@ export default function Shop() {
 
   return (
     <main className="page narrow" data-testid="shop">
-      <TopBar title={L('Ershak shop (demo)', 'متجر قرشك (تجريبي)')} onBack={item && !done ? reset : undefined} />
+      <TopBar title={L('Ershein shop (demo)', 'متجر قرشين (تجريبي)')} onBack={item && !done ? reset : undefined} />
 
       {done ? (
         <section className="card stack" style={{ alignItems: 'center', textAlign: 'center' }} data-testid="shop-done">
@@ -67,7 +67,7 @@ export default function Shop() {
         </section>
       ) : !item ? (
         <>
-          <p className="small muted">{L('Pick something and pay with your Ershak card. Nothing real is bought.', 'اختار حاجة وادفع بكارت قرشك. مفيش حاجة بتتشحن بجد.')}</p>
+          <p className="small muted">{L('Pick something and pay with your Ershein card. Nothing real is bought.', 'اختار حاجة وادفع بكارت قرشين. مفيش حاجة بتتشحن بجد.')}</p>
           <div className="shop-grid">
             {ITEMS.map((it) => (
               <button key={it.id} type="button" className="card shop-item" onClick={() => setItem(it)} data-testid={`shop-${it.id}`}>
@@ -96,7 +96,7 @@ export default function Shop() {
           <button type="submit" className="btn primary block" disabled={busy || f.number.length < 19 || f.expiry.length < 5 || f.cvv.length < 3}>
             <Lock size={16} /> {L(`Pay ${egp(item.price)}`, `ادفع ${egp(item.price)}`)}
           </button>
-          <p className="tiny muted">{L('Get the numbers from Ershak card → Show.', 'الأرقام هتلاقيها في كارت قرشك ← إظهار.')}</p>
+          <p className="tiny muted">{L('Get the numbers from Ershein card → Show.', 'الأرقام هتلاقيها في كارت قرشين ← إظهار.')}</p>
         </form>
       ) : (
         <form className="card stack" onSubmit={confirm} data-testid="shop-3ds">

@@ -35,8 +35,8 @@ export default function AdminLayout() {
     };
     poll();
     const id = setInterval(poll, 20000);
-    window.addEventListener('ershak-alerts', poll);
-    return () => { stop = true; clearInterval(id); window.removeEventListener('ershak-alerts', poll); };
+    window.addEventListener('ershein-alerts', poll);
+    return () => { stop = true; clearInterval(id); window.removeEventListener('ershein-alerts', poll); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const links = [
@@ -51,9 +51,9 @@ export default function AdminLayout() {
     <div className="admin">
       <nav className="admin-nav" aria-label="Admin">
         <div className="row brand-row" style={{ padding: '0 8px 20px', gap: 10 }}>
-          <img src="/ershak-coin2.png" alt="" width="36" height="36" style={{ borderRadius: "50%" }} />
+          <img src="/ershein-coin.png" alt="" width="36" height="36" style={{ borderRadius: "50%" }} />
           <div>
-            <p style={{ fontWeight: 700 }}>{L('Ershak', 'قِرشك')}</p>
+            <p style={{ fontWeight: 700 }}>{L('Ershein', 'قِرشين')}</p>
             <p className="tiny muted">{L('Admin console', 'لوحة الموظفين')}</p>
           </div>
           <Link to="/admin#alerts" className="icon-btn" style={{ marginInlineStart: 'auto', position: 'relative' }} aria-label={L(`${open} open alerts`, `${open} تنبيه مفتوح`)} data-testid="admin-bell">

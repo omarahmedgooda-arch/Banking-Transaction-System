@@ -2,16 +2,16 @@ import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, Lightbulb, MessageSquareText, Camera, Search, Trash2, X } from 'lucide-react';
 import { del, get, put } from '../../api';
-import { CatIcon, dayLabel, money, monthKey, monthName, shiftMonth, useCatName, useQuickAdd } from '../../coach';
+import { CatIcon, dayLabel, money, monthKey, monthName, shiftMonth, useCatName, useCycleMonth, useQuickAdd } from '../../coach';
 import { ErrorCard, Skeleton, useLoader } from '../../components/ui';
 import { useToast } from '../../components/Toast';
 import { usePrefs } from '../../prefs';
 
-export function MonthSwitcher({ month, setMonth }) {
+export function MonthSwitcher({ month, setMonth, now }) {
   const { lang, ar } = usePrefs();
   const Prev = ar ? ChevronRight : ChevronLeft;
   const Next = ar ? ChevronLeft : ChevronRight;
-  const atNow = month >= monthKey();
+  const atNow = month >= (now || monthKey());
   return (
     <div className="between card tight" style={{ padding: '6px 8px' }}>
       <button type="button" className="icon-btn" style={{ border: 0 }} aria-label="Previous month" onClick={() => setMonth(shiftMonth(month, -1))}><Prev size={20} /></button>
@@ -24,14 +24,16 @@ export function MonthSwitcher({ month, setMonth }) {
 export default function Expenses() {
   const { t } = usePrefs();
   const [params, setParams] = useSearchParams();
-  const [month, setMonth] = useState(monthKey());
+  const [cycle] = useCycleMonth();
+  const [picked, setMonth] = useState(null);
+  const month = picked || cycle;
   const tab = params.get('tab') === 'insights' ? 'insights' : 'list';
   const setTab = (v) => setParams((p) => { const n = new URLSearchParams(p); n.set('tab', v); return n; }, { replace: true });
 
   return (
     <main className="page">
       <h1>{t('expenses')}</h1>
-      <MonthSwitcher month={month} setMonth={setMonth} />
+      <MonthSwitcher month={month} setMonth={setMonth} now={cycle} />
       <div className="seg">
         <button type="button" className={tab === 'list' ? 'on' : ''} onClick={() => setTab('list')}>{t('list')}</button>
         <button type="button" className={tab === 'insights' ? 'on' : ''} onClick={() => setTab('insights')}>{t('insights')}</button>
@@ -104,7 +106,7 @@ function ExpenseList({ month, initialCat }) {
       )}
       {list.data && items.length === 0 && (
         <div className="card stack" style={{ alignItems: 'center', textAlign: 'center', padding: 28 }}>
-          <img src="/ershak-coin2.png" alt="" className="coin" style={{ width: 52, height: 52 }} />
+          <img src="/ershein-coin.png" alt="" className="coin" style={{ width: 52, height: 52 }} />
           <h3>{t('noExpenses')}</h3>
           <button type="button" className="btn primary sm" onClick={() => show()}>{t('add')}</button>
         </div>

@@ -1,4 +1,5 @@
-import { createContext, useCallback, useContext, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { get as apiGet } from './api';
 import {
   Bus, CircleDot, Coffee, CreditCard, Gift, GraduationCap, HandHeart, HeartPulse, Home, Receipt, Shirt,
   ShoppingCart, Smartphone, Tag,
@@ -64,3 +65,17 @@ export function QuickAddProvider({ children }) {
   return <QuickAddContext.Provider value={{ open, show, hide, version, changed }}>{children}</QuickAddContext.Provider>;
 }
 export const useQuickAdd = () => useContext(QuickAddContext);
+
+/** The current money month ('YYYY-MM'), which starts on the customer's payday: asked from the server once. */
+let cycleCache = null;
+export function useCycleMonth() {
+  const [m, setM] = useState(cycleCache || monthKey());
+  useEffect(() => {
+    let live = true;
+    apiGet('/api/coach/today').then((r) => {
+      if (live && r?.month) { cycleCache = r.month; setM(r.month); }
+    }).catch(() => {});
+    return () => { live = false; };
+  }, []);
+  return [m, setM];
+}

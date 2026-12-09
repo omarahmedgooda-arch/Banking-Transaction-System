@@ -3,7 +3,7 @@ package pages;
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
 
-/** Ershak card: show details with the PIN, freeze, monthly limit, payments list. */
+/** Ershein card: show details with the PIN, freeze, monthly limit, payments list. */
 public class CardPage extends BasePage {
 
     public CardPage(WebDriver driver) {

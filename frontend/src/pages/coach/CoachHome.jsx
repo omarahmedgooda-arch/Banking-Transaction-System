@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import SmsSheet from '../../components/SmsSheet';
 import { isNative, newBankSms, smsPermissionGranted } from '../../native';
-import { ArrowLeftRight, Bell, HandCoins, Check, ChevronLeft, ChevronRight, CircleHelp, FileText, Landmark, MessageSquareText, Plus, ShieldCheck, Target, X, CreditCard } from 'lucide-react';
+import { ArrowLeftRight, Bell, HandCoins, Home, Scale, ClipboardList, Check, ChevronLeft, ChevronRight, CircleHelp, FileText, Landmark, MessageSquareText, Plus, ShieldCheck, Target, X, CreditCard } from 'lucide-react';
 import Tour from '../../components/Tour';
 import { get } from '../../api';
 import { useAuth } from '../../auth';
@@ -12,17 +12,22 @@ import { usePrefs } from '../../prefs';
 import { firstName } from '../../format';
 import { EyeToggle, Hidden } from '../../components/Balance';
 import RaiseBudget from '../../components/RaiseBudget';
+import { VerdictSheet } from '../../components/Verdict';
 
 export default function CoachHome() {
   const { user, unread } = useAuth();
   const { t, ar, prefs, update } = usePrefs();
   const [tour, setTour] = useState(false);
   const [raise, setRaise] = useState(false);
+  const [verdict, setVerdict] = useState(false);
   const pin = useLoader(() => get('/api/me/pin'));
   const { show, version } = useQuickAdd();
   const navigate = useNavigate();
   const catName = useCatName();
   const ov = useLoader(() => get('/api/coach/overview'), [version]);
+  const free = useLoader(() => get('/api/coach/today'), [version]);
+  const prof = useLoader(() => get('/api/coach/profile'));
+  const house = useLoader(() => get('/api/house'), [version]);
   const today = useLoader(() => get('/api/coach/expenses'), [version]);
   const accounts = useLoader(() => get('/api/accounts'));
   const goals = useLoader(() => get('/api/goals'));
@@ -64,9 +69,10 @@ export default function CoachHome() {
 
   return (
     <main className="page">
+      {verdict && <VerdictSheet onClose={() => setVerdict(false)} />}
       {raise && <RaiseBudget left={o?.left} onClose={() => setRaise(false)} onDone={() => { setRaise(false); ov.reload(); }} />}
       <div className="between">
-        <span className="brand-word">قِرشك<small>ERSHAK</small></span>
+        <span className="brand-word">قِرشين<small>ERSHEIN</small></span>
         <div className="row" style={{ gap: 8 }}>
           <button type="button" className="icon-btn" aria-label={L2('جولة سريعة', 'Quick tour')} onClick={() => setTour(true)} data-testid="tour-btn">
             <CircleHelp size={20} />
@@ -121,6 +127,20 @@ export default function CoachHome() {
                 </div>
                 <Link to="/budget" className="small" style={{ fontWeight: 600 }}>{L2('التفاصيل', 'Details')}</Link>
               </div>
+              {free.data?.hasBudget && (
+                <div className="today-free" data-testid="today-free">
+                  <div>
+                    <span className="tiny muted">{L2('تقدر تصرف النهارده', 'Free to spend today')}</span>
+                    <b className="num">{money(free.data.today)} <small>{L2('ج.م', 'EGP')}</small></b>
+                  </div>
+                  {Number(free.data.upcomingBills) > 0 && (
+                    <span className="tiny muted">{L2('بعد ما حجزنا', 'after setting aside')} <span className="num">{money(free.data.upcomingBills)}</span> {L2('لفواتير جاية', 'for bills ahead')}</span>
+                  )}
+                </div>
+              )}
+              <button type="button" className="btn sm" style={{ alignSelf: 'flex-start' }} onClick={() => setVerdict(true)} data-testid="verdict-btn">
+                <Scale size={16} />{L2('أقدر أصرف ده؟', 'Can I spend this?')}
+              </button>
               {Number(o.leftPercent) <= 25 && (
                 <button type="button" className="btn sm primary" style={{ alignSelf: 'flex-start' }} onClick={() => setRaise(true)} data-testid="raise-budget-btn">
                   {L2('الميزانية قرّبت تخلص؟ زوّدها', 'Running low? Raise it')}
@@ -135,6 +155,19 @@ export default function CoachHome() {
             </section>
           ))}
 
+
+          {prof.data && !prof.data.answered && (
+            <Link to="/setup?again=1" className="card tight between" style={{ color: 'var(--text)' }} data-testid="profile-ask">
+              <div className="row">
+                <span className="tx-icon"><ClipboardList size={20} color="var(--copper)" /></span>
+                <div>
+                  <p className="small" style={{ fontWeight: 700 }}>{L2('جاوب 5 أسئلة عن مصاريفك', 'Answer 5 questions about your money')}</p>
+                  <p className="tiny muted">{L2('علشان المدرب يحكم على أرقامك الحقيقية', 'So your coach judges by your real numbers')}</p>
+                </div>
+              </div>
+              <Chev size={18} color="var(--muted)" />
+            </Link>
+          )}
 
           {showStarter && (
             <section className="card stack starter" data-tour="starter" data-testid="starter">
@@ -154,9 +187,9 @@ export default function CoachHome() {
 
           {o && (
             <button type="button" className="coach" style={{ background: 'none', border: 0, padding: 0, textAlign: 'start', cursor: 'pointer' }} onClick={() => navigate('/chat')}>
-              <img src="/ershak-coin2.png" alt="" className="coin" />
+              <img src="/ershein-coin.png" alt="" className="coin" />
               <div className="bubble stack" style={{ gap: 4 }}>
-                <span className={`mood ${o.mood}`}>{t('ershak')} · {o.moodLabel}</span>
+                <span className={`mood ${o.mood}`}>{t('ershein')} · {o.moodLabel}</span>
                 <span dir="rtl">{o.message}</span>
               </div>
             </button>
@@ -199,7 +232,7 @@ export default function CoachHome() {
           )}
           {o && !o.categories?.length && (
             <section className="card stack" style={{ alignItems: 'center', textAlign: 'center' }}>
-              <img src="/ershak-coin2.png" alt="" className="coin" style={{ width: 56, height: 56 }} />
+              <img src="/ershein-coin.png" alt="" className="coin" style={{ width: 56, height: 56 }} />
               <h2>{t('welcomeTitle')}</h2>
               <p className="small muted">{t('welcomeBody')}</p>
               <button type="button" className="btn primary" onClick={() => show()}>{t('firstExpense')}</button>
@@ -218,6 +251,19 @@ export default function CoachHome() {
               {accounts.data && <Hidden className="num" style={{ fontWeight: 700 }} value={totalBalance} format={money} />}
               <Chev size={18} color="var(--muted)" />
             </div>
+          </Link>
+
+          <Link to="/house" className="card tight between" style={{ color: 'var(--text)' }} data-testid="house-card">
+            <div className="row">
+              <span className="tx-icon"><Home size={20} color="var(--copper)" /></span>
+              <div>
+                <p className="small" style={{ fontWeight: 700 }}>{house.data?.inHousehold ? house.data.name : L2('مصاريف البيت', 'House spending')}</p>
+                <p className="tiny muted">{house.data?.inHousehold
+                  ? <>{L2('صرف البيت', 'Spent together')} <span className="num">{money(house.data.spent)}</span>{house.data.budget ? <> {L2('من', 'of')} <span className="num">{money(house.data.budget)}</span></> : null}</>
+                  : L2('ضيف أهلك وتابعوا مع بعض', 'Add your family and track together')}</p>
+              </div>
+            </div>
+            <Chev size={18} color="var(--muted)" />
           </Link>
 
           <Link to="/goals" className="card tight stack" style={{ color: 'var(--text)', gap: 8 }}>
