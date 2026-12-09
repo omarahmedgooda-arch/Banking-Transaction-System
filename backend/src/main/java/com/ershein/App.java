@@ -94,18 +94,20 @@ public final class App {
     }
 
     /**
-     * The database file was named after the old app name (ershak.db). When the new file isn't there yet but the
-     * old one is, rename it (with its -wal and -shm journals) so no data is lost.
+     * Database files were named after the old app name (ershak.db, ershak-v3.db). When the new file
+     * (ershein.db, ershein-v3.db) isn't there yet but the old one is, rename it (with its -wal and -shm journals)
+     * so no data is lost.
      */
     static void keepOldDatabase(String dbUrl) {
         if (!dbUrl.startsWith("jdbc:sqlite:")) {
             return;
         }
         java.io.File db = new java.io.File(dbUrl.substring("jdbc:sqlite:".length()));
-        if (db.exists() || !db.getName().equals("ershein.db")) {
+        if (db.exists() || !db.getName().startsWith("ershein")) {
             return;
         }
-        java.io.File old = new java.io.File(db.getAbsoluteFile().getParentFile(), "ershak.db");
+        java.io.File old = new java.io.File(db.getAbsoluteFile().getParentFile(),
+                "ershak" + db.getName().substring("ershein".length()));
         if (!old.exists()) {
             return;
         }
