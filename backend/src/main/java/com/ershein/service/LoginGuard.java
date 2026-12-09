@@ -242,7 +242,7 @@ public class LoginGuard {
         ch.sentAt = BankClock.nowMillis();
         ch.tries = 0;
         String what = "VERIFY_EMAIL".equals(ch.purpose) ? "to confirm your e-mail" : "to log in on a new device";
-        String text = "Ershein code: " + code + " " + what + ". Valid 10 minutes. Never share it with anyone. "
+        String text = "Ershein code: " + code + " " + what + ". Valid 10 minutes. Never share it with anyone.\n"
                 + "كود قرشين: " + code + " — ماتقولوش لحد. الحرص واجب";
         mail.send(u::getEmail, "VERIFY_EMAIL".equals(ch.purpose) ? "Confirm your e-mail · أكّد إيميلك"
                 : "New login · دخول من جهاز جديد", text);

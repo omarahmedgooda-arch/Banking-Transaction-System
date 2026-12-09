@@ -28,7 +28,10 @@ and the database checks in [`db-checks.sql`](db-checks.sql).
 
 ## Presentation and video
 - `presentation/` – the final slides (PowerPoint and PDF)
-- `video/Ershein-Reel-DEPI.mp4` – the promo video, and its voice-over script
+- `video/Ershein-Ad.mp4` – the ad «المرتب اللي اختفى» (16:9), with the team credits at the end
+- `video/Ershein-Reel.mp4` – the same ad as a vertical reel (9:16)
+- `video/Ershein-Behind-the-Scenes.mp4` – the team behind the scenes
+- `video/VoiceOver-Script.txt` – the ad's voice-over script
 
 Account names in the test files are replaced with placeholders (`user1`…`user6`, `exam1`, `exam2`);
 no passwords or real accounts are published here.
