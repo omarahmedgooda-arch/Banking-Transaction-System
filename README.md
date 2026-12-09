@@ -257,4 +257,4 @@ Test accounts come from `-D` flags, a private `automation/qa.properties` or a pr
 
 ## Documents
 
-Proposal, BRD, SRS (English and Arabic), user manual, diagrams, test plans, test cases, the test summary report, slides and the promo video are in [`docs/`](docs/README.md).
+Proposal, BRD, SRS (English and Arabic), project plan and work split, user manual, diagrams, test plans, test cases, the Jira export, the test summary, automation and API reports, slides and the promo video are in [`docs/`](docs/README.md).
