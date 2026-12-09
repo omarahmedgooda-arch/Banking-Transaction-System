@@ -14,7 +14,7 @@
   <img alt="License MIT" src="https://img.shields.io/badge/license-MIT-5E6577">
 </p>
 
-<p align="center"><b>Live:</b> <a href="https://ershein-production.up.railway.app">ershein-production.up.railway.app</a> · <b>Android:</b> <a href="https://github.com/omarahmedgooda-arch/Ershein/releases/download/android-latest/ershein.apk">ershein.apk</a></p>
+<p align="center"><b>Live:</b> <a href="https://ershein-production.up.railway.app">ershein-production.up.railway.app</a> · <b>Android:</b> <a href="https://github.com/omarahmedgooda-arch/Ershein-Banking-Transaction-System-and-Money-Coach/releases/download/android-latest/ershein.apk">ershein.apk</a></p>
 
 <p align="center">
   <img src="docs/screenshots/home.jpg" width="180" alt="Home, balance hidden">
@@ -91,7 +91,7 @@ Arabic (right-to-left) and English · petrol light and dark themes · phone, tab
 
 ## Android app
 
-[Download ershein.apk](https://github.com/omarahmedgooda-arch/Ershein/releases/download/android-latest/ershein.apk), open it on the phone and allow installing from this source.
+[Download ershein.apk](https://github.com/omarahmedgooda-arch/Ershein-Banking-Transaction-System-and-Money-Coach/releases/download/android-latest/ershein.apk), open it on the phone and allow installing from this source.
 The app opens the live site in a native shell (Capacitor), so it updates with every deploy, and adds bank-SMS reading (read-only, with permission) and phone reminders.
 Every push to `main` that touches `frontend/` rebuilds the APK on GitHub Actions and replaces the `android-latest` release.
 
