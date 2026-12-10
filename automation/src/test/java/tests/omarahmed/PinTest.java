@@ -2,24 +2,28 @@ package tests.omarahmed;
 
 import org.testng.Assert;
 import org.testng.annotations.Test;
+import pages.CreatePinPage;
 import pages.PinPadPage;
 import pages.ProfilePage;
 import pages.TransferPage;
 import tests.BaseTest;
+import utils.Api;
 import utils.Setup;
 import utils.TestData;
 
-/** Omar Ahmed - Transfer PIN (automates TC-AUTH-27, 28, 30). */
+/** Omar Ahmed - Transfer PIN (automates TC-AUTH-27, 28, 30). A new customer chooses the PIN right after the first login. */
 public class PinTest extends BaseTest {
 
     @Test(description = "AUTO-AUTH-08 | TC-AUTH-27 | Verify that a valid PIN can be set")
     public void verifyValidPinCanBeSet() {
         Setup.Customer c = Setup.customer("pin", "CURRENT", "1000", false);
         loginAs(c.username(), TestData.PASSWORD);
-        ProfilePage profile = new ProfilePage(driver).openPage();
-        Assert.assertEquals(profile.pinStatus(), "Not set");
-        profile.createPin(TestData.PASSWORD, "482913", "482913");
-        profile.isDisplayed(ProfilePage.TOAST);
+        CreatePinPage pin = new CreatePinPage(driver);
+        Assert.assertTrue(pin.isShown(), "The Create PIN page should open before anything else");
+        pin.open("/transfer");
+        Assert.assertTrue(pin.isShown(), "Transfer must not open before the PIN is set");
+        pin.create(TestData.PASSWORD, "482913", "482913");
+        pin.waitForUrl("/transfer");
         Assert.assertEquals(new ProfilePage(driver).openPage().pinStatus(), "Set");
 
         TransferPage t = new TransferPage(driver).openPage();
@@ -34,11 +38,15 @@ public class PinTest extends BaseTest {
         String[][] cases = {{"111111", "Don't use the same digit 6 times."}, {"123456", "Don't use a straight run like 123456."},
                 {"654321", "Don't use a straight run like 123456."}, {"12345", "The PIN must be 6 digits."}};
         for (String[] c2 : cases) {
-            ProfilePage profile = new ProfilePage(driver).openPage();
-            profile.createPin(TestData.PASSWORD, c2[0], c2[0]);
-            Assert.assertEquals(profile.errorText(), c2[1], c2[0]);
+            CreatePinPage pin = new CreatePinPage(driver);
+            pin.open("/create-pin");
+            Assert.assertTrue(pin.isShown());
+            pin.create(TestData.PASSWORD, c2[0], c2[0]);
+            Assert.assertEquals(pin.errorText(), c2[1], c2[0]);
         }
-        Assert.assertEquals(new ProfilePage(driver).openPage().pinStatus(), "Not set");
+        Assert.assertEquals(((java.util.Map<?, ?>) Api.get(c.token(), "/api/me").map().get("user")).get("needsPin"), Boolean.TRUE,
+                "No PIN should be saved");
+        Assert.assertTrue(new CreatePinPage(driver).isShown(), "The customer stays on the Create PIN page");
     }
 
     @Test(description = "AUTO-AUTH-10 | TC-AUTH-30 | Verify that 3 wrong PINs lock the PIN")

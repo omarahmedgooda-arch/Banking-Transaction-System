@@ -94,6 +94,10 @@ export default function Security() {
             <section className="card stack" data-testid="telegram">
               <div className="row" style={{ gap: 8 }}><Send size={20} color="var(--copper)" /><h2 style={{ margin: 0 }}>Telegram</h2></div>
               <p className="small muted">{L('Get your codes and security alerts on Telegram too.', 'خلي الأكواد وتنبيهات الأمان توصلك على تليجرام كمان.')}</p>
+              {!tg.data.linked && tg.data.phoneUnverified && (
+                <p className="small warn" data-testid="phone-not-confirmed">{L('Your mobile number is not confirmed. Link Telegram and share your number to confirm it — until then it can\'t be used at the ATM.',
+                  'رقم موبايلك مش مؤكد. اربط تليجرام وشارك رقمك علشان تأكده، ولحد ما تأكده مش هينفع تسحب بيه من الـ ATM.')}</p>
+              )}
               {tg.data.linked && (tg.data.phoneVerified
                 ? <p className="small good" data-testid="phone-verified">✓ {L('Your phone number is verified through Telegram.', 'رقم موبايلك اتأكد من تليجرام.')}</p>
                 : <p className="small warn" data-testid="phone-unverified">{L('Last step: open the bot and tap “Share my number”.', 'آخر خطوة: افتح البوت ودوس «شارك رقمي».')}</p>)}

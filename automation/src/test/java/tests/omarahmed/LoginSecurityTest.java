@@ -19,7 +19,7 @@ public class LoginSecurityTest extends BaseTest {
 
     @Test(description = "AUTO-AUTH-05 | TC-AUTH-12 | Verify that 3 wrong passwords lock the login for 15 minutes")
     public void verifyThreeWrongPasswordsLockLogin() {
-        Setup.Customer c = Setup.customer("lock", null, null, false);
+        Setup.Customer c = Setup.customer("lock", null, null, true);
         LoginPage login = new LoginPage(driver).openPage();
         login.login(c.username(), "Wrong1234");
         Assert.assertEquals(login.errorText(), "Wrong username or password.");
@@ -37,7 +37,7 @@ public class LoginSecurityTest extends BaseTest {
 
     @Test(description = "AUTO-AUTH-06 | TC-AUTH-15 | Verify that a new device must enter the email code")
     public void verifyNewDeviceMustEnterEmailCode() {
-        String user = utils.Api.newCustomer("dev"); // a new browser has never seen this customer
+        String user = Setup.customer("dev", null, null, true).username(); // a new browser has never seen this customer
         LoginPage login = new LoginPage(driver).openPage();
         login.login(user, TestData.PASSWORD);
         SecondStepPage step = new SecondStepPage(driver);

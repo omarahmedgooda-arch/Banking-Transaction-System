@@ -15,7 +15,7 @@ public class ProfileAndChatTest extends BaseTest {
 
     @Test(description = "AUTO-AI-01 | TC-AI-06 | Verify that the chat still answers when AI is not available")
     public void verifyChatAnswersWithoutAi() {
-        Setup.Customer c = Setup.customer("chat", "CURRENT", "1000", false);
+        Setup.Customer c = Setup.customer("chat", "CURRENT", "1000", true);
         loginAs(c.username(), TestData.PASSWORD);
         String reply = new ChatPage(driver).openPage().send("صرفت كام الشهر ده؟");
         Assert.assertFalse(reply.isBlank(), "A built-in reply should appear");
@@ -37,7 +37,7 @@ public class ProfileAndChatTest extends BaseTest {
 
     @Test(description = "AUTO-AI-03 | TC-AI-09 | Verify that the language and theme choice is remembered")
     public void verifyLanguageAndThemeAreRemembered() {
-        Setup.Customer c = Setup.customer("lang", null, null, false);
+        Setup.Customer c = Setup.customer("lang", null, null, true);
         loginAs(c.username(), TestData.PASSWORD);
         SettingsPage settings = new SettingsPage(driver).openPage();
         settings.arabic();

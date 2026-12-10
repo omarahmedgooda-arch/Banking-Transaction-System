@@ -173,6 +173,14 @@ public final class Api {
         // ----- transfer PIN
         Dto.claimCheck = bank.claims::needed;
         Dto.phoneCheck = bank.telegram::phoneCheckPending;
+        Dto.phoneUnverified = bank.telegram::phoneUnverified;
+        Dto.pinMissing = uid -> !bank.pins.hasPin(uid);
+        // "I don't have Telegram now": go on with the number unconfirmed (it can be confirmed later from Security).
+        app.post("/api/me/phone-check/skip", ctx -> {
+            long uid = session(ctx).userId();
+            bank.telegram.skipPhoneCheck(uid);
+            ctx.json(Map.of("phoneCheck", bank.telegram.phoneCheckPending(uid)));
+        });
         // A ready-made account: its person types their own e-mail and phone at first login.
         app.post("/api/me/claim", ctx -> ctx.json(bank.claims.start(session(ctx).userId(), ctx.str("email"), ctx.str("phone"))));
         app.post("/api/me/claim/verify", ctx -> {

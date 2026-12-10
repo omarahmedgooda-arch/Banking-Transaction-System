@@ -14,7 +14,7 @@
   <img alt="License MIT" src="https://img.shields.io/badge/license-MIT-5E6577">
 </p>
 
-<p align="center"><b>Live:</b> <a href="https://ershein-production.up.railway.app">ershein-production.up.railway.app</a> · <b>Android:</b> <a href="https://github.com/omarahmedgooda-arch/Ershein/releases/download/android-latest/ershein.apk">ershein.apk</a></p>
+<p align="center"><b>Live:</b> <a href="https://ershein-production.up.railway.app">ershein-production.up.railway.app</a> · <b>Android:</b> <a href="https://github.com/omarahmedgooda-arch/Ershein-Banking-Transaction-System-and-Money-Coach/releases/download/android-latest/ershein.apk">ershein.apk</a></p>
 
 <p align="center">
   <img src="docs/screenshots/home.jpg" width="180" alt="Home, balance hidden">
@@ -60,7 +60,7 @@ No loans, no interest-bearing accounts, no "buy now, pay later". When you want s
 
 ### Bank
 - Savings accounts (no interest) and current accounts; transfers by account number or username, with a recipient name check.
-- **Transfer PIN**, or **Face ID / fingerprint**; balances stay **hidden** until you confirm, then show for 30 seconds.
+- **Transfer PIN** that each customer chooses right after the first login (nobody is given one), or **Face ID / fingerprint**; balances stay **hidden** until you confirm, then show for 30 seconds.
 - **Scam shield:** warns before a transfer that looks like a known scam.
 - **Money in and out like a real bank:** cash at the branch confirmed by a teller, card top-up with 3-D Secure, and a **cardless ATM code**.
 - **Ershein card:** a virtual debit card with hidden numbers, freeze, monthly limit, online switch and replace, and a demo shop that charges it with a 3-D Secure code. Card payments land in your expenses.
@@ -71,6 +71,7 @@ No loans, no interest-bearing accounts, no "buy now, pay later". When you want s
 - E-mail verification at sign-up, a robot check (Cloudflare Turnstile) and no duplicate e-mail or phone.
 - Remembered devices; a new device needs a second step: e-mail code, Telegram code, an authenticator app (TOTP) or a passkey (Face ID, fingerprint, Windows Hello).
 - Codes always go **outside the app** (e-mail, Telegram, SMS inbox). Telegram also verifies the phone number with its *Share my number* button.
+  A customer without Telegram can skip it and use the app: the number stays **unconfirmed** (a reminder shows on Home and in Security) and can't be used for the cardless ATM until it is confirmed.
 - PBKDF2 passwords, short sessions, rate limits that trust only the proxy's address, a tamper-evident audit log.
 
 ### Bank officer console
@@ -90,7 +91,7 @@ Arabic (right-to-left) and English · petrol light and dark themes · phone, tab
 
 ## Android app
 
-[Download ershein.apk](https://github.com/omarahmedgooda-arch/Ershein/releases/download/android-latest/ershein.apk), open it on the phone and allow installing from this source.
+[Download ershein.apk](https://github.com/omarahmedgooda-arch/Ershein-Banking-Transaction-System-and-Money-Coach/releases/download/android-latest/ershein.apk), open it on the phone and allow installing from this source.
 The app opens the live site in a native shell (Capacitor), so it updates with every deploy, and adds bank-SMS reading (read-only, with permission) and phone reminders.
 Every push to `main` that touches `frontend/` rebuilds the APK on GitHub Actions and replaces the `android-latest` release.
 
@@ -256,4 +257,4 @@ Test accounts come from `-D` flags, a private `automation/qa.properties` or a pr
 
 ## Documents
 
-Proposal, BRD, SRS (English and Arabic), user manual, diagrams, test plans, test cases, the test summary report, slides and the promo video are in [`docs/`](docs/README.md).
+Proposal, BRD, SRS (English and Arabic), project plan and work split, user manual, diagrams, test plans, test cases, the Jira export, the test summary, automation and API reports, slides and the promo video are in [`docs/`](docs/README.md).

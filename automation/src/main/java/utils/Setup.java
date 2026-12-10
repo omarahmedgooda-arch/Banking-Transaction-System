@@ -13,6 +13,10 @@ public final class Setup {
     public record Customer(String username, String token, long accountId, String accountNumber) {
     }
 
+    /**
+     * withPin = true for every test that logs in through the UI: a customer without a PIN is sent to the
+     * Create PIN page first (only PinTest needs that).
+     */
     public static Customer customer(String prefix, String type, String deposit, boolean withPin) {
         String u = Api.newCustomer(prefix);
         String t = Api.login(u, TestData.PASSWORD);

@@ -22,7 +22,7 @@ public class ExpensesTest extends BaseTest {
 
     @Test(description = "AUTO-COACH-01 | TC-COACH-01 | Verify that a customer can add an expense")
     public void verifyCustomerCanAddExpense() {
-        Setup.Customer c = Setup.customer("exp", "CURRENT", "1000", false);
+        Setup.Customer c = Setup.customer("exp", "CURRENT", "1000", true);
         loginAs(c.username(), TestData.PASSWORD);
         QuickAddPage add = new HomePage(driver).openQuickAdd();
         add.amount("120").category("Groceries").note("خضار").save();
@@ -33,7 +33,7 @@ public class ExpensesTest extends BaseTest {
 
     @Test(description = "AUTO-COACH-02 | TC-COACH-02 | Verify the allowed expense amounts")
     public void verifyAllowedExpenseAmounts() {
-        Setup.Customer c = Setup.customer("amt", "CURRENT", "1000", false);
+        Setup.Customer c = Setup.customer("amt", "CURRENT", "1000", true);
         for (String bad : new String[] {"0", "-5", "1000001"}) {
             Api.Res r = Api.post(c.token(), "/api/coach/expenses", Map.of("categoryId", 3, "amount", bad, "source", "MANUAL"));
             Assert.assertEquals(r.status(), 400, bad + " should be refused");
@@ -49,7 +49,7 @@ public class ExpensesTest extends BaseTest {
 
     @Test(description = "AUTO-COACH-03 | TC-COACH-03 | Verify that an expense can be edited and deleted")
     public void verifyExpenseCanBeEditedAndDeleted() {
-        Setup.Customer c = Setup.customer("edt", "CURRENT", "1000", false);
+        Setup.Customer c = Setup.customer("edt", "CURRENT", "1000", true);
         Api.post(c.token(), "/api/coach/expenses", Map.of("categoryId", 3, "amount", "120", "note", "Edit me", "source", "MANUAL"));
         loginAs(c.username(), TestData.PASSWORD);
         ExpensesPage list = new ExpensesPage(driver).openPage();

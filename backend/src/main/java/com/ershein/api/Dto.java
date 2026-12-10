@@ -20,14 +20,22 @@ public final class Dto {
     static volatile java.util.function.LongPredicate claimCheck = id -> false;
     /** Set once at start-up: true while a new customer has not confirmed the mobile number on Telegram. */
     static volatile java.util.function.LongPredicate phoneCheck = id -> false;
+    /** Set once at start-up: true when the customer went on without Telegram and the number is still unconfirmed. */
+    static volatile java.util.function.LongPredicate phoneUnverified = id -> false;
+    /** Set once at start-up: true when the customer has no transfer PIN yet. */
+    static volatile java.util.function.LongPredicate pinMissing = id -> false;
 
     public record UserDto(long id, String fullName, String username, String email, String phone, String role,
-                          boolean mustChangePassword, boolean completeProfile, boolean phoneCheck) {
+                          boolean mustChangePassword, boolean completeProfile, boolean phoneCheck,
+                          boolean phoneUnverified, boolean needsPin) {
         static UserDto of(User u) {
             boolean claim = claimCheck.test(u.getId());
+            boolean customer = !u.isAdmin();
             // phoneCheck: a new customer still has to confirm the mobile number on Telegram (this also links the bot).
+            // needsPin: a customer chooses their own transfer PIN right after the first login; nobody is given one.
             return new UserDto(u.getId(), u.getFullName(), u.getUsername(), claim ? "" : u.getEmail(), claim ? "" : u.getPhone(),
-                    u.getRole().name(), u.isMustChangePassword(), claim, !claim && !u.isAdmin() && Dto.phoneCheck.test(u.getId()));
+                    u.getRole().name(), u.isMustChangePassword(), claim, !claim && customer && Dto.phoneCheck.test(u.getId()),
+                    !claim && customer && Dto.phoneUnverified.test(u.getId()), !claim && customer && Dto.pinMissing.test(u.getId()));
         }
     }
 

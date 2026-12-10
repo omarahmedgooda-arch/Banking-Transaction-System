@@ -17,7 +17,7 @@ public class LifeTest extends BaseTest {
 
     @Test(description = "AUTO-LIFE-01 | TC-LIFE-01 | Verify that a customer can add a gam'eya")
     public void verifyCustomerCanAddGameya() {
-        Setup.Customer c = Setup.customer("gm", "CURRENT", "1000", false);
+        Setup.Customer c = Setup.customer("gm", "CURRENT", "1000", true);
         loginAs(c.username(), TestData.PASSWORD);
         LifePage life = new LifePage(driver).openPage();
         life.addGameya("Work gameya", "1000", "10", "3", "5", "Om Ahmed");
@@ -30,7 +30,7 @@ public class LifeTest extends BaseTest {
 
     @Test(description = "AUTO-LIFE-02 | TC-LIFE-02 | Verify that my turn cannot be more than the number of members")
     public void verifyTurnCannotBeMoreThanMembers() {
-        Setup.Customer c = Setup.customer("gm2", "CURRENT", "1000", false);
+        Setup.Customer c = Setup.customer("gm2", "CURRENT", "1000", true);
         loginAs(c.username(), TestData.PASSWORD);
         LifePage life = new LifePage(driver).openPage();
         life.addGameya("Bad gameya", "1000", "5", "7", "5", "Om Ahmed");
@@ -40,7 +40,7 @@ public class LifeTest extends BaseTest {
 
     @Test(description = "AUTO-LIFE-03 | TC-LIFE-03 | Verify that the gam'eya card shows the next payment and the month I receive")
     public void verifyGameyaCardShowsNextPaymentAndReceiveMonth() {
-        Setup.Customer c = Setup.customer("gm3", "CURRENT", "1000", false);
+        Setup.Customer c = Setup.customer("gm3", "CURRENT", "1000", true);
         LocalDate tomorrow = LocalDate.now().plusDays(1);
         Api.post(c.token(), "/api/life/gameyas", Map.of("name", "Office gameya", "monthly", "1000", "members", 10, "myTurn", 4,
                 "startMonth", YearMonth.from(tomorrow).minusMonths(2).toString(), "payDay", tomorrow.getDayOfMonth(), "organizer", "Om Ahmed"));
@@ -54,7 +54,7 @@ public class LifeTest extends BaseTest {
 
     @Test(description = "AUTO-LIFE-04 | TC-LIFE-04 | Verify a partial debt payment")
     public void verifyPartialDebtPayment() {
-        Setup.Customer c = Setup.customer("debt", "CURRENT", "1000", false);
+        Setup.Customer c = Setup.customer("debt", "CURRENT", "1000", true);
         Api.post(c.token(), "/api/life/debts", Map.of("direction", "I_OWE", "person", "Khaled", "amount", "800",
                 "dueDate", LocalDate.now().plusDays(10).toString(), "note", "loan"));
         loginAs(c.username(), TestData.PASSWORD);
